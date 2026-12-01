@@ -1,6 +1,7 @@
 // Vault → Eingabe für src/core/set.ts (Bauplan Task 5, Spec 10.1): die Notizen der Menge mit Frontmatter (typisiert, aus dem metadataCache), Körper und aufgelösten Links.
 // Liest nur; schreibt nichts. Die Auswahl hier ist grob (Ordner, Quellen, gewählter Einstieg), die Menge im Einzelnen entscheidet `buildSet`.
 import type { App, TFile } from 'obsidian';
+import { resolveLinkTarget } from '../vendor/kit-obsidian/resolve-link';
 import { resolveSourcePaths } from '../core/set';
 import type { ExportScope, NoteInput, Recipe } from '../core/types';
 import { isInFolder } from '../vendor/kit/folder-scope';
@@ -32,10 +33,9 @@ export async function collectInputs(app: App, scope: ExportScope, recipe: Recipe
     const body = text.slice(locateFrontmatter(text)?.bodyFrom ?? 0);
     const links: string[] = [];
     for (const link of cache?.links ?? []) {
-      const linkpath = link.link.split('#')[0] ?? '';
-      if (linkpath === '') continue;
-      const target = app.metadataCache.getFirstLinkpathDest(linkpath, file.path);
-      if (target !== null) links.push(target.path);
+      // `[[#Überschrift]]` zeigt auf die Notiz selbst und ist keine Erwähnung einer anderen
+      const found = resolveLinkTarget(app, link.link, file.path);
+      if (found.ok && found.target.path !== '') links.push(found.file.path);
     }
     out.push({ path: file.path, frontmatter: { ...(cache?.frontmatter ?? {}) }, body, links });
   }

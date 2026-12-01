@@ -1,6 +1,8 @@
-import { getLanguage, Plugin, type WorkspaceLeaf } from "obsidian";
+import { Plugin, type WorkspaceLeaf } from "obsidian";
 import { registerI18n } from "./i18n/strings";
-import { pickLang, setLang, t } from "./vendor/kit/i18n";
+import { t } from "./vendor/kit/i18n";
+import { initPluginLanguage, readObsidianLanguage } from "./vendor/kit-obsidian/plugin-language";
+import { openSidebarView } from "./vendor/kit-obsidian/sidebar-view";
 import type { ExportActions } from "./obsidian/actions";
 import { createExportActions } from "./obsidian/export-actions";
 import { exportApi, type ExportApi } from "./obsidian/pipeline";
@@ -9,10 +11,6 @@ import { registerExportCommands } from "./obsidian/commands";
 import { HtHubView, VIEW_TYPE_HT_HUB, type HubHost } from "./obsidian/hub-view";
 import { insertRecipeCheck } from "./obsidian/insert-recipe";
 import { HtSettingTab, loadSettings, DEFAULT_SETTINGS, type HtSettings } from "./obsidian/settings";
-
-function readObsidianLocale(): string | null {
-  try { return getLanguage(); } catch { return null; }
-}
 
 export default class HypertextExporterPlugin extends Plugin {
   settings: HtSettings = { ...DEFAULT_SETTINGS };
@@ -23,7 +21,7 @@ export default class HypertextExporterPlugin extends Plugin {
 
   async onload(): Promise<void> {
     registerI18n();
-    setLang(pickLang(readObsidianLocale()));
+    initPluginLanguage();
     this.settings = loadSettings(await this.loadData());
     this.actions = createExportActions(this);
     this.api = exportApi(this);
@@ -33,7 +31,7 @@ export default class HypertextExporterPlugin extends Plugin {
     this.addRibbonIcon("globe", t("cmd.openView"), () => { void this.openView(); });
     this.addCommand({ id: "open-view", name: t("cmd.openView"), callback: () => { void this.openView(); } });
     registerExportCommands(this, { actions: () => this.actions, showExport: (folder) => this.showExport(folder) });
-    this.addCommand({ id: "insert-recipe", name: t("cmd.insertRecipe"), checkCallback: insertRecipeCheck(this.app, () => readObsidianLocale() ?? "en") });
+    this.addCommand({ id: "insert-recipe", name: t("cmd.insertRecipe"), checkCallback: insertRecipeCheck(this.app, () => readObsidianLanguage() ?? "en") });
     this.addSettingTab(new HtSettingTab(this.app, this));
   }
 
@@ -62,12 +60,7 @@ export default class HypertextExporterPlugin extends Plugin {
 
   /** Öffnet die Ansicht (eine einzige, UI-STANDARD §1) und gibt sie zurück. */
   async openView(): Promise<HtHubView | null> {
-    const { workspace } = this.app;
-    const existing = workspace.getLeavesOfType(VIEW_TYPE_HT_HUB);
-    const leaf = existing[0] ?? workspace.getRightLeaf(false);
-    if (!leaf) return null;
-    if (existing.length === 0) await leaf.setViewState({ type: VIEW_TYPE_HT_HUB, active: true });
-    void workspace.revealLeaf(leaf);
-    return leaf.view instanceof HtHubView ? leaf.view : null;
+    const leaf = await openSidebarView(this.app.workspace, VIEW_TYPE_HT_HUB);
+    return leaf?.view instanceof HtHubView ? leaf.view : null;
   }
 }

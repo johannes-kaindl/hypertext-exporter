@@ -13,7 +13,7 @@ beforeAll(installObsidianDom);
 
 const note: SetNote = { path: 'a/bericht.md', title: 'Bericht', frontmatter: {}, body: 'x', depth: 0 };
 const run: RunControl = { aborted: false, pause: () => Promise.resolve(), progress: () => {} };
-const app = { vault: { getFileByPath: () => null }, metadataCache: { getFirstLinkpathDest: () => null, getFileCache: () => null } } as unknown as App;
+const app = { vault: { getFileByPath: () => null, getAbstractFileByPath: () => null }, metadataCache: { getFirstLinkpathDest: () => null, getFileCache: () => null } } as unknown as App;
 
 /** Zeichner-Ersatz mit einem am Dokument hängenden Host (wie im Kit). */
 function drawInto(host: HTMLElement): RenderDeps {

@@ -68,7 +68,8 @@
         "vault-path",
         "export-prepare",
         "frontmatter-patch",
-        "anchor-walk"
+        "anchor-walk",
+        "link-target"
       ],
       "rewrite": [
         [
@@ -107,7 +108,11 @@
         "export-output",
         "export-progress",
         "replace-file-safely",
-        "file-snapshot"
+        "file-snapshot",
+        "resolve-link",
+        "open-note",
+        "plugin-language",
+        "sidebar-view"
       ],
       "rewrite": [
         [

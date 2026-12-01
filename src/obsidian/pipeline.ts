@@ -10,7 +10,7 @@
 // Schritt 10 (Medien) läuft je Notiz gleich nach dem Zeichnen, weil die Adressen der Bilder nur dort gelten; Schritt 12 (Ausgeben) gehört `writeExport` und dem Aufrufer.
 //
 // Ein Abbruch oder ein Fehler gibt ein `ExportResult` mit `ok: false` und ohne `html`; der Aufrufer schreibt damit (`writeExport`) die Ergebnisdatei mit `ok:false`.
-import { apiVersion, getLanguage, type App } from 'obsidian';
+import { apiVersion, type App } from 'obsidian';
 import { CODES } from '../core/finding-codes';
 import { FindingList } from '../core/findings';
 import { finalCheck, finalGuard } from '../core/final-check';
@@ -33,6 +33,7 @@ import { baseName, splitFileName } from '../vendor/kit/rel-path';
 import { sha256HexUtf8 } from '../vendor/kit/sha256';
 import { vaultDirname } from '../vendor/kit/vault-path';
 import type { InlineImagesPorts } from '../vendor/kit-obsidian/inline-images';
+import { readObsidianLanguage } from '../vendor/kit-obsidian/plugin-language';
 import { collectInputs } from './collect';
 import { RECIPE_KEY } from './insert-recipe';
 import { embedMedia } from './media';
@@ -192,10 +193,6 @@ function mathCss(roots: Iterable<HTMLElement>, deps: PipelineDeps): { css: strin
   return filterMathCss(styles, used, elements);
 }
 
-function readObsidianLang(): string {
-  try { return getLanguage(); } catch { return 'en'; }
-}
-
 function readBasePath(app: App): string | null {
   const adapter = app.vault.adapter as unknown as { getBasePath?: () => string };
   return typeof adapter.getBasePath === 'function' ? adapter.getBasePath() : null;
@@ -278,7 +275,7 @@ export async function runExport(host: PipelineHost, req: ExportRequest, run: Run
   const stamp = stampMeta({
     pluginVersion: host.manifest.version,
     obsidianVersion: deps.obsidianVersion ?? apiVersion,
-    obsidianLang: deps.obsidianLang ?? readObsidianLang(),
+    obsidianLang: deps.obsidianLang ?? readObsidianLanguage() ?? 'en',
     themeKey: DEFAULT_THEME_KEY,
     themeSha256: sha256HexUtf8(themeCss),
     blocks: recipe.blocks,

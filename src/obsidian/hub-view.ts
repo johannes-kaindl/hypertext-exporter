@@ -6,6 +6,7 @@ import type { ResultFinding } from "../core/result-file";
 import { t } from "../vendor/kit/i18n";
 import { pathsInFolder } from "../vendor/kit/folder-scope";
 import { FolderSuggest } from "../vendor/kit-obsidian/folder-suggest";
+import { openNote } from "../vendor/kit-obsidian/open-note";
 import { buildHubInto, type HubController, type HubPanel } from "../vendor/kit-obsidian/hub";
 import { buildStatus, paintStatus, type StatusPhase } from "../vendor/kit-obsidian/status-indicator";
 import type { ExportActions } from "./actions";
@@ -232,7 +233,7 @@ export class FindingsPanel implements HubPanel<HubTabId> {
     if (f.recipePath !== undefined) meta.createSpan({ text: t("findings.recipeKey", f.recipePath) });
     const notePath = f.notePath;
     if (notePath !== undefined) {
-      // Sprung zur Notiz: `.internal-link` mit `href`, Klick öffnet im Arbeitsbereich (Muster vault-crews).
+      // Sprung zur Notiz: `.internal-link` mit `href`, Klick öffnet im Arbeitsbereich, Strg- oder Cmd-Klick in einem neuen Tab (Kit `openNote`).
       const link = meta.createEl("a", {
         cls: "internal-link ht-finding-note",
         text: notePath,
@@ -240,7 +241,7 @@ export class FindingsPanel implements HubPanel<HubTabId> {
       });
       link.addEventListener("click", (evt) => {
         evt.preventDefault();
-        void this.app.workspace.openLinkText(notePath, "", false);
+        void openNote(this.app, notePath, { event: evt });
       });
     }
   }

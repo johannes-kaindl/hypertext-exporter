@@ -32,6 +32,10 @@ export class TFile extends TAbstractFile { extension = "md"; }
 export class TFolder extends TAbstractFile {}
 
 export function getLanguage(): string { return "en"; }
+/** Wie Obsidian: Schrägstriche vereinheitlichen, doppelte und Rand-Schrägstriche weg (für den vendorten resolve-link). */
+export function normalizePath(path: string): string { return path.replace(/\\/g, "/").replace(/\/+/g, "/").replace(/^\/|\/$/g, "") || "/"; }
+/** Strg oder Cmd öffnet einen neuen Tab, sonst kein Modifikator (für den vendorten open-note). */
+export const Keymap = { isModEvent: (e?: { ctrlKey?: boolean; metaKey?: boolean } | null): "tab" | false => (e?.ctrlKey === true || e?.metaKey === true ? "tab" : false) };
 export const apiVersion = "1.15.1";
 /** Nur die Felder, die src/ liest. */
 export const Platform = { isMobile: false, isDesktopApp: true };

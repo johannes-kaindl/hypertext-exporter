@@ -2,7 +2,7 @@
 // und eine Fake-Platte für die Ausgabe. Der echte Zeichner (Obsidian) ist nicht verfügbar; die Marken, Sprünge und die Seite kommen aus dem echten Ablauf.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import type { App } from 'obsidian';
+import { TFile, type App } from 'obsidian';
 import { DEFAULT_SETTINGS } from '../../src/obsidian/settings';
 import type { PipelineDeps, PipelineHost } from '../../src/obsidian/pipeline';
 import type { RunControl } from '../../src/core/types';
@@ -81,7 +81,8 @@ export function makeVault(files: Record<string, string>, frontmatter: Record<str
   const mdPaths = (): string[] => [...new Set([...Object.keys(files), ...disk.files.keys()])].filter((p) => p.endsWith('.md')).sort();
   const tfile = (path: string): TFileLike => {
     const name = path.slice(path.lastIndexOf('/') + 1);
-    return { path, extension: 'md', name, basename: name.replace(/\.md$/, '') };
+    // eine Instanz der TFile des Mocks: der vendorte resolve-link prüft `instanceof TFile` wie Obsidian
+    return Object.assign(new TFile(), { path, extension: 'md', name, basename: name.replace(/\.md$/, '') });
   };
   const cacheOf = (path: string): Record<string, unknown> | null => {
     const text = textOf(path);
@@ -112,6 +113,7 @@ export function makeVault(files: Record<string, string>, frontmatter: Record<str
       getMarkdownFiles: () => mdPaths().map(tfile),
       cachedRead: (f: TFileLike) => Promise.resolve(textOf(f.path) ?? ''),
       getFileByPath: (p: string) => (textOf(p) === undefined ? null : tfile(p)),
+      getAbstractFileByPath: (p: string) => (textOf(p) === undefined ? null : tfile(p)),
     },
     metadataCache: {
       getFileCache: (f: TFileLike) => cacheOf(f.path),

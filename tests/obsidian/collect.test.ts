@@ -1,4 +1,4 @@
-import type { App } from 'obsidian';
+import { TFile, type App } from 'obsidian';
 import { describe, expect, it } from 'vitest';
 import { collectInputs } from '../../src/obsidian/collect';
 import { DEFAULT_RECIPE } from '../../src/core/recipe';
@@ -8,11 +8,12 @@ interface FakeFile { path: string; text: string; frontmatter?: Record<string, un
 
 /** Ein Vault aus Dateien; `links` sind Linktexte, aufgelöst wird nach Dateiname ohne `.md`. */
 function fakeApp(files: FakeFile[]): App {
-  const tfiles = files.map((f) => ({ path: f.path }));
+  const tfiles = files.map((f) => Object.assign(new TFile(), { path: f.path }));
   const byFile = new Map(tfiles.map((t, i) => [t, files[i] as FakeFile]));
   return {
     vault: {
       getMarkdownFiles: () => [...tfiles].reverse(),
+      getAbstractFileByPath: (p: string) => tfiles.find((t) => t.path === p) ?? null,
       cachedRead: (t: { path: string }) => Promise.resolve(byFile.get(t as never)?.text ?? ''),
     },
     metadataCache: {

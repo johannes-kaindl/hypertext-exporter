@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs';
-import type { App } from 'obsidian';
+import { TFile, type App } from 'obsidian';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { CODES } from '../../src/core/finding-codes';
 import { DEFAULT_RECIPE } from '../../src/core/recipe';
@@ -21,10 +21,14 @@ interface FakeCache { headings?: Array<{ heading: string }>; blocks?: Record<str
 /** App mit einer Tabelle Linktext -> Datei und Datei -> Index; `sources` merkt, gegen welchen Pfad aufgelöst wurde. */
 function fakeApp(files: Record<string, FakeFile>, caches: Record<string, FakeCache | null> = {}): App & { sources: string[] } {
   const sources: string[] = [];
+  // Instanzen der TFile des Mocks (der vendorte resolve-link prüft `instanceof TFile`); gleiche Pfade teilen sich eine Instanz
+  const shared = new Map<string, TFile>();
+  const real = (f: FakeFile): TFile => shared.get(f.path) ?? shared.set(f.path, Object.assign(new TFile(), f)).get(f.path) as TFile;
+  files = Object.fromEntries(Object.entries(files).map(([k, f]) => [k, real(f)]));
   const byPath = (p: string): FakeFile | null => Object.values(files).find((f) => f.path === p) ?? null;
   return {
     sources,
-    vault: { getFileByPath: byPath },
+    vault: { getFileByPath: byPath, getAbstractFileByPath: byPath },
     metadataCache: {
       getFirstLinkpathDest: (link: string, source: string) => { sources.push(`${link}@${source}`); return files[link] ?? null; },
       getFileCache: (f: FakeFile) => (f.path in caches ? caches[f.path] : {}),

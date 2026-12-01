@@ -1,12 +1,13 @@
 // Je Notiz zeichnen (Bauplan Task 6 und 7, Spec 10.2 Schritt 2b bis 5): Vorbehandlung, Zeichnen über das Kit, Einbettungen prüfen, Einfrieren, Schutzdurchgang.
 // Gezeichnet wird ausschließlich von `withRenderedNote` (Kit, Bestellung 1): Host, Frist, Mermaid-Wartezeit, Ruhe-Regel und Fenstercheck liegen dort. Hier steht nur,
 // was plugin-eigene Typen trägt: die Übersetzung der Kit-Befunde in `Finding`, die Prüfung der Einbettungen gegen die Menge und der Ablauf je Notiz.
-import { parseLinktext, stripHeading, type App, type TFile } from 'obsidian';
+import { stripHeading, type App, type TFile } from 'obsidian';
 import { CODES } from '../core/finding-codes';
 import type { Finding, Recipe, RunControl, SetNote } from '../core/types';
 import { prepareExportMarkdown } from '../vendor/kit/export-prepare';
 import { guardExportTree, MAX_REPARSE_ROUNDS, type ExportGuardFinding } from '../vendor/kit/export-guard';
 import { freezeRenderedDom, type ExportFreezeFinding, type ExportFreezePorts } from '../vendor/kit/export-freeze';
+import { resolveLinkTarget } from '../vendor/kit-obsidian/resolve-link';
 import { RENDER_NOTE_CSS, withRenderedNote, type RenderNoteFinding, type RenderNotePorts } from '../vendor/kit-obsidian/render-note';
 
 /** Vertrag mit `styles.css`: der Host des Kit-Zeichners braucht diese Regel wortgleich (Test `render.test.ts` prüft es). */
@@ -218,9 +219,9 @@ function checkEmbeds(app: App, root: HTMLElement, note: SetNote, inSet: ((path: 
     if (!src) continue;
     const outer = el.parentElement?.closest('.internal-embed') ?? null;
     const sourcePath = (outer !== null ? resolved.get(outer) : undefined) ?? note.path;
-    const { path: linkpath, subpath } = parseLinktext(src);
-    const target = linkpath === '' ? app.vault.getFileByPath(sourcePath) : app.metadataCache.getFirstLinkpathDest(linkpath, sourcePath);
-    if (target === null) continue;
+    const found = resolveLinkTarget(app, src, sourcePath);
+    if (!found.ok) continue;
+    const { file: target, subpath } = found;
     resolved.set(el, target.path);
     if (target.extension !== 'md') continue;
     if (inSet !== undefined && !inSet(target.path)) {

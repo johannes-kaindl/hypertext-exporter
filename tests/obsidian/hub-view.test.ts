@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { App, WorkspaceLeaf } from 'obsidian';
+import { TFile, type App, type WorkspaceLeaf } from 'obsidian';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { registerI18n } from '../../src/i18n/strings';
 import type { ResultFinding } from '../../src/core/result-file';
@@ -13,13 +13,16 @@ beforeAll(() => {
   registerI18n();
 });
 
-function fakeApp(paths: string[] = []): { app: App; openLinkText: ReturnType<typeof vi.fn> } {
-  const openLinkText = vi.fn().mockResolvedValue(undefined);
+function fakeApp(paths: string[] = []) {
+  const openFile = vi.fn().mockResolvedValue(undefined);
+  const getLeaf = vi.fn((_where?: unknown) => ({ openFile }));
+  const fileAt = (path: string): TFile => Object.assign(new TFile(), { path, extension: 'md' });
   const app = {
-    vault: { getMarkdownFiles: () => paths.map((path) => ({ path })) },
-    workspace: { openLinkText, on: () => ({}), getActiveFile: () => null },
+    vault: { getMarkdownFiles: () => paths.map((path) => ({ path })), getAbstractFileByPath: (p: string) => (paths.includes(p) ? fileAt(p) : null) },
+    metadataCache: { getFirstLinkpathDest: () => null },
+    workspace: { getLeaf, on: () => ({}), getActiveFile: () => null },
   } as unknown as App;
-  return { app, openLinkText };
+  return { app, openFile, getLeaf };
 }
 
 const F = (over: Partial<ResultFinding>): ResultFinding => ({ severity: 'info', code: 'set.empty-file', message: 'leer', ...over });
@@ -51,8 +54,8 @@ describe('FindingsPanel', () => {
     expect(root.querySelector('.ht-empty')).toBeNull();
   });
 
-  it('bietet den Sprung nur bei notePath und öffnet die Notiz', () => {
-    const { app, openLinkText } = fakeApp();
+  it('bietet den Sprung nur bei notePath und öffnet die Notiz (Kit openNote: Klick im aktiven Blatt, Strg-Klick im neuen Tab)', async () => {
+    const { app, openFile, getLeaf } = fakeApp(['beispiel/kapitel/01 Grundlagen.md']);
     const panel = new FindingsPanel(app);
     const root = document.createElement('div');
     panel.mount(root);
@@ -64,7 +67,12 @@ describe('FindingsPanel', () => {
     expect(items[2]?.querySelector('a')).toBeNull();
     expect(items[2]?.textContent).toContain('sectons');
     (links[0] as HTMLElement).click();
-    expect(openLinkText).toHaveBeenCalledWith('beispiel/kapitel/01 Grundlagen.md', '', false);
+    await vi.waitFor(() => expect(openFile).toHaveBeenCalledTimes(1));
+    expect((openFile.mock.calls[0]?.[0] as TFile).path).toBe('beispiel/kapitel/01 Grundlagen.md');
+    expect(getLeaf).toHaveBeenLastCalledWith(false);
+    links[0]?.dispatchEvent(new MouseEvent('click', { ctrlKey: true, bubbles: true, cancelable: true }));
+    await vi.waitFor(() => expect(openFile).toHaveBeenCalledTimes(2));
+    expect(getLeaf).toHaveBeenLastCalledWith('tab');
   });
 
   it('Befunde, die vor dem Aufbau gesetzt werden, erscheinen nach dem Aufbau', () => {
