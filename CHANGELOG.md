@@ -12,6 +12,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Changed
 
 - obsidian-kit 0.115.0 and code-kit 0.96.0: a note embedded as a block (`![[note]]`) no longer adds the warning `guard.reparse`.
+- The note link in the findings list opens a new tab with Ctrl or Cmd, like other links in Obsidian; a note that no longer exists is not created by the click.
 
 ## [0.1.0] — 2026-11-25
 
