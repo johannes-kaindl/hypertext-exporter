@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.1] — 2026-12-01
+
 ### Fixed
 
 - The size limit `output_limit_mb` counts a megabyte as 1,000,000 bytes, like the size shown in the findings; before, a page shown as 20.5 MB stayed below a limit of 20 MB without a warning.
