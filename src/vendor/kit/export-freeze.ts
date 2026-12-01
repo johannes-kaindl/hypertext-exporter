@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.109.1, src/pure/export-freeze.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.115.0, src/pure/export-freeze.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // export-freeze.ts — einen von Obsidian gezeichneten Baum für eine STATISCHE Seite einfrieren: Canvas wird Bild, Bedienelemente und Arbeitsklassen fallen, Kontrollkästchen werden gesperrt, leer gebliebene Blöcke stehen im Befund.
 // Kein `obsidian`-Import.
 //
@@ -14,13 +14,28 @@
 //  - Kontrollkästchen `input[type=checkbox]` bekommen `disabled`, und ihr Zustand wird vom Eigenschaftswert (`checked`) ins Attribut geschrieben (Obsidian setzt die Eigenschaft; ohne das Attribut zeigt `innerHTML` jede Aufgabe offen).
 //  - Leer gebliebene Blöcke (`mermaid` ohne `svg`, `div.block-language-*`, Einbettungen, `pre`, verbliebene Platzhalter `.is-loading`) ohne sichtbaren Text und ohne Bild, `svg`, `canvas`, `video`, `audio`, `table`, `iframe`, `object` stehen im Befund
 //    `empty-block` (der Block bleibt stehen: ihn zu löschen verschwiege den Verlust).
+//  - Notiz-Einbettungen werden parser-stabil (Bestellung hypertext-exporter, 2026-11-25; gemessen dort an Obsidian 1.15.1, Mac und iPhone gleich): Obsidian zeichnet `![[notiz#Abschnitt]]` als
+//    `<p><span class="internal-embed markdown-embed …"><div class="embed-title …"></div><div class="markdown-embed-content">…</div></span></p>`. Ein HTML-Parser schließt das `<p>` vor dem ersten `<div>`,
+//    der Rundlauf aus code-kit `guardExportTree` meldet `reparse` und die Seite trägt ein leeres `<span>`, den Inhalt dahinter und ein leeres `<p></p>`. Deshalb: ein `span.internal-embed` oder
+//    `span.markdown-embed` mit einem Blockkind (`EMBED_BLOCK_CHILDREN`) wird zu einem `div` mit denselben Attributen und denselben Kindern; steht dieses `div` in einem `<p>` oder in einem Inline-Element
+//    (`INLINE_WRAPPERS`), wird jeder solche Vorfahr bis zum ersten Block an der Einbettung geteilt: der Teil davor und der Teil danach bleiben je eine flache Kopie des Vorfahren (dieselben Attribute), eine Hälfte
+//    ohne Element und mit nur HTML-Leerraum (Leerzeichen, Tab, LF, FF, CR; nicht `trim()`, das zwanzig weitere Zeichen kennt) fällt weg. Ein `<p>`, das nur die Einbettung trägt, wird so durch sie ersetzt.
+//    Bild-Einbettungen (`span.internal-embed.image-embed` mit nur `img`) haben kein Blockkind und bleiben, wie sie sind. Vorlage: epub-exporter `src/core/dom-to-xhtml.ts` `splitAroundBlocks` (0beec91,
+//    EPUBCheck 0 Fehler): dieselbe Teilung um Blöcke, gleiches Verwerfen leerer Läufe, auch durch Inline-Hüllen hindurch. Unterschiede mit Grund: epub-exporter serialisiert XHTML mit Attribut-Weißliste und lässt die
+//    Einbettungs-Hülle fallen; hier bleibt sie als `div` mit allen Attributen, weil die Seite Obsidians Stil (`.markdown-embed`, `.internal-embed`) trägt und der Schutz danach über denselben Baum geht.
+//    Der Schritt lockert den Schutz nicht: `guardExportTree` läuft danach unverändert, und es entstehen nur Elementnamen und Attribute, die im Baum schon standen (`div` steht in jeder Notiz-Einbettung, die
+//    Hälften sind flache Kopien; `tests/export-freeze-embed.test.ts` vergleicht beides vor und nach).
+//    Review op39 (Welle 39, Pilot `freeze-angriff`, code-kit `guardExportTree` 0.94.0 im echten Chromium): der Schutz meldet nach dem Freeze keine Befundart weniger, jedes Ergebnis ist ein Fixpunkt.
+//    Eine geteilte Hülle trägt ihre Attribute in beiden Hälften, eine `id` steht dann zweimal: dasselbe tut Chromiums Parser selbst, wenn er ein `<a id>` um einen Block neu öffnet (gemessen am rohen HTML einer Notiz).
+//    Grenzen: Hälften nur aus Kommentaren fallen mit weg; Inhalt eines `<template>` wird nicht gehoben (der Schutz meldet ihn als `reparse`); eine Einbettung in einem Element außerhalb von `INLINE_WRAPPERS`
+//    (`button`, `label`) bleibt im `<p>` (dort stabil). Laufzeit: quadratisch in der Zahl der Einbettungen eines Absatzes (gemessen: 1000 in einem Absatz 0,2 s, 4000 3,6 s; unter 200 Inline-Hüllen 1000 7,7 s).
 // Idempotent. Das Bild entsteht über den Port `createEl` (Obsidian-Global `createEl`; `document.createElement` verletzt die Store-Regel `prefer-create-el`).
 
 import { errorMessage } from "./error-message";
 
 export interface ExportFreezePorts {
-  /** Ein neues Element: `img` für das Bild, `canvas` für den Vergleich mit einer leeren Fläche gleicher Maße. */
-  createEl(tag: "img" | "canvas"): HTMLElement;
+  /** Ein neues Element: `img` für das Bild, `canvas` für den Vergleich mit einer leeren Fläche gleicher Maße, `div` für eine Notiz-Einbettung mit Blockinhalt (seit Welle 38). */
+  createEl(tag: "img" | "canvas" | "div"): HTMLElement;
 }
 
 export interface ExportFreezeOptions {
@@ -44,6 +59,8 @@ export interface ExportFreezeResult {
   removed: number;
   /** Wie viele Kontrollkästchen gesperrt wurden. */
   checkboxes: number;
+  /** Wie viele Notiz-Einbettungen mit Blockinhalt von `span` zu `div` wurden (seit Welle 38). */
+  embeds: number;
   findings: ExportFreezeFinding[];
 }
 
@@ -56,6 +73,64 @@ export const FREEZE_CONTROL_SELECTORS: readonly string[] = [
 ];
 /** Arbeitsklassen (gemessen 1.15.1: `node-insert-event`). */
 export const FREEZE_WORK_CLASSES: readonly string[] = ["node-insert-event"];
+
+/** Kinder, die eine Einbettung zum Block machen (Bestellung hypertext-exporter: die Formen, vor denen ein HTML-Parser ein offenes `<p>` schließt und die eine Notiz-Einbettung trägt). */
+export const EMBED_BLOCK_CHILDREN: readonly string[] = ["div", "p", "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "table", "pre", "section", "blockquote"];
+/** `<p>` und die Inline-Elemente, die um eine Block-Einbettung herum geteilt werden (die Phrasing-Elemente, die Obsidians Markdown erzeugt, dazu die übrigen gängigen). */
+const INLINE_WRAPPERS = new Set(["p", "span", "a", "em", "strong", "b", "i", "u", "s", "del", "ins", "mark", "code", "sub", "sup", "small", "q", "cite", "abbr", "kbd", "samp", "var", "dfn", "time", "data", "bdi", "bdo"]);
+/** Der Name, den eine Block-Einbettung bekommt. Als Konstante, weil die Store-Regel `prefer-create-el` jeden Aufruf `….createEl("div")` auf `createDiv()` umlenken will; der Port ist aber die
+ *  `createEl` des Aufrufers (Obsidians Global) und kennt kein `createDiv`, ein zweiter Port bräche jeden Aufrufer. Das Element ist dasselbe. */
+const EMBED_WRAPPER = "div";
+/** HTML-Leerraum (WHATWG „ASCII whitespace“), nicht `\s`. */
+const HTML_BLANK = /^[ \t\n\f\r]*$/;
+
+function hasBlockChild(el: Element): boolean {
+  return Array.from(el.children).some((c) => EMBED_BLOCK_CHILDREN.includes(c.tagName.toLowerCase()));
+}
+
+/** Ein Teil ohne Element und mit nur HTML-Leerraum ist leer. */
+function isEmptyPart(nodes: readonly Node[]): boolean {
+  return nodes.every((n) => n.nodeType !== 1 && (n.nodeType !== 3 || HTML_BLANK.test(n.textContent ?? "")));
+}
+
+/** Hängt `nodes` einzeln an `target`. Kein Spread (`append(...nodes)`): ab rund 150 000 Knoten wirft V8 „Maximum call stack size exceeded“ (gemessen im Review op39, Welle 39, Chromium in Obsidian 1.15.1). */
+function moveAll(target: Element, nodes: readonly Node[]): void {
+  for (const n of nodes) target.append(n);
+}
+
+/** Teilt `parent` an `child`: davor und danach je eine flache Kopie von `parent` (keine leere), `child` dazwischen. */
+function splitAround(parent: Element, child: Element): void {
+  const kids = Array.from(parent.childNodes);
+  const at = kids.indexOf(child);
+  const before = kids.slice(0, at);
+  const after = kids.slice(at + 1);
+  if (!isEmptyPart(before)) {
+    const head = parent.cloneNode(false) as Element;
+    moveAll(head, before);
+    parent.before(head);
+  }
+  parent.before(child);
+  if (!isEmptyPart(after)) {
+    const tail = parent.cloneNode(false) as Element;
+    moveAll(tail, after);
+    parent.before(tail);
+  }
+  parent.remove();
+}
+
+function liftEmbeds(root: ParentNode, ports: ExportFreezePorts): number {
+  let count = 0;
+  for (const span of Array.from(root.querySelectorAll("span.internal-embed, span.markdown-embed"))) {
+    if (!hasBlockChild(span)) continue;
+    const div = ports.createEl(EMBED_WRAPPER);
+    for (const a of Array.from(span.attributes)) div.setAttribute(a.name, a.value);
+    moveAll(div, Array.from(span.childNodes));
+    span.replaceWith(div);
+    count += 1;
+    for (let parent = div.parentElement; parent !== null && parent !== root && INLINE_WRAPPERS.has(parent.tagName.toLowerCase()); parent = div.parentElement) splitAround(parent, div);
+  }
+  return count;
+}
 
 const VISIBLE_CONTENT = "img, svg, canvas, video, audio, table, iframe, object";
 
@@ -131,6 +206,8 @@ export function freezeRenderedDom(root: ParentNode, ports: ExportFreezePorts, op
     input.setAttribute("disabled", "");
   }
 
+  const embeds = liftEmbeds(root, ports);
+
   for (const el of Array.from(root.querySelectorAll("pre, .mermaid, .internal-embed, .markdown-embed, .is-loading, [class*='block-language-']"))) {
     const what = emptyBlockKind(el);
     if (what === null) continue;
@@ -138,5 +215,5 @@ export function freezeRenderedDom(root: ParentNode, ports: ExportFreezePorts, op
     if (what !== "placeholder" && el.querySelector(VISIBLE_CONTENT) !== null) continue;
     findings.push({ kind: "empty-block", what, hint: el.getAttribute("class") ?? "" });
   }
-  return { canvases, removed, checkboxes, findings };
+  return { canvases, removed, checkboxes, embeds, findings };
 }

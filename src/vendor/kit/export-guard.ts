@@ -1,4 +1,4 @@
-// vendored from code-kit@0.89.0, src/ts/web/export-guard.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.96.0, src/ts/web/export-guard.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { decodeCssEscapes, parseCssDeclarations, parseCssRules, readCssUrls, type CssDeclaration } from "./css-rules";
 import { trimUrlLikeBrowser } from "./safe-markdown";
 import { linkScheme } from "./link-guard";
@@ -229,12 +229,62 @@ export function guardExportTree(root: ParentNode, options: ExportGuardOptions = 
   return findings;
 }
 
-/** The children of `root` as an HTML string (the serialization a page would carry). */
-function serializeChildren(root: ParentNode): string {
+/** The children of `root` as a string: the serialization a page would carry, and the one `guardExportTree` compares between two rounds.
+ *  An `Element` (or a `ShadowRoot`) gives its `innerHTML`. A `DocumentFragment` has none; up to 0.94.0 copies of its children went into a `<div>`
+ *  from `root.ownerDocument.createElement` and that holder's `innerHTML` was read, which is a store warning (`prefer-create-el`) at every carrier
+ *  that vendors this file. The way without it follows the KIND OF DOCUMENT the fragment belongs to, as that holder did:
+ *  - an HTML document (`ownerDocument.contentType` is `text/html`; measured in Chrome 158 for the live document, a template's content, `DOMParser`
+ *    and `createHTMLDocument`; every other document is an XML document): the children are serialized one by one, character for character as the
+ *    holder's HTML serialization gave them. An element gives its `outerHTML` (serialized in its own document: a `<noscript>` writes its text raw
+ *    only in a document with scripting, so no holder in another document would do); a text child of the fragment is escaped (`&`, U+00A0, `<`,
+ *    `>`: its parent is never a raw-text element); a comment is `<!--data-->`, a processing instruction `<?target data?>` (Chromium's form).
+ *    A CDATA section (only an adopted one: an HTML document cannot create it) is written RAW as `<![CDATA[data]]>`, where 0.94.0 escaped it as
+ *    text: an XML serialization of the same tree writes it raw and its payload becomes an element on the HTML read, so the pass must see that
+ *    payload (stricter than 0.94.0, op39 review of Welle 39).
+ *  - an XML document (`application/xml`, `application/xhtml+xml`, `image/svg+xml`, …): the XML serialization, as the holder gave it there (CDATA and
+ *    NBSP raw, empty elements as `<x/>`). The children are imported into a `<div>` of an inert document parsed for it, in the namespace the
+ *    holder had (XHTML for `application/xhtml+xml`, none otherwise), and that element's `innerHTML` is read; nothing is created in `root`'s
+ *    document. Like 0.94.0 the read throws when the children are not well-formed XML.
+ *  A node type a fragment cannot hold throws (fail-closed). The equality with 0.94.0 is measured by `scripts/export-guard-serialize-chromium.mjs`
+ *  (real Chromium, HTML and XML class) and `tests/export-guard-serialize.test.ts`. */
+export function serializeChildren(root: ParentNode): string {
   if ("innerHTML" in root) return (root as Element).innerHTML;
-  const holder = (root as DocumentFragment).ownerDocument.createElement("div");
-  for (const child of Array.from(root.childNodes)) holder.appendChild(child.cloneNode(true));
+  const doc = (root as Node).ownerDocument;
+  if (doc !== null && doc.contentType !== "text/html") return serializeXmlChildren(root, doc.contentType === "application/xhtml+xml");
+  let html = "";
+  for (const child of Array.from(root.childNodes)) html += serializeChild(child);
+  return html;
+}
+
+const XHTML_NS = "http://www.w3.org/1999/xhtml";
+
+/** The XML serialization of the children of `root`, as the `innerHTML` of a holder in the namespace an XML document's `createElement` gives. */
+function serializeXmlChildren(root: ParentNode, xhtml: boolean): string {
+  const holder = new DOMParser().parseFromString(xhtml ? `<div xmlns="${XHTML_NS}"/>` : "<div/>", "application/xml").documentElement;
+  for (const child of Array.from(root.childNodes)) holder.appendChild(holder.ownerDocument.importNode(child, true));
   return holder.innerHTML;
+}
+
+function serializeChild(node: ChildNode): string {
+  switch (node.nodeType) {
+    case 1: // element
+      return (node as Element).outerHTML;
+    case 3: // text
+      return escapeHtmlText((node as CharacterData).data);
+    case 4: // CDATA section, adopted from an XML document: raw, as an XML serialization would write it (see above)
+      return `<![CDATA[${(node as CharacterData).data}]]>`;
+    case 7: // processing instruction: `<?target data?>` as Chromium writes it (measured, Chrome 158); the spec text ends it with `>` alone
+      return `<?${(node as ProcessingInstruction).target} ${(node as ProcessingInstruction).data}?>`;
+    case 8: // comment
+      return `<!--${(node as Comment).data}-->`;
+    default: // a fragment holds no document, doctype or attribute (HierarchyRequestError); anything else must not vanish silently
+      throw new Error(`export-guard: a node of type ${String(node.nodeType)} in a fragment has no serialization`);
+  }
+}
+
+/** "Escaping a string" of the HTML serialization algorithm, not in attribute mode. */
+function escapeHtmlText(s: string): string {
+  return s.replace(/[&\u00a0<>]/g, (c) => (c === "&" ? "&amp;" : c === "<" ? "&lt;" : c === ">" ? "&gt;" : "&nbsp;"));
 }
 
 /** The `<body>` of an inert document parsed from `html`: what a browser makes of the string. */
