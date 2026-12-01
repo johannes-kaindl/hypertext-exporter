@@ -18,10 +18,10 @@ import { slugify } from '../vendor/kit/slug';
 import { CODES } from './finding-codes';
 import { sortFindings } from './findings';
 import { resolveSourcePaths } from './set';
-import type { ExportSet, Finding, FindingArg, Recipe, SetGroup, SetNode, SetNote } from './types';
+import type { CreateElPort, ExportSet, Finding, FindingArg, Recipe, SetGroup, SetNode, SetNote } from './types';
 
-/** Was der Aufrufer zu Notizen und Gruppen beisteuert (beides baut `overview.ts` aus dem Frontmatter). */
-export interface StructureExtras {
+/** Was der Aufrufer zu Notizen und Gruppen beisteuert (beides baut `overview.ts` aus dem Frontmatter), dazu der Erzeuger der Elemente (`createEl`). */
+export interface StructureExtras extends CreateElPort {
   /** Die Zusatzzeile einer Notiz oder `null`. */
   summaryOf(note: SetNote): string | null;
   /** Die Übersicht einer Gruppe (`div.ht-table`) oder `null`; `anchors` ist die Tabelle Pfad → Marke, die erst `structure` vergibt (die Übersicht braucht sie für die Sprünge). */
@@ -68,9 +68,8 @@ function below(path: string, folder: string): string | null {
  * Überschriften im Baum liest. Die Sprünge, die er selbst gesetzt hat (Fußnoten, `#Überschrift` in derselben Notiz, `href="#<marke>--…"`), tragen danach `data-export-link="jump"`, damit der
  * Link-Umschreiber sie stehen lässt; was er nicht auflösen konnte (`#^block`, eine fehlende Überschrift), bleibt für den Umschreiber und dessen Befunde.
  */
-function markRenderedNote(root: HTMLElement, marks: NoteMarks, headingBase: number, flag: (severity: Finding['severity'], code: string, variant: string | undefined, args: readonly FindingArg[]) => void): void {
-  const doc = root.ownerDocument;
-  const walked = walkAnchors(root, marks, { createEl: (tag) => doc.createElement(tag) }, { baseLevel: headingBase });
+function markRenderedNote(root: HTMLElement, marks: NoteMarks, headingBase: number, ports: CreateElPort, flag: (severity: Finding['severity'], code: string, variant: string | undefined, args: readonly FindingArg[]) => void): void {
+  const walked = walkAnchors(root, marks, { createEl: (tag) => ports.createEl(tag) }, { baseLevel: headingBase });
   const own = `#${marks.mark}--`;
   for (const a of Array.from(root.querySelectorAll('a[href^="#"]'))) {
     if (!(a.getAttribute('href') ?? '').startsWith(own) || a.hasAttribute(JUMP_ATTR)) continue;
@@ -114,8 +113,8 @@ export function structure(
   const findings: Finding[] = [];
   const anchors = new Map<string, string>();
   const groupAnchors = new Map<SetGroup, string>();
-  const doc = documentOf(set, roots);
-  const body = doc.createElement('div');
+  const el = (tag: string): HTMLElement => extras.createEl(tag);
+  const body = extras.createDiv();
   if (set.notesInOrder.length === 0) return { body, anchors, groupAnchors, findings };
 
   // --- 1. Marken
@@ -147,13 +146,13 @@ export function structure(
 
   const noteByMark = new Map<string, SetNote>(set.notesInOrder.map((n) => [anchors.get(n.path) ?? '', n]));
   const markOf = (n: SetNote): string => anchors.get(n.path) ?? EMPTY_SLUG;
-  const treeOf = (n: SetNote): HTMLElement => roots.get(n.path) ?? doc.createElement('div');
+  const treeOf = (n: SetNote): HTMLElement => roots.get(n.path) ?? extras.createDiv();
   const flag = (severity: Finding['severity'], code: string, variant: string | undefined, args: readonly FindingArg[], notePath?: string): void => {
     findings.push({ severity, code, ...(variant !== undefined ? { variant } : {}), args, ...(notePath !== undefined ? { notePath } : {}) });
   };
 
   // --- 2. Titelüberschrift, Faltung des Einstiegs, Naht
-  const foldPorts: ExportFoldPorts = { createEl: (tag) => doc.createElement(tag) };
+  const foldPorts: ExportFoldPorts = { createEl: (tag) => el(tag) };
   const removedTitle = new Map<string, string>();   // Pfad → Slug der weggelassenen Titelüberschrift
   for (const n of set.notesInOrder) {
     const root = treeOf(n);
@@ -167,7 +166,7 @@ export function structure(
       foldHeadingSections(root, foldPorts, { fromLevel: recipe.fold.headingsFrom });
       root.append(...footnoteBlocks);
     }
-    markRenderedNote(root, createNoteMarks(markOf(n)), isEntry ? 2 : 3 + n.depth, (severity, code, variant, args) => flag(severity, code, variant, args, n.path));
+    markRenderedNote(root, createNoteMarks(markOf(n)), isEntry ? 2 : 3 + n.depth, extras, (severity, code, variant, args) => flag(severity, code, variant, args, n.path));
   }
 
   // --- 3. Links
@@ -198,7 +197,7 @@ export function structure(
       if (own !== undefined) return own.id;
       return removedTitle.get(path) === slug ? (anchors.get(path) ?? null) : null;   // der Titel steht als Überschrift der summary dort
     },
-    createSpan: () => doc.createElement('span'),
+    createSpan: () => el('span'),
   });
   const linkOptions = { textClass: LINK_TEXT_CLASS, tagClass: TAG_CLASS };
 
@@ -244,7 +243,7 @@ export function structure(
   // --- 4. Callouts, Zusatzzeile aus dem ersten Link
   for (const n of set.notesInOrder) foldCallouts(treeOf(n), foldPorts);
   const summaryLine = (text: string): HTMLElement => {
-    const p = doc.createElement('p');
+    const p = el('p');
     p.className = 'ht-summary-line';
     p.textContent = text;
     return p;
@@ -264,16 +263,16 @@ export function structure(
   };
   const heading = (level: number, text: string, notePath?: string): HTMLElement => {
     if (level > 6) flag('info', CODES.headingCapped, 'one', [text, level], notePath);
-    const h = doc.createElement(`h${Math.min(6, level)}`);
+    const h = el(`h${Math.min(6, level)}`);
     h.textContent = text;
     return h;
   };
 
   const entryMark = markOf(set.entry);
-  const entrySection = doc.createElement('section');
+  const entrySection = el('section');
   entrySection.id = entryMark;
   entrySection.setAttribute('data-ht-note', entryMark);
-  const title = doc.createElement('h1');
+  const title = el('h1');
   title.textContent = set.title;
   entrySection.appendChild(title);
   adopt(treeOf(set.entry), entrySection);
@@ -281,10 +280,10 @@ export function structure(
 
   const noteDetails = (n: SetNote): HTMLElement => {
     const mark = markOf(n);
-    const details = doc.createElement('details');
+    const details = el('details');
     details.id = mark;
     details.setAttribute('data-ht-note', mark);
-    const summary = doc.createElement('summary');
+    const summary = el('summary');
     summary.appendChild(heading(2 + n.depth, n.title, n.path));
     const line = extras.summaryOf(n);
     if (line !== null && line !== '') summary.appendChild(summaryLine(line));
@@ -299,11 +298,11 @@ export function structure(
         continue;
       }
       const mark = groupAnchors.get(node) ?? EMPTY_SLUG;
-      const details = doc.createElement('details');
+      const details = el('details');
       details.id = mark;
       details.setAttribute('data-ht-group', mark);
       if (node.open) details.setAttribute('open', '');
-      const summary = doc.createElement('summary');
+      const summary = el('summary');
       summary.appendChild(heading(2 + level, node.title));
       details.appendChild(summary);
       const overview = extras.overviewFor(node, anchors);
@@ -319,10 +318,3 @@ export function structure(
   return { body, anchors, groupAnchors, findings: sortFindings(findings) };
 }
 
-/** Das Dokument, in dem die Elemente entstehen: das der gezeichneten Bäume (ein Popout-Fenster hat ein eigenes); ohne Bäume ein leeres. */
-function documentOf(set: ExportSet, roots: Map<string, HTMLElement>): Document {
-  const entry = roots.get(set.entry.path);
-  if (entry !== undefined) return entry.ownerDocument;
-  for (const root of roots.values()) return root.ownerDocument;
-  return new DOMParser().parseFromString('', 'text/html');
-}

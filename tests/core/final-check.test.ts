@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { finalCheck, finalGuard } from '../../src/core/final-check';
 import { buildPage, pageScript } from '../../src/core/page';
 import { guardExportTree } from '../../src/vendor/kit/export-guard';
+import { testElements } from './structure-helpers';
 import { textOf } from './text-of';
 
 const PAGE = document.createElement('div');
@@ -202,7 +203,7 @@ describe('die fertige Seite mit Werkzeug-Block und Skript (Etappe 7)', () => {
     return el;
   }
   function pageOf(html: string, lang: 'en' | 'de' = 'de'): { text: string; doc: HTMLElement } {
-    const text = buildPage({ title: 'T', lang, toc: [{ anchor: 'a', title: 'A' }], body: body(html), css: 'body{margin:0}', mathCss: '', stamp: '' });
+    const text = buildPage({ title: 'T', lang, toc: [{ anchor: 'a', title: 'A' }], body: body(html), css: 'body{margin:0}', mathCss: '', ports: testElements, stamp: '' });
     return { text, doc: new DOMParser().parseFromString(text, 'text/html').documentElement };
   }
 

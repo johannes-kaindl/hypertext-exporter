@@ -22,7 +22,7 @@ import { resultJson } from '../core/result-file';
 import { buildSet } from '../core/set';
 import { stampMeta } from '../core/stamp';
 import { structure } from '../core/structure';
-import type { Column, ExportResult, ExportScope, ExportSet, Finding, Recipe, RunControl, SetGroup, SetNode, SetNote } from '../core/types';
+import type { Column, CreateElPort, ExportResult, ExportScope, ExportSet, Finding, Recipe, RunControl, SetGroup, SetNode, SetNote } from '../core/types';
 import { BASE_CSS } from '../theme/base-css';
 import { DEFAULT_THEME_CSS, DEFAULT_THEME_KEY } from '../theme/default-theme';
 import { errorMessage } from '../vendor/kit/error-message';
@@ -65,6 +65,8 @@ export interface PipelineDeps {
   basePath?: string | null;
 }
 
+/** Die Elemente der Seite entstehen über Obsidians Global `createEl` (Store-Regel `prefer-create-el`); der Kern kennt nur den Namen als Text, wie der Kit-Port von `anchor-walk`. */
+const ELEMENTS: CreateElPort = { createEl: (tag) => createEl(tag as keyof HTMLElementTagNameMap), createDiv: () => createDiv() };
 const OUTPUT_EXTENSION = '.html';
 const FALLBACK_STEM = 'export';
 const MIB = 1024 * 1024;
@@ -113,13 +115,15 @@ function summaryColumns(nodes: SetNode[], inherited: Column[], into: Map<string,
 }
 
 /** Übersichten und Zusatzzeilen (Schritt 9), eingehängt in `structure`. Befunde (`field.missing`) sammelt der Rückgabewert. */
-function makeExtras(set: ExportSet, recipe: Recipe, doc: Document): { extras: Parameters<typeof structure>[4]; findings: () => Finding[] } {
+function makeExtras(set: ExportSet, recipe: Recipe, ports: CreateElPort): { extras: Parameters<typeof structure>[4]; findings: () => Finding[] } {
   const columns = new Map<string, Column[]>();
   summaryColumns(set.nodes, [], columns);
   const overviewFindings: Finding[] = [];
   const summarized = new Set<string>();
   const missingIn = new Map<string, Set<string>>();
   const extras: Parameters<typeof structure>[4] = {
+    createEl: (tag) => ports.createEl(tag),
+    createDiv: () => ports.createDiv(),
     summaryOf(note) {
       const cols = columns.get(note.path);
       if (cols === undefined) return null;
@@ -134,7 +138,7 @@ function makeExtras(set: ExportSet, recipe: Recipe, doc: Document): { extras: Pa
     },
     overviewFor(group: SetGroup, anchors) {
       if (group.overview.length === 0) return null;
-      const built = buildOverview(notesBelow(group.children), group.overview, anchors, doc, recipe.lang);
+      const built = buildOverview(notesBelow(group.children), group.overview, anchors, ports, recipe.lang);
       overviewFindings.push(...built.findings);
       return built.table;
     },
@@ -260,8 +264,7 @@ export async function runExport(host: PipelineHost, req: ExportRequest, run: Run
   findings.addAll(math.findings);
 
   // 6 bis 9: Marken, Links, Aufklappen, Übersichten
-  const doc = (roots.get(set.entry.path) ?? createDiv()).ownerDocument;
-  const { extras, findings: extraFindings } = makeExtras(set, recipe, doc);
+  const { extras, findings: extraFindings } = makeExtras(set, recipe, ELEMENTS);
   const resolve = (link: string, from: string): string | null => app.metadataCache.getFirstLinkpathDest(link, from)?.path ?? null;
   const structured = structure(set, roots, recipe, resolve, extras, prepared.scope.kind === 'folder' ? prepared.scope.folder : undefined);
   findings.addAll(structured.findings);
@@ -283,7 +286,7 @@ export async function runExport(host: PipelineHost, req: ExportRequest, run: Run
     ...(recipe.stamp === 'full' ? { plugins: enabledPlugins(app) } : {}),
   });
   const toc = buildToc(set, structured.anchors, structured.groupAnchors);
-  const html = buildPage({ title: set.title, lang: recipe.lang, toc, body: structured.body, css: `${BASE_CSS}\n${themeCss}`, mathCss: math.css, stamp });
+  const html = buildPage({ title: set.title, lang: recipe.lang, toc, body: structured.body, css: `${BASE_CSS}\n${themeCss}`, mathCss: math.css, ports: ELEMENTS, stamp });
   if (await stop()) return result(false);
 
   // Harte Endprüfung am fertigen Text

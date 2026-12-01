@@ -8,7 +8,7 @@ import { buildFmIndex, readField, type FmIndex } from '../vendor/kit/frontmatter
 import { slugify } from '../vendor/kit/slug';
 import { CODES } from './finding-codes';
 import { PAGE_TEXTS, type PageLang } from './page-texts';
-import type { Column, Finding, SetNote } from './types';
+import type { Column, CreateElPort, Finding, SetNote } from './types';
 
 /** Trenner der Teile einer Zusatzzeile. */
 const SUMMARY_SEPARATOR = ' · ';
@@ -53,7 +53,7 @@ export function buildOverview(
   notes: SetNote[],
   columns: Column[],
   anchors: Map<string, string>,
-  doc: Document,
+  ports: CreateElPort,
   lang: PageLang = 'en',
 ): { table: HTMLElement; findings: Finding[] } {
   const findings: Finding[] = [];
@@ -94,32 +94,32 @@ export function buildOverview(
     findings.push({ severity: 'warning', code: CODES.fieldMissing, args: [name, inNotes.size, notes.length] });
   }
 
-  const table = doc.createElement('div');
+  const table = ports.createDiv();
   table.className = 'ht-table';
   table.setAttribute('tabindex', '0');
-  const el = doc.createElement('table');
+  const el = ports.createEl('table');
   table.appendChild(el);
 
-  const headRow = doc.createElement('tr');
+  const headRow = ports.createEl('tr');
   for (const header of [PAGE_TEXTS[lang].overviewTitle, ...columns.map((c) => c.header)]) {
-    const th = doc.createElement('th');
+    const th = ports.createEl('th');
     th.setAttribute('scope', 'col');
     th.textContent = header;
     headRow.appendChild(th);
   }
-  const thead = doc.createElement('thead');
+  const thead = ports.createEl('thead');
   thead.appendChild(headRow);
   el.appendChild(thead);
 
-  const tbody = doc.createElement('tbody');
+  const tbody = ports.createEl('tbody');
   notes.forEach((note, r) => {
-    const tr = doc.createElement('tr');
-    const first = doc.createElement('td');
+    const tr = ports.createEl('tr');
+    const first = ports.createEl('td');
     const anchor = anchors.get(note.path);
     if (anchor === undefined) {
       first.textContent = note.title;
     } else {
-      const a = doc.createElement('a');
+      const a = ports.createEl('a');
       a.setAttribute('href', `#${anchor}`);
       a.textContent = note.title;
       first.appendChild(a);
@@ -127,7 +127,7 @@ export function buildOverview(
     tr.appendChild(first);
     columns.forEach((_column, c) => {
       const cell = cells[r][c];
-      const td = doc.createElement('td');
+      const td = ports.createEl('td');
       td.textContent = cell.text;
       tr.appendChild(td);
       const attr = attrByColumn[c];

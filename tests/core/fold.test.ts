@@ -4,7 +4,7 @@ import { structure } from '../../src/core/structure';
 import { CODES } from '../../src/core/finding-codes';
 import { checkAnchors } from '../../src/vendor/kit/anchor-check';
 import type { SetGroup, SetNote } from '../../src/core/types';
-import { FOLDER, group, makeSet, note, noExtras, recipe, resolver, tree } from './structure-helpers';
+import { FOLDER, group, makeSet, note, noExtras, recipe, resolver, testElements, tree } from './structure-helpers';
 
 const none = resolver({});
 
@@ -85,20 +85,20 @@ describe('Aufbau: Einstieg, Gruppen, Notizen', () => {
   });
 
   it('Reihenfolge der Gruppe: Übersicht zuerst, dann die Notizen in der Reihenfolge der Menge', () => {
-    const extras = { summaryOf: () => null, overviewFor: (g: SetGroup) => { const d = document.createElement('div'); d.className = 'ht-table'; d.textContent = g.title; return d; } };
+    const extras = { ...testElements, summaryOf: () => null, overviewFor: (g: SetGroup) => { const d = document.createElement('div'); d.className = 'ht-table'; d.textContent = g.title; return d; } };
     const g = structure(set, roots(), recipe(), none.resolve, extras, FOLDER).body.querySelector('details[data-ht-group]')!;
     expect(Array.from(g.children).map((c) => c.tagName + (c.className ? `.${c.className}` : ''))).toEqual(['SUMMARY', 'DIV.ht-table', 'DETAILS', 'DETAILS']);
     expect(Array.from(g.querySelectorAll(':scope > details')).map((d) => d.getAttribute('data-ht-note'))).toEqual(['g-a', 'g-b']);
   });
 
   it('Gruppe mit overview enthält div.ht-table (Übersicht aus overviewFor)', () => {
-    const extras = { summaryOf: () => null, overviewFor: (g: SetGroup) => (g.title === 'Gruppe' ? Object.assign(document.createElement('div'), { className: 'ht-table' }) : null) };
+    const extras = { ...testElements, summaryOf: () => null, overviewFor: (g: SetGroup) => (g.title === 'Gruppe' ? Object.assign(document.createElement('div'), { className: 'ht-table' }) : null) };
     const body = structure(set, roots(), recipe(), none.resolve, extras, FOLDER).body;
     expect(body.querySelectorAll('details[data-ht-group] div.ht-table')).toHaveLength(1);
   });
 
   it('Zusatzzeile steht als p.ht-summary-line unter dem Titel in der summary; ohne Zeile kein p', () => {
-    const extras = { summaryOf: (n: SetNote) => (n.title === 'Alpha' ? 'fertig · 3' : null), overviewFor: () => null };
+    const extras = { ...testElements, summaryOf: (n: SetNote) => (n.title === 'Alpha' ? 'fertig · 3' : null), overviewFor: () => null };
     const body = structure(set, roots(), recipe(), none.resolve, extras, FOLDER).body;
     const sum = body.querySelector('details[data-ht-note="g-a"] > summary')!;
     expect(Array.from(sum.children).map((c) => c.tagName)).toEqual(['H3', 'P']);
@@ -225,7 +225,7 @@ describe('Zusatzzeile aus dem ersten Link (fold.linked_summary)', () => {
   const res = resolver({ eins: t1.path, zwei: t2.path });
   const a = (h: string, text: string) => `<a class="internal-link" data-href="${h}" href="${h}">${text}</a>`;
   const html = `<h2>Erstes</h2><p>siehe ${a('eins', 'Eins')} und ${a('zwei', 'Zwei')}</p><h2>Zweites</h2><p>kein Link</p><h2>Drittes</h2><p>${a('zwei#Teil', 'Zwei Teil')}</p>`;
-  const extras = { summaryOf: (n: SetNote) => `Zeile ${n.title}`, overviewFor: () => null };
+  const extras = { ...testElements, summaryOf: (n: SetNote) => `Zeile ${n.title}`, overviewFor: () => null };
   const run = (linked: boolean, from: number | null = 2) =>
     structure(set, new Map([[entry.path, tree(html)], [t1.path, tree('<p>1</p>')], [t2.path, tree('<p>2</p>')]]), recipe({ fold: { headingsFrom: from, linkedSummary: linked } }), res.resolve, extras, FOLDER).body;
 

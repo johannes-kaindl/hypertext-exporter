@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildOverview, summaryLine } from '../../src/core/overview';
 import type { Column, SetNote } from '../../src/core/types';
+import { testElements } from './structure-helpers';
 import { textOf } from './text-of';
 
 function note(path: string, title: string, frontmatter: Record<string, unknown> = {}): SetNote {
@@ -18,7 +19,7 @@ const field = (f: string, header = f): Column => ({ header, field: f });
 describe('buildOverview', () => {
   it('Behälter div.ht-table mit tabindex 0, Kopf mit scope=col, erste Spalte Titel als Sprung', () => {
     const notes = [note('a.md', 'Alpha', { frage: 'F1' }), note('b.md', 'Beta', { frage: 'F2' })];
-    const { table, findings } = buildOverview(notes, [field('frage', 'Frage')], anchors, document);
+    const { table, findings } = buildOverview(notes, [field('frage', 'Frage')], anchors, testElements);
     expect(findings).toEqual([]);
     expect(table.tagName).toBe('DIV');
     expect(table.classList.contains('ht-table')).toBe(true);
@@ -35,12 +36,12 @@ describe('buildOverview', () => {
   });
 
   it('Überschrift der Titelspalte folgt der Sprache der Seite', () => {
-    const { table } = buildOverview([note('a.md', 'Alpha')], [], anchors, document, 'de');
+    const { table } = buildOverview([note('a.md', 'Alpha')], [], anchors, testElements, 'de');
     expect(table.querySelector('thead th')?.textContent).toBe('Titel');
   });
 
   it('fehlt die Marke, steht der Titel als Text ohne Sprung', () => {
-    const { table } = buildOverview([note('x.md', 'Ohne Marke')], [], anchors, document);
+    const { table } = buildOverview([note('x.md', 'Ohne Marke')], [], anchors, testElements);
     const cell = table.querySelector('tbody td')!;
     expect(cell.querySelector('a')).toBeNull();
     expect(cell.textContent).toBe('Ohne Marke');
@@ -48,7 +49,7 @@ describe('buildOverview', () => {
 
   it('jede Zeile trägt data-ht-<slug> mit dem Wert als Text (A1)', () => {
     const notes = [note('a.md', 'Alpha', { 'Befund Zahl': 3, tags: ['x', 'y'], datum: new Date('2024-01-15T00:00:00.000Z') })];
-    const { table } = buildOverview(notes, [field('Befund Zahl'), field('tags'), field('datum')], anchors, document);
+    const { table } = buildOverview(notes, [field('Befund Zahl'), field('tags'), field('datum')], anchors, testElements);
     const row = table.querySelector('tbody tr')!;
     expect(row.getAttribute('data-ht-befund-zahl')).toBe('3');
     expect(row.getAttribute('data-ht-tags')).toBe('x, y');
@@ -63,7 +64,7 @@ describe('buildOverview', () => {
       field('modelle.verdigado-pro.personas_genannt', 'Genannt'),
       { header: 'Personas', template: '{modelle.verdigado-pro.personas_genannt} von {modelle.verdigado-pro.personas_gesamt} Personas' },
     ];
-    const { table, findings } = buildOverview([note('a.md', 'Alpha', fm)], columns, anchors, document);
+    const { table, findings } = buildOverview([note('a.md', 'Alpha', fm)], columns, anchors, testElements);
     expect(findings).toEqual([]);
     const cells = Array.from(table.querySelectorAll('tbody td')).map((c) => c.textContent);
     expect(cells).toEqual(['Alpha', '4', '4 von 9 Personas']);
@@ -72,7 +73,7 @@ describe('buildOverview', () => {
   });
 
   it('Spalten mit Vorlage setzen kein data-Attribut', () => {
-    const { table } = buildOverview([note('a.md', 'Alpha', { x: 1 })], [{ header: 'H', template: '{x} Stück' }], anchors, document);
+    const { table } = buildOverview([note('a.md', 'Alpha', { x: 1 })], [{ header: 'H', template: '{x} Stück' }], anchors, testElements);
     const row = table.querySelector('tbody tr')!;
     expect(row.getAttributeNames().filter((n) => n.startsWith('data-ht-'))).toEqual([]);
   });
@@ -80,7 +81,7 @@ describe('buildOverview', () => {
   it('fehlendes Feld: Zelle leer, genau ein field.missing je Feld mit Zahl der Notizen', () => {
     const notes = [note('a.md', 'Alpha', { frage: 'F' }), note('b.md', 'Beta', {}), note('c.md', 'Gamma', { frage: '' })];
     const columns: Column[] = [field('frage', 'Frage'), { header: 'T', template: '{frage} / {fehlt}' }];
-    const { table, findings } = buildOverview(notes, columns, anchors, document);
+    const { table, findings } = buildOverview(notes, columns, anchors, testElements);
     const rows = Array.from(table.querySelectorAll('tbody tr'));
     expect(rows[1]!.querySelectorAll('td')[1]!.textContent).toBe('');
     // eine Vorlage, der ein Feld fehlt, bleibt ganz leer (kein "F / ")
@@ -98,7 +99,7 @@ describe('buildOverview', () => {
   });
 
   it('Feldwert <b>x</b> erscheint maskiert, auch im Attribut', () => {
-    const { table } = buildOverview([note('a.md', 'Alpha', { f: '<b>x</b> "q" & r' })], [field('f')], anchors, document);
+    const { table } = buildOverview([note('a.md', 'Alpha', { f: '<b>x</b> "q" & r' })], [field('f')], anchors, testElements);
     expect(table.querySelector('tbody b')).toBeNull();
     expect(table.querySelectorAll('tbody td')[1]!.textContent).toBe('<b>x</b> "q" & r');
     expect(table.innerHTML).toContain('&lt;b&gt;x&lt;/b&gt;');
@@ -110,7 +111,7 @@ describe('buildOverview', () => {
   });
 
   it('Titel wird maskiert', () => {
-    const { table } = buildOverview([note('a.md', '<i>Alpha</i>')], [], anchors, document);
+    const { table } = buildOverview([note('a.md', '<i>Alpha</i>')], [], anchors, testElements);
     expect(table.querySelector('tbody i')).toBeNull();
     expect(table.querySelector('tbody a')!.textContent).toBe('<i>Alpha</i>');
   });
@@ -118,7 +119,7 @@ describe('buildOverview', () => {
   it('zwei Felder auf denselben Attributnamen: nur das erste, warning field.attr-collision', () => {
     // `a.b` ist ein Pfad (a, darin b), `a/b` ein flacher Schlüssel: zwei Felder, beide ergeben den Slug `a-b`
     const notes = [note('a.md', 'Alpha', { a: { b: 1 }, 'a/b': 2 })];
-    const { table, findings } = buildOverview(notes, [field('a.b'), field('a/b')], anchors, document);
+    const { table, findings } = buildOverview(notes, [field('a.b'), field('a/b')], anchors, testElements);
     const row = table.querySelector('tbody tr')!;
     expect(row.getAttribute('data-ht-a-b')).toBe('1');
     expect(findings.filter((f) => f.code === 'field.attr-collision')).toHaveLength(1);
@@ -130,14 +131,14 @@ describe('buildOverview', () => {
   it('Reihenfolge der Zeilen ist die der Eingabe, Reihenfolge der Befunde fest (Kollision, dann fehlende Felder in Spaltenfolge)', () => {
     const notes = [note('a.md', 'Alpha', {})];
     const columns = [field('b.x'), field('b/x'), field('c')];
-    const first = buildOverview(notes, columns, anchors, document).findings.map((f) => f.code);
-    const second = buildOverview(notes, columns, anchors, document).findings.map((f) => f.code);
+    const first = buildOverview(notes, columns, anchors, testElements).findings.map((f) => f.code);
+    const second = buildOverview(notes, columns, anchors, testElements).findings.map((f) => f.code);
     expect(first).toEqual(['field.attr-collision', 'field.missing', 'field.missing', 'field.missing']);
     expect(second).toEqual(first);
   });
 
   it('ohne Notizen entsteht keine Warnung und eine Tabelle ohne Zeilen', () => {
-    const { table, findings } = buildOverview([], [field('x')], anchors, document);
+    const { table, findings } = buildOverview([], [field('x')], anchors, testElements);
     expect(findings).toEqual([]);
     expect(table.querySelectorAll('tbody tr')).toHaveLength(0);
     expect(table.querySelectorAll('thead th')).toHaveLength(2);
@@ -145,8 +146,8 @@ describe('buildOverview', () => {
 
   it('gleiche Eingabe ergibt gleiches Markup', () => {
     const notes = [note('a.md', 'Alpha', { f: 1 })];
-    const a = buildOverview(notes, [field('f')], anchors, document).table.outerHTML;
-    const b = buildOverview(notes, [field('f')], anchors, document).table.outerHTML;
+    const a = buildOverview(notes, [field('f')], anchors, testElements).table.outerHTML;
+    const b = buildOverview(notes, [field('f')], anchors, testElements).table.outerHTML;
     expect(a).toBe(b);
   });
 });

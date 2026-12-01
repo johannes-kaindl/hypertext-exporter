@@ -4,6 +4,7 @@ import { buildPage, buildToc, pageScript, SEARCH_IDS, type PageInput } from '../
 import type { ExportSet, SetGroup, SetNode, SetNote } from '../../src/core/types';
 import { assignNoteMarks, createNoteMarks } from '../../src/vendor/kit/anchor-marks';
 import { sha256Base64Utf8 } from '../../src/vendor/kit/sha256';
+import { testElements } from './structure-helpers';
 
 function makeBody(html = '<h1 id="a--x">Titel</h1><p>Text</p>'): HTMLElement {
   const el = document.createElement('div');
@@ -22,6 +23,7 @@ function input(overrides: Partial<PageInput> = {}): PageInput {
     body: makeBody(),
     css: 'body{margin:0}\n.x::before{content:"<"}',
     mathCss: '.mjx{color:red}',
+    ports: testElements,
     stamp: '<meta name="ht-plugin-version" content="0.1.0">\n<meta name="ht-theme" content="default">',
     ...overrides,
   };

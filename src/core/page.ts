@@ -4,7 +4,7 @@ import { escapeHtmlAttr, escapeHtmlText } from '../vendor/kit/html-escape';
 import { buildPageSearchControls, buildPageSearchScript, type PageSearchConfig } from '../vendor/kit/page-search';
 import { buildScreenDocument } from '../vendor/kit/screen-document';
 import { PAGE_TEXTS, type PageLang } from './page-texts';
-import type { ExportSet, SetGroup } from './types';
+import type { CreateElPort, ExportSet, SetGroup } from './types';
 
 /** Ein Eintrag der Navigation; `children` führt die Untergruppen einer Obergruppe über mehrere Quellen (eine Ebene). */
 export interface TocEntry { anchor: string; title: string; children?: TocEntry[] }
@@ -41,6 +41,8 @@ export interface PageInput {
   css: string;
   /** MathJax-Stile nach `filterMathCss`; "" wenn die Seite keine Formel trägt. */
   mathCss: string;
+  /** Erzeuger des Behälters `div.ht-table` um eine lose Tabelle (Obsidians `createEl`, siehe `CreateElPort`). */
+  ports: CreateElPort;
   /** `stampMeta(...)`: `<meta>`-Zeilen für den Kopf; "" schreibt nichts. */
   stamp: string;
 }
@@ -104,12 +106,12 @@ function navigation(input: PageInput): string {
  * Der Inhalt als Text; jedes `<pre>` bekommt `tabindex="0"`, jede Tabelle ohne Behälter einen `div.ht-table[tabindex=0]` (waagerecht scrollbar und per Tastatur erreichbar,
  * wie die Übersicht der Gruppen). Gearbeitet wird an einer Kopie.
  */
-function contentHtml(body: HTMLElement): string {
+function contentHtml(body: HTMLElement, ports: CreateElPort): string {
   const copy = body.cloneNode(true) as HTMLElement;
   for (const pre of Array.from(copy.querySelectorAll('pre'))) pre.setAttribute('tabindex', '0');
   for (const table of Array.from(copy.querySelectorAll('table'))) {
     if (table.parentElement?.classList.contains('ht-table') === true) continue;
-    const box = copy.ownerDocument.createElement('div');
+    const box = ports.createDiv();
     box.className = 'ht-table';
     box.setAttribute('tabindex', '0');
     table.replaceWith(box);
@@ -129,7 +131,7 @@ function contentHtml(body: HTMLElement): string {
  */
 export function buildPage(input: PageInput): string {
   const css = input.mathCss === '' ? input.css : `${input.css}\n${input.mathCss}`;
-  const bodyHtml = `${tools(input.lang)}${navigation(input)}\n<main id="inhalt">\n${contentHtml(input.body)}\n</main>`;
+  const bodyHtml = `${tools(input.lang)}${navigation(input)}\n<main id="inhalt">\n${contentHtml(input.body, input.ports)}\n</main>`;
   const result = buildScreenDocument({ title: input.title, lang: input.lang, css, script: pageScript(input.lang), bodyHtml });
   if (!result.ok) throw new Error(`buildPage: Kit-Dokument abgelehnt (${result.error})`);
   if (input.stamp === '') return result.html;

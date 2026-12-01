@@ -49,4 +49,7 @@ export function resolver(table: Record<string, string>): { resolve: (link: strin
   };
 }
 
-export const noExtras: Parameters<typeof structure>[4] = { summaryOf: () => null, overviewFor: () => null };
+/** Der Erzeuger der Elemente in den Tests (im Plugin Obsidians Global `createEl`). */
+export const testElements = { createEl: (tag: string): HTMLElement => document.createElement(tag), createDiv: (): HTMLDivElement => document.createElement('div') };
+
+export const noExtras: Parameters<typeof structure>[4] = { ...testElements, summaryOf: () => null, overviewFor: () => null };

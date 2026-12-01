@@ -19,6 +19,12 @@ export type OrderRule = { kind: 'name' } | { kind: 'mention' } | { kind: 'field'
 export interface SectionSpec { kind: 'folder' | 'note' | 'source' | 'sources'; path: string; sources?: string[]; title?: string; order: OrderRule; groupBy: string[]; titleFrom?: string[]; overview: Column[]; summaryLine: Column[]; open: boolean }
 export interface SourceSpec { path: string; key: string; title?: string }
 export interface GridRule { states: Record<string, string[]>; groupColumns: 'header-prefix' | null; rowNote: 'parentheses' | null }
+/**
+ * Erzeuger der Elemente, die der Kern für die Seite baut (Einstieg, Gruppen, Übersichten, Tabellen-Behälter). Das Plugin reicht Obsidians Global `createEl` herein, wie bei den Kit-Ports
+ * (export-fold, export-freeze): `document.createElement` meldet die Store-Prüfung als `prefer-create-el`, und dieselbe Regel verlangt für ein `div` den eigenen Helfer `createDiv`.
+ * Das Element ist leer und hängt nirgends.
+ */
+export interface CreateElPort { createEl(tag: string): HTMLElement; createDiv(): HTMLDivElement }
 /** Pause über createCooperativeYield, Zustand über makeRunState (code-kit). */
 export interface RunControl { readonly aborted: boolean; pause(): Promise<void>; progress(done: number, total: number, label: string): void }
 /** Ergebnis eines Laufs (Bauplan Task 12). `html` fehlt bei `ok: false`; `bytes` ist die Größe der fertigen Seite in UTF-8-Bytes. */
