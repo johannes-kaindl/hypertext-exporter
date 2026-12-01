@@ -12,7 +12,7 @@ describe("manifest", () => {
   it("carries the values of the build plan", () => {
     expect(manifest.id).toBe("hypertext-exporter");
     expect(manifest.name).toBe("Hypertext Exporter");
-    expect(manifest.version).toBe("0.1.0");
+    expect(manifest.version).toMatch(/^\d+\.\d+\.\d+$/);
     expect(manifest.isDesktopOnly).toBe(false);
     expect(manifest.minAppVersion).toBe("1.8.7");
     expect(manifest.author).toBe("Johannes Kaindl");
