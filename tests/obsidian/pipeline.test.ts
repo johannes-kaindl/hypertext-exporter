@@ -234,6 +234,17 @@ describe('Ausgabeform und Größe', () => {
     expect(result.findings.find((f) => f.code === CODES.outputOverLimit)?.severity).toBe('warning');
     expect(codes(result.findings)).toContain(CODES.outputSize);
   });
+
+  it('output_limit_mb rechnet MB wie die Größenanzeige (formatBytes, 1 MB = 1000 × 1000 Byte), nicht in MiB', async () => {
+    const first = small({ 'a/bericht.md': NOTE });
+    const bytes = (await runExport(first.host, { kind: 'note', entryPath: 'a/bericht.md' }, fakeRun(), first.deps)).stats.bytes;
+    // eine Grenze zwischen bytes / 2^20 und bytes / 10^6: über ihr in MB, unter ihr in MiB
+    const limit = bytes / 1_020_000;
+    const { host, deps } = small({ 'a/bericht.md': NOTE }, { 'a/bericht.md': { hypertext: { version: 1, output_limit_mb: limit } } });
+    const result = await runExport(host, { kind: 'note', entryPath: 'a/bericht.md' }, fakeRun(), deps);
+    expect(result.stats.bytes).toBe(bytes);
+    expect(codes(result.findings)).toContain(CODES.outputOverLimit);
+  });
 });
 
 describe('Ergebnisdatei', () => {

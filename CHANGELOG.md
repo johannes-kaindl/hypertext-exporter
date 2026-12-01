@@ -1,10 +1,17 @@
 # Changelog
 
-All notable changes to this project are documented here. The format follows
-[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to
-[Semantic Versioning](https://semver.org/spec/v2.0.0.html) (without a `v` prefix).
+All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) (without a `v` prefix).
 
 ## [Unreleased]
+
+### Fixed
+
+- The size limit `output_limit_mb` counts a megabyte as 1,000,000 bytes, like the size shown in the findings; before, a page shown as 20.5 MB stayed below a limit of 20 MB without a warning.
+- The page is built without `document.createElement` in the plugin's own code (store review `prefer-create-el`, 25 warnings for 0.1.0); the exported page is byte for byte the same.
+
+### Changed
+
+- obsidian-kit 0.115.0 and code-kit 0.96.0: a note embedded as a block (`![[note]]`) no longer adds the warning `guard.reparse`.
 
 ## [0.1.0] — 2026-11-25
 

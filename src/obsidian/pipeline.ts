@@ -69,7 +69,8 @@ export interface PipelineDeps {
 const ELEMENTS: CreateElPort = { createEl: (tag) => createEl(tag as keyof HTMLElementTagNameMap), createDiv: () => createDiv() };
 const OUTPUT_EXTENSION = '.html';
 const FALLBACK_STEM = 'export';
-const MIB = 1024 * 1024;
+/** `output_limit_mb` in Byte je MB: Basis 1000 wie die Größenanzeige (`formatBytes`), sonst nennt die Anzeige 20,5 MB und die Grenze von 20 MB schweigt. */
+const MB = 1000 * 1000;
 
 function stemOf(entryPath: string): string {
   const stem = splitFileName(baseName(entryPath)).stem;
@@ -299,7 +300,7 @@ export async function runExport(host: PipelineHost, req: ExportRequest, run: Run
   // 12 (Form): `auto` wählt in Etappe 5 immer `file`; das Paket kommt in Etappe 6. Die Größe steht als Hinweis, über der Grenze zusätzlich als Warnung.
   stats.bytes = new TextEncoder().encode(html).length;
   findings.add({ severity: 'info', code: CODES.outputSize, args: [stats.bytes, formatBytes(stats.bytes)] });
-  if (stats.bytes > recipe.outputLimitMb * MIB) {
+  if (stats.bytes > recipe.outputLimitMb * MB) {
     findings.add({ severity: 'warning', code: CODES.outputOverLimit, args: [recipe.outputLimitMb] });
   }
   return result(true, html);
