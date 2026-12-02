@@ -2,7 +2,7 @@
 
 Orientierung für KI-Agenten (Claude Code, Codex, …) und Mitwirkende an diesem Repository. Workspace-weite Standards (comply-or-explain): siehe [`../../workspace/_docs/CONVENTIONS.md`](../../workspace/_docs/CONVENTIONS.md) (maintainer-lokal, nicht Teil dieses Repos — ignorieren, falls im Klon nicht vorhanden).
 
-**Stand 2026-12-01 (Welle 39):** 0.1.0 ist getaggt; 0.1.1 ist release-reif (Store-Lint 0.5.0 ohne Befund nach dem Umbau auf den Port `createEl`, Kit obsidian-kit 0.115.0 und code-kit 0.96.0, Smoke 12 von 12), danach reicht Johannes im Store ein. Am iPhone gemessen (Welle 38): Export unter 10 s, byte-gleich; die App Dateien zeigt eine Vorschau ohne Skript, Suche nur von einer Webadresse, große Seiten (10 MB) lädt Safari dort nicht ganz; README nennt die Grenzen. Etappen 6, 8 und 9 laufen nach 0.1.x. Spec und Bauplan liegen im Coding-Cockpit; der Bauplan ist die SSOT für den Stand je Task, ältere Stände stehen in `git log` und im Cockpit-Log.
+**Stand 2026-12-02 (Welle 40):** 0.1.0 und 0.1.1 sind getaggt; unter Unreleased liegen Floor 1.15.1, eingebettete Töne und Filme und die Umstellungen auf Kit-Bausteine (obsidian-kit 0.116.0, code-kit 0.97.0), Smoke 12 von 12. Am iPhone gemessen (Welle 38, vor den Medien): Export unter 10 s, byte-gleich; die App Dateien zeigt eine Vorschau ohne Skript, Suche nur von einer Webadresse, große Seiten (10 MB) lädt Safari dort nicht ganz; README nennt die Grenzen. Etappen 6, 8 und 9 laufen nach 0.1.x. Spec und Bauplan liegen im Coding-Cockpit; der Bauplan ist die SSOT für den Stand je Task, ältere Stände stehen in `git log` und im Cockpit-Log.
 
 ## Project character
 

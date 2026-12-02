@@ -76,7 +76,7 @@ export const EN: Record<string, string> = {
   "settings.destinationFolder.name": "Export folder",
   "settings.destinationFolder.desc": "Folder in the vault that the page is saved to.",
   "settings.themesFolder.name": "Themes folder",
-  "settings.themesFolder.desc": "Folder in the vault where your own themes live.",
+  "settings.themesFolder.desc": "Reserved for your own themes. Themes are not built yet, so this setting has no effect.",
 
   // Befunde: Schlüssel `finding.<code>[.<variant>]`, der Code ist der Vertrag (`src/core/finding-codes.ts`), die Sätze gehören der Oberfläche.
   "finding.recipe.unknown-key": "{0}: unknown key, ignored.",
@@ -258,7 +258,7 @@ export const DE: Record<string, string> = {
   "settings.destinationFolder.name": "Export-Ordner",
   "settings.destinationFolder.desc": "Ordner im Vault, in dem die Seite gespeichert wird.",
   "settings.themesFolder.name": "Themen-Ordner",
-  "settings.themesFolder.desc": "Ordner im Vault, in dem deine eigenen Themen liegen.",
+  "settings.themesFolder.desc": "Vorgesehen für eigene Themen. Themen sind noch nicht gebaut, die Einstellung hat keine Wirkung.",
 
   // Befunde: Schlüssel `finding.<code>[.<variant>]`, der Code ist der Vertrag (`src/core/finding-codes.ts`), die Sätze gehören der Oberfläche.
   "finding.recipe.unknown-key": "{0}: unbekannter Schlüssel, wird ignoriert",
