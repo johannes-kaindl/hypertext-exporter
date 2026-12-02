@@ -180,7 +180,7 @@ describe('Beispielordner (Abnahmefall 2) bis zur fertigen Seite', () => {
     expect(count(result.findings, CODES.fieldMissing)).toBe(1);
     expect(count(result.findings, CODES.mediaNotEmbedded)).toBe(1);
     expect(count(result.findings, CODES.mediaRemoteSkipped)).toBe(1);
-    expect(count(result.findings, CODES.mediaLater)).toBe(2);
+    expect(count(result.findings, CODES.mediaLater)).toBe(0);
     expect(count(result.findings, CODES.outputSize)).toBe(1);
     expect(count(result.findings, CODES.finalGuard)).toBe(0);
     // Satz 18: der rohe Rahmen wird ersetzt, der Befund erscheint einmal (Stufe info, an der Notiz)
@@ -188,6 +188,12 @@ describe('Beispielordner (Abnahmefall 2) bis zur fertigen Seite', () => {
     expect(frame).toHaveLength(1);
     expect(frame[0]).toMatchObject({ severity: 'info', notePath: 'beispiel/anhang/blöcke.md' });
     expect(page.querySelectorAll('img[src^="data:"]')).toHaveLength(2);
+    for (const el of ['audio', 'video']) {
+      const media = page.querySelector(el);
+      expect(media?.getAttribute('src')).toMatch(new RegExp(`^data:${el}/`));
+      expect(media?.hasAttribute('controls')).toBe(true);
+      expect(media?.getAttribute('preload')).toBe('metadata');
+    }
     expect(page.querySelector('.ht-media-missing')?.textContent).toContain('fehlt.png');
     // Navigation: Einstieg, dann die Gruppen
     const nav = Array.from(page.querySelectorAll('nav li a')).map((a) => a.textContent);

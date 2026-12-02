@@ -17,7 +17,7 @@ import { finalCheck, finalGuard } from '../core/final-check';
 import { filterMathCss } from '../core/math-css';
 import { buildOverview, summaryLine } from '../core/overview';
 import { buildPage, buildToc, pageScript } from '../core/page';
-import { DEFAULT_RECIPE, notYetFindings, parseRecipe } from '../core/recipe';
+import { DEFAULT_RECIPE, MB, notYetFindings, parseRecipe } from '../core/recipe';
 import { resultJson } from '../core/result-file';
 import { buildSet } from '../core/set';
 import { stampMeta } from '../core/stamp';
@@ -32,7 +32,7 @@ import { createMacrotaskPause } from '../vendor/kit/macrotask-pause';
 import { baseName, splitFileName } from '../vendor/kit/rel-path';
 import { sha256HexUtf8 } from '../vendor/kit/sha256';
 import { vaultDirname } from '../vendor/kit/vault-path';
-import type { InlineImagesPorts } from '../vendor/kit-obsidian/inline-images';
+import type { InlineMediaPorts } from '../vendor/kit-obsidian/inline-media';
 import { readObsidianLanguage } from '../vendor/kit-obsidian/plugin-language';
 import { collectInputs } from './collect';
 import { RECIPE_KEY } from './insert-recipe';
@@ -54,8 +54,8 @@ export interface PipelineHost extends OutputHost {
 export interface PipelineDeps {
   /** Zeichner, Dokument und Ports des Kits (`renderNote`); `inSet` setzt der Ablauf selbst. */
   render?: Omit<RenderDeps, 'inSet'>;
-  /** Lade-Ports des Bildeinbettens (`embedMedia`). */
-  media?: InlineImagesPorts;
+  /** Lade-Ports des Medien-Einbettens (`embedMedia`). */
+  media?: InlineMediaPorts;
   /** Sichtbarkeit des Fensters; Vorgabe das aktive Fenster. */
   visibility?: Pick<Document, 'visibilityState'>;
   /** Inhalte der MathJax-`<style>`-Elemente; Vorgabe die des aktiven Dokuments. */
@@ -70,8 +70,6 @@ export interface PipelineDeps {
 const ELEMENTS: CreateElPort = { createEl: (tag) => createEl(tag as keyof HTMLElementTagNameMap), createDiv: () => createDiv() };
 const OUTPUT_EXTENSION = '.html';
 const FALLBACK_STEM = 'export';
-/** `output_limit_mb` in Byte je MB: Basis 1000 wie die Größenanzeige (`formatBytes`), sonst nennt die Anzeige 20,5 MB und die Grenze von 20 MB schweigt. */
-const MB = 1000 * 1000;
 
 function stemOf(entryPath: string): string {
   const stem = splitFileName(baseName(entryPath)).stem;

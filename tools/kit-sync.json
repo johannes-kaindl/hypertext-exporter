@@ -48,7 +48,8 @@
         "css-rules",
         "page-search",
         "ensure-dir",
-        "bytes-equal"
+        "bytes-equal",
+        "media-registry"
       ]
     },
     {
@@ -114,7 +115,8 @@
         "plugin-language",
         "sidebar-view",
         "path-reservation",
-        "render-note-strings"
+        "render-note-strings",
+        "inline-media"
       ],
       "rewrite": [
         [

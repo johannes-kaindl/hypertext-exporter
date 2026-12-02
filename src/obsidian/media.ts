@@ -1,14 +1,17 @@
-// Medien in Etappe 5 (Bauplan Task 8): Bilder werden eingebettet, alles andere wird ein Hinweis mit Dateiname.
-// Nach einem Fehlschlag bleibt nie eine `app://`-Adresse oder ein Benutzerpfad im Baum (Spec 10.8, Review Focus).
+// Medien (Spec 10.11): Bilder, Audio und Video werden über `inlineMedia` des Kits als `data:` eingebettet, andere Anhänge werden ein Hinweis mit Dateiname.
+// Nach einem Fehlschlag bleibt nie eine `app://`-Adresse oder ein Benutzerpfad im Baum (Spec 10.8, Review Focus). Hier steht, was dem Plugin gehört: `remote_images: skip`,
+// die Prüfung eingebetteter SVG (`checkSvg`), die Befunde und die übrigen Anhänge.
 import type { App } from 'obsidian';
 import { CODES } from '../core/finding-codes';
 import { PAGE_TEXTS, type MediaTexts } from '../core/page-texts';
+import { MB } from '../core/recipe';
 import type { Finding, Recipe, SetNote } from '../core/types';
 import { bytesToBase64, dataUrlToBytes } from '../vendor/kit/data-url';
+import { formatBytes } from '../vendor/kit/format-bytes';
 import { imageSourceKind } from '../vendor/kit/image-source';
 import { baseName, splitFileName } from '../vendor/kit/rel-path';
 import { checkSvg } from '../vendor/kit/svg-guard';
-import { inlineImages, type InlineImagesPorts } from '../vendor/kit-obsidian/inline-images';
+import { inlineMedia, type InlineMediaPorts } from '../vendor/kit-obsidian/inline-media';
 
 const EMBED_SELECTOR = 'span.internal-embed, div.internal-embed';
 
@@ -56,19 +59,33 @@ function dataUrlInfo(src: string): { mime: string; bytes: number } | null {
   return { mime: (m[1] ?? '').toLowerCase(), bytes: (b64.length / 4) * 3 - pad };
 }
 
+/** Die Fundstellen mit eingebetteter oder geladener Adresse: Element und Attribut. */
+const MEDIA_SLOTS: ReadonlyArray<readonly [selector: string, attr: 'src' | 'poster']> = [
+  ['img', 'src'],
+  ['video', 'src'],
+  ['audio', 'src'],
+  ['video source, audio source', 'src'],
+  ['video', 'poster'],
+];
+
+function mediaSlots(root: HTMLElement): Array<{ el: Element; attr: 'src' | 'poster' }> {
+  return MEDIA_SLOTS.flatMap(([selector, attr]) => Array.from(root.querySelectorAll(selector), (el) => ({ el, attr })));
+}
+
 /**
- * Bettet die Bilder unter `root` ein. Reihenfolge:
- * (1) `remote_images: skip` ersetzt Bilder mit `http(s):`-Adresse, bevor das Kit sie laden kann;
- * (2) `inlineImages` lädt den Rest; was dabei als SVG ankommt (nach den Bytes erkannt), geht durch `checkSvg` und wird aus dem geprüften Baum neu serialisiert;
- * (3) Fehlschläge werden Hinweise mit Dateiname; `<video>`, `<audio>` und andere Anhänge sind in Etappe 5 nur ein Hinweis.
- * `mediaBytes` zählt die eingebetteten Bytes je MIME-Typ.
+ * Bettet die Medien unter `root` ein. Reihenfolge:
+ * (1) `remote_images: skip` ersetzt Medien mit `http(s):`-Adresse, bevor das Kit sie laden kann;
+ * (2) `inlineMedia` lädt den Rest (Bild, Video samt `poster`, Audio, `source`); was nicht geht oder größer als `output_limit_mb` ist, wird ein Hinweis mit Dateiname (bei zu groß mit Größe);
+ * (3) was als SVG ankommt (nach den Bytes erkannt), geht durch `checkSvg` und wird aus dem geprüften Baum neu serialisiert;
+ * (4) Audio und Video bekommen Bedienelemente, laden nur Kopfdaten und spielen nie von selbst; andere Anhänge sind ein Hinweis mit Dateiname.
+ * `mediaBytes` zählt die eingebetteten Bytes je MIME-Typ, jede Fundstelle.
  */
 export async function embedMedia(
   app: App,
   root: HTMLElement,
   note: SetNote,
   recipe: Recipe,
-  ports?: InlineImagesPorts,
+  ports?: InlineMediaPorts,
 ): Promise<{ findings: Finding[]; mediaBytes: Record<string, number> }> {
   void app; // Die Quellen kommen als app://-Adresse aus dem Zeichner; das Kit lädt sie selbst.
   const texts = PAGE_TEXTS[recipe.lang].media;
@@ -84,26 +101,56 @@ export async function embedMedia(
     findings.push({ severity, code, ...(variant !== undefined ? { variant } : {}), args, notePath: note.path });
   };
 
-  const alreadyData = new Set<Element>(
-    Array.from(root.querySelectorAll('img')).filter((img) => /^data:/i.test(img.getAttribute('src') ?? '')),
-  );
-
-  // (1) Bilder aus dem Netz.
-  if (recipe.remoteImages === 'skip') {
-    for (const img of Array.from(root.querySelectorAll('img'))) {
-      const src = img.getAttribute('src') ?? '';
-      if (imageSourceKind(src) !== 'remote') continue;
-      const label = img.getAttribute('alt') || src;
-      const wrap = createSpan({ cls: 'ht-media-remote' });
-      wrap.appendText(`${texts.remoteSkipped} `);
-      wrap.createEl('a', { text: label, href: src, attr: { rel: 'noopener' } });
-      replace(img, embedOf(img), wrap);
-      add('info', CODES.mediaRemoteSkipped, [label]);
-    }
+  const alreadyData = new Map<Element, Set<string>>();
+  for (const { el, attr } of mediaSlots(root)) {
+    if (!/^data:/i.test(el.getAttribute(attr) ?? '')) continue;
+    alreadyData.set(el, (alreadyData.get(el) ?? new Set<string>()).add(attr));
   }
 
-  // (2) Laden und einbetten; SVG nach checkSvg.
-  await inlineImages(root, { ports });
+  // (1) Medien aus dem Netz.
+  if (recipe.remoteImages === 'skip') {
+    for (const { el, attr } of mediaSlots(root)) {
+      if (!root.contains(el)) continue;
+      const src = el.getAttribute(attr) ?? '';
+      if (imageSourceKind(src) !== 'remote') continue;
+      const label = el.getAttribute('alt') || src;
+      const lead = el.tagName.toLowerCase() === 'img' ? texts.remoteSkipped : texts.remoteSkippedMedia;
+      const wrap = createSpan({ cls: 'ht-media-remote' });
+      wrap.appendText(`${lead} `);
+      wrap.createEl('a', { text: label, href: src, attr: { rel: 'noopener' } });
+      add('info', CODES.mediaRemoteSkipped, [label]);
+      if (attr === 'poster') {
+        el.removeAttribute('poster');
+        continue;
+      }
+      if (el.tagName.toLowerCase() !== 'source') {
+        replace(el, embedOf(el), wrap);
+        continue;
+      }
+      const owner = el.parentElement;
+      el.remove();
+      if (owner !== null && !owner.getAttribute('src') && owner.querySelector('source') === null) replace(owner, embedOf(owner), wrap);
+    }
+  }
+  // Untertitelspuren lädt die Seite nicht nach (CSP); eine mit Adresse im Baum hielte die Endprüfung an.
+  for (const track of Array.from(root.querySelectorAll('video track, audio track'))) {
+    if (/^data:/i.test(track.getAttribute('src') ?? '')) continue;
+    add('info', CODES.mediaLater, [lastSegment(track.getAttribute('src') ?? '') || texts.fallbackName]);
+    track.remove();
+  }
+
+  // (2) Laden und einbetten.
+  await inlineMedia(root, {
+    ports,
+    maxBytes: recipe.outputLimitMb * MB,
+    onFail(failure) {
+      if (failure.reason === 'too-large') add('warning', CODES.mediaNotEmbedded, [failure.name, formatBytes(failure.bytes ?? 0)], 'too-large');
+      else add('warning', CODES.mediaNotEmbedded, [failure.name]);
+    },
+    hint: (failure) => hint('ht-media-missing', texts.notEmbedded, failure.reason === 'too-large' ? `${failure.name} (${formatBytes(failure.bytes ?? 0)})` : failure.name),
+  });
+
+  // (3) SVG nach checkSvg.
   for (const img of Array.from(root.querySelectorAll('img'))) {
     if (alreadyData.has(img)) continue;
     const src = img.getAttribute('src') ?? '';
@@ -131,32 +178,22 @@ export async function embedMedia(
     img.setAttribute('src', `data:image/svg+xml;base64,${bytesToBase64(bytes)}`);
   }
 
-  // (3) Was nicht eingebettet werden konnte: Hinweis mit Dateiname, nie die alte Adresse.
-  for (const img of Array.from(root.querySelectorAll('img'))) {
-    const src = img.getAttribute('src') ?? '';
-    if (/^data:/i.test(src)) {
-      if (!alreadyData.has(img)) {
-        const info = dataUrlInfo(src);
-        if (info !== null) mediaBytes[info.mime] = (mediaBytes[info.mime] ?? 0) + info.bytes;
-      }
-      continue;
-    }
-    const embed = embedOf(img);
-    const name = fileNameFor(img, embed, texts);
-    replace(img, embed, hint('ht-media-missing', texts.notEmbedded, name));
-    add('warning', CODES.mediaNotEmbedded, [name]);
+  // (4) Wiedergabe: Bedienelemente, nur Kopfdaten, nie von selbst.
+  for (const el of Array.from(root.querySelectorAll('video, audio'))) {
+    el.setAttribute('controls', '');
+    el.setAttribute('preload', 'metadata');
+    el.removeAttribute('autoplay');
+  }
+  for (const { el, attr } of mediaSlots(root)) {
+    if (alreadyData.get(el)?.has(attr) === true) continue;
+    const info = dataUrlInfo(el.getAttribute(attr) ?? '');
+    if (info !== null) mediaBytes[info.mime] = (mediaBytes[info.mime] ?? 0) + info.bytes;
   }
 
-  // Audio, Video und andere Anhänge: in Etappe 5 nur ein Hinweis (Etappe 6 ersetzt das).
-  for (const el of Array.from(root.querySelectorAll('video, audio'))) {
-    const embed = embedOf(el);
-    const name = fileNameFor(el, embed, texts);
-    replace(el, embed, hint('ht-media-later', texts.later, name));
-    add('info', CODES.mediaLater, [name]);
-  }
+  // Andere Anhänge (PDF und ähnliches): ein Hinweis; eine Einbettung ohne Datei ist nicht eingebettet.
   for (const embed of Array.from(root.querySelectorAll(EMBED_SELECTOR))) {
     if (embed.classList.contains('markdown-embed')) continue;
-    // Schon behandelt oder mit Inhalt (Bild, Hinweis): nur leere Anhang-Einbettungen bleiben übrig.
+    // Schon behandelt oder mit Inhalt (Medium, Hinweis): nur leere Anhang-Einbettungen bleiben übrig.
     if (embed.querySelector('img, video, audio, .ht-media-missing, .ht-media-later, .ht-media-remote') !== null) continue;
     const ext = extensionOf(embed.getAttribute('src') ?? '');
     if (ext === '' || ext === 'md') continue;

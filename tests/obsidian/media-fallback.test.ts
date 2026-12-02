@@ -90,7 +90,8 @@ describe('embedMedia', () => {
     const out = await embedMedia(app, r, note, DEFAULT_RECIPE, portsFrom({ 'app://abc/Users/jay/geheim/x.png': 'boom' }));
     const texts = Array.from(r.querySelectorAll('.ht-media-missing')).map((e) => e.textContent ?? '');
     expect(texts[0]).toContain('Skizze');
-    expect(texts[1]).not.toContain('y.png');
+    // ohne `alt` nennt der Hinweis nur das letzte Stück der Quelle (den Dateinamen), nie die Adresse oder einen Ordner
+    expect(texts[1]).toContain('y.png');
     expect(texts[1]).not.toContain('geheim');
     expect(r.innerHTML).not.toContain('app://');
     expect(out.findings.map((f) => f.code)).toEqual([CODES.mediaNotEmbedded, CODES.mediaNotEmbedded]);
@@ -127,21 +128,60 @@ describe('embedMedia', () => {
     expect(out.mediaBytes).toEqual({ 'image/png': PNG.length });
   });
 
-  it('macht video, audio und andere Anhänge zu einem Hinweis mit Dateiname und info media.later', async () => {
+  it('bettet video und audio als data: ein, mit Bedienelementen, ohne autoplay; andere Anhänge bleiben ein Hinweis', async () => {
+    const mp4 = new Uint8Array([0, 0, 0, 24, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d, 0, 0, 2, 0]);
+    const mp3 = new Uint8Array([0x49, 0x44, 0x33, 4, 0, 0, 0, 0, 0, 0, 1, 2]);
     const r = root(
-      '<span class="internal-embed media-embed" src="medien/film.mp4"><video src="app://h/film.mp4" controls></video></span>' +
+      '<span class="internal-embed media-embed" src="medien/film.mp4"><video src="app://h/film.mp4" autoplay></video></span>' +
         '<span class="internal-embed media-embed" src="medien/ton.mp3"><audio src="app://h/ton.mp3"></audio></span>' +
         '<span class="internal-embed pdf-embed" src="anlagen/bericht.pdf"></span>',
     );
-    const out = await embedMedia(app, r, note, DEFAULT_RECIPE, portsFrom({}));
-    expect(out.findings.map((f) => f.code)).toEqual([CODES.mediaLater, CODES.mediaLater, CODES.mediaLater]);
-    expect(out.findings.every((f) => f.severity === 'info')).toBe(true);
-    const texts = Array.from(r.querySelectorAll('.ht-media-later')).map((e) => e.textContent ?? '');
-    expect(texts[0]).toContain('film.mp4');
-    expect(texts[1]).toContain('ton.mp3');
-    expect(texts[2]).toContain('bericht.pdf');
-    expect(r.querySelector('video, audio')).toBeNull();
+    const out = await embedMedia(app, r, note, DEFAULT_RECIPE, portsFrom({ 'app://h/film.mp4': { ok: true, bytes: mp4, contentType: 'video/mp4' }, 'app://h/ton.mp3': { ok: true, bytes: mp3, contentType: 'audio/mpeg' } }));
+    const video = r.querySelector('video');
+    const audio = r.querySelector('audio');
+    expect(video?.getAttribute('src')).toMatch(/^data:video\/mp4;base64,/);
+    expect(audio?.getAttribute('src')).toMatch(/^data:audio\/mpeg;base64,/);
+    for (const el of [video, audio]) {
+      expect(el?.hasAttribute('controls')).toBe(true);
+      expect(el?.getAttribute('preload')).toBe('metadata');
+      expect(el?.hasAttribute('autoplay')).toBe(false);
+    }
+    expect(out.findings.map((f) => f.code)).toEqual([CODES.mediaLater]);
+    expect(r.querySelector('.ht-media-later')?.textContent).toContain('bericht.pdf');
+    expect(out.mediaBytes).toEqual({ 'video/mp4': mp4.length, 'audio/mpeg': mp3.length });
     expect(r.innerHTML).not.toContain('app://');
+  });
+
+  it('macht ein Medium über output_limit_mb zum Hinweis mit Dateiname und Größe, mit Befund', async () => {
+    const r = root(embedImg('medien/gross.png', 'app://h/gross.png'));
+    const bytes = new Uint8Array(2_000_000);
+    bytes.set(PNG);
+    const out = await embedMedia(app, r, note, { ...DEFAULT_RECIPE, outputLimitMb: 1 }, portsFrom({ 'app://h/gross.png': { ok: true, bytes, contentType: 'image/png' } }));
+    expect(r.querySelector('img')).toBeNull();
+    expect(r.querySelector('.ht-media-missing')?.textContent).toContain('gross.png (2.0 MB)');
+    expect(out.findings).toHaveLength(1);
+    expect(out.findings[0]).toMatchObject({ severity: 'warning', code: CODES.mediaNotEmbedded, variant: 'too-large' });
+    expect(out.mediaBytes).toEqual({});
+  });
+
+  it('remote_images skip lädt auch Video, Audio, source und poster aus dem Netz nicht', async () => {
+    const r = root(
+      '<video src="https://example.org/a.mp4"></video><video><source src="https://example.org/b.mp4"></video><video src="app://h/c.mp4" poster="https://example.org/p.png"></video>',
+    );
+    const ports = portsFrom({ 'app://h/c.mp4': { ok: true, bytes: new Uint8Array([0, 0, 0, 24, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d]), contentType: 'video/mp4' } });
+    const out = await embedMedia(app, r, note, DEFAULT_RECIPE, ports);
+    expect(ports.calls).toEqual(['app://h/c.mp4']);
+    expect(r.querySelectorAll('.ht-media-remote')).toHaveLength(2);
+    expect(r.querySelector('video')?.hasAttribute('poster')).toBe(false);
+    expect(out.findings.map((f) => f.code)).toEqual([CODES.mediaRemoteSkipped, CODES.mediaRemoteSkipped, CODES.mediaRemoteSkipped]);
+    expect(r.innerHTML).not.toContain('app://');
+  });
+
+  it('entfernt eine Untertitelspur mit Adresse, sie würde die Endprüfung anhalten', async () => {
+    const r = root('<video src="data:video/mp4;base64,AAAA"><track src="app://h/de.vtt"></video>');
+    const out = await embedMedia(app, r, note, DEFAULT_RECIPE, portsFrom({}));
+    expect(r.querySelector('track')).toBeNull();
+    expect(out.findings).toMatchObject([{ severity: 'info', code: CODES.mediaLater, args: ['de.vtt'] }]);
   });
 
   it('lässt eingebettete Notizen (markdown-embed) unberührt', async () => {

@@ -10,6 +10,9 @@ import { inputIssues, type FieldSchema, type NestedObjectSchema, type ObjectSche
 import { CODES } from './finding-codes';
 import type { Column, Finding, FindingArg, GridRule, NoteInput, OrderRule, Recipe, SectionSpec, SourceSpec } from './types';
 
+/** `output_limit_mb` in Byte je MB: Basis 1000 wie die Größenanzeige (`formatBytes`), sonst nennt die Anzeige 20,5 MB und die Grenze von 20 MB schweigt. */
+export const MB = 1000 * 1000;
+
 export const DEFAULT_RECIPE: Recipe = {
   version: 1,
   lang: 'en',

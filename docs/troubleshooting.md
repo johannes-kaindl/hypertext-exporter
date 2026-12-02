@@ -74,11 +74,11 @@ The Findings tab shows the error `render.hidden-window`, and no page is written.
 
 ## A video, audio file or PDF is not in the page
 
-The Findings tab shows `media.later`, and the page shows the file name.
+The Findings tab shows `media.later` or `media.not-embedded`, and the page shows the file name.
 
-**Cause:** this version embeds images (PNG, JPEG, GIF, WebP, AVIF and SVG). Audio, video and other attachments are not embedded yet.
+**Cause:** this version embeds images (PNG, JPEG, GIF, WebP, AVIF and SVG), audio and video. PDF files and other attachments are not embedded yet (`media.later`). A single medium larger than `output_limit_mb` (20 MB unless the recipe says otherwise) is left out (`media.not-embedded`, with its size).
 
-**Fix:** none yet; the file name stays on the page so the reader knows what was there.
+**Fix:** for a large file, raise `output_limit_mb` in the recipe or use a smaller file. For a PDF there is none yet; the file name stays on the page so the reader knows what was there.
 
 ## An image with a web address is missing
 

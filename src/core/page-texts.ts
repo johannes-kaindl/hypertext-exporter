@@ -5,6 +5,7 @@ import type { Recipe } from './types';
 export interface MediaTexts {
   notEmbedded: string;
   remoteSkipped: string;
+  remoteSkippedMedia: string;
   later: string;
   fallbackName: string;
 }
@@ -42,6 +43,7 @@ export const PAGE_TEXTS: Record<PageLang, PageTexts> = {
     media: {
       notEmbedded: 'Not embedded:',
       remoteSkipped: 'Remote image not loaded:',
+      remoteSkippedMedia: 'Remote media not loaded:',
       later: 'Not embedded in this version:',
       fallbackName: 'file',
     },
@@ -54,6 +56,7 @@ export const PAGE_TEXTS: Record<PageLang, PageTexts> = {
     media: {
       notEmbedded: 'Nicht eingebettet:',
       remoteSkipped: 'Bild aus dem Netz nicht geladen:',
+      remoteSkippedMedia: 'Aus dem Netz nicht geladen:',
       later: 'In dieser Version nicht eingebettet:',
       fallbackName: 'Datei',
     },

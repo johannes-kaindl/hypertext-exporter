@@ -9,6 +9,10 @@ All notable changes to this project are documented here. The format follows [Kee
 - Obsidian 1.15.1 or newer is required. The settings page uses Obsidian's own settings list; the export folder now shows up only while the page is saved to a folder in the vault.
 - obsidian-kit 0.116.0 and code-kit 0.97.0.
 
+### Added
+
+- Audio and video are embedded in the page, with controls, loading only their header until played and never starting by themselves. A single medium above `output_limit_mb` (20 MB) is left out with its name and size; with `remote_images: skip` media with a web address stay a link.
+
 ## [0.1.1] — 2026-12-01
 
 ### Fixed

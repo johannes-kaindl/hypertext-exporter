@@ -69,6 +69,7 @@ export const VARIANTS: Readonly<Record<string, readonly string[]>> = {
   'render.placeholder-lost': ['lang'],
   'guard.removed': ['element', 'attribute', 'declaration', 'svg', 'comment'],
   'guard.reparse': ['changed'],
+  'media.not-embedded': ['too-large'],
   'media.svg-rejected': ['problems'],
   'link.scheme': ['no-scheme'],
   'embed.missing': ['not-loaded'],

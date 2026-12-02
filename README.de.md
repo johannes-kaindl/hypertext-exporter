@@ -13,7 +13,7 @@ Exportiert einen Ordner mit Markdown-Notizen als eine eigenständige HTML-Seite:
 ## Features
 
 - **Die Notizen bleiben die Quelle.** Die Seite ist ein Erzeugnis: dieselben Notizen in derselben Umgebung ergeben dieselbe Datei, Byte für Byte. Keine Uhrzeit, kein Zufallswert, kein Benutzerpfad darin.
-- **Eine Datei, die für sich steht.** Stil, Bilder und das eine Skript sind eingebettet; beim Öffnen wird nichts aus dem Netz geladen.
+- **Eine Datei, die für sich steht.** Stil, Bilder, Ton, Film und das eine Skript sind eingebettet; beim Öffnen wird nichts aus dem Netz geladen.
 - **Klappt auf wie deine Notizen.** Callouts mit `-` oder `+` falten wie geschrieben; jede Notiz ist ein Block, der sich per Klick öffnet; eine Bauanleitung kann auch die Abschnitte der Einstiegsnotiz falten.
 - **Suche, die aufklappt, was sie findet.** Tippe ins Suchfeld: Blöcke ohne die Wörter verschwinden, Blöcke mit ihnen öffnen sich und die Wörter sind hervorgehoben. `Escape` stellt alles wieder her.
 - **Übersichten aus dem Frontmatter.** Eine Tabelle mit einer Zeile je Notiz aus den Feldern, die du nennst; eine Zusatzzeile unter jedem Titel.
@@ -102,7 +102,7 @@ Jeder Schlüssel hat einen deutschen Alias (`sections` heißt auch `bereiche`). 
 - **Minimiere das Obsidian-Fenster nicht während eines Exports.** Obsidian drosselt ein verdecktes Fenster so stark, dass der Export nicht fertig würde; das Plugin hält dann mit `render.hidden-window` an.
 - **Mathe-Schriften sind nicht eingebettet.** Formeln zeigen eine Ersatzschrift (`math.font-url`).
 - **Ein roher Rahmen in einer Notiz wird durch Text ersetzt.** Ein `<iframe>`, `<object>`, `<embed>` oder `<webview>` im Notiztext wird vor dem Zeichnen zu `[iframe]` und so weiter (`prepare.frame-replaced`).
-- **Ton, Film und andere Anhänge sind noch nicht eingebettet.** Die Seite zeigt den Dateinamen (`media.later`). Bilder, auch SVG, sind eingebettet.
+- **PDF und andere Anhänge sind noch nicht eingebettet.** Die Seite zeigt den Dateinamen (`media.later`). Bilder (auch SVG), Ton und Film stecken in der einen Datei und machen sie groß; ein einzelnes Medium über `output_limit_mb` (20 MB) bleibt mit Name und Größe draußen (`media.not-embedded`).
 - **Die Suche hebt höchstens 5000 Treffer hervor.** Ein Wort über zwei Textknoten wird gefunden, aber nicht hervorgehoben.
 - **Noch nicht gebaut und nicht zugesagt:** andere Themen als das Standard-Thema, ein Paket aus Dateien statt einer Datei, Bilder aus dem Netz, ein Zustandsraster für Tabellen. Ihre Schlüssel werden gelesen und mit einer Warnung beantwortet (`recipe.not-yet`).
 - **Mermaid-Diagramme brauchen ein aktuelles Obsidian.** Obsidian 1.15.1 zeichnet sie so, dass sie eingebettet werden. Obsidian 1.12.4 zeichnet sie in einer Form, die die Prüfung der Seite ablehnt: Das Diagramm fehlt in der Seite, und die Ergebnisdatei nennt das (`guard.removed`). Versionen dazwischen sind nicht gemessen.

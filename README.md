@@ -11,7 +11,7 @@ Export a folder of Markdown notes as one self-contained HTML page: foldable, sea
 ## Features
 
 - **The notes stay the source.** The page is a product: the same notes in the same environment give the same file, byte for byte. No time, no random value, no user path in it.
-- **One file that stands alone.** Styles, images and the one script are inside; opening it loads nothing from the web.
+- **One file that stands alone.** Styles, images, audio, video and the one script are inside; opening it loads nothing from the web.
 - **Folds like your notes.** Callouts with `-` or `+` fold as written; each note is a block that opens on click; a recipe can fold the sections of the entry note too.
 - **Search that opens what it finds.** Type into the search field: blocks without the words disappear, blocks with them open and the words are highlighted. `Escape` puts everything back.
 - **Overviews from front matter.** A table with one row per note, built from the fields you name; a summary line under each title.
@@ -98,7 +98,7 @@ Every key has a German alias (`sections` is also `bereiche`). A misspelled key i
 - **Do not minimise the Obsidian window during an export.** Obsidian slows a hidden window down so much that the export would not finish; the plugin stops with `render.hidden-window` instead.
 - **Maths fonts are not embedded.** Formulas show a fallback font (`math.font-url`).
 - **A raw frame in a note is replaced by text.** An `<iframe>`, `<object>`, `<embed>` or `<webview>` in the note text becomes `[iframe]` and so on before drawing (`prepare.frame-replaced`).
-- **Audio, video and other attachments are not embedded yet.** The page shows the file name (`media.later`). Images, including SVG, are embedded.
+- **PDF and other attachments are not embedded yet.** The page shows the file name (`media.later`). Images (including SVG), audio and video are embedded as part of the one file, so they make it large; a single medium above `output_limit_mb` (20 MB) is left out with its name and size (`media.not-embedded`).
 - **Search highlights at most 5000 matches.** A word that straddles two text nodes is found but not highlighted.
 - **Not built yet, and not promised:** themes other than the default, a package of files instead of one file, remote images, a state grid for tables. Their recipe keys are read and answered with a warning (`recipe.not-yet`).
 - **Mermaid diagrams need a recent Obsidian.** Obsidian 1.15.1 draws them so that they are embedded. Obsidian 1.12.4 draws them in a form the page's checker rejects: the diagram is left out of the page, and the result file says so (`guard.removed`). Versions in between are not measured.

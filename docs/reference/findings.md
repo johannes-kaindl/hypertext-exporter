@@ -48,9 +48,9 @@ The result file is `<note name>.export.json`. It holds `ok`, `path` (the page, o
 
 | Code | Severity | Meaning |
 |---|---|---|
-| `media.not-embedded` | warning | An image could not be embedded. The page shows the file name instead, never the old address. |
-| `media.remote-skipped` | notice | An image with an address on the web was not loaded (`remote_images: skip`). |
-| `media.later` | notice | Audio, video or another attachment is not embedded in this version. The page shows the file name. |
+| `media.not-embedded` | warning | An image, audio or video file could not be embedded, or is larger than `output_limit_mb`. The page shows the file name (and the size) instead, never the old address. |
+| `media.remote-skipped` | notice | An image, audio or video file with an address on the web was not loaded (`remote_images: skip`). |
+| `media.later` | notice | A PDF, another attachment or a subtitle track is not embedded in this version. The page shows the file name. |
 | `media.svg-rejected` | warning | A vector image was rejected by the check and is missing. |
 | `link.outside` | warning | A link points to a note outside the set. It stays as text with the path. |
 | `link.unresolved` | warning | A link target does not exist. It stays as text. |
