@@ -2,13 +2,14 @@
 // Gezeichnet wird ausschließlich von `withRenderedNote` (Kit, Bestellung 1): Host, Frist, Mermaid-Wartezeit, Ruhe-Regel und Fenstercheck liegen dort. Hier steht nur,
 // was plugin-eigene Typen trägt: die Übersetzung der Kit-Befunde in `Finding`, die Prüfung der Einbettungen gegen die Menge und der Ablauf je Notiz.
 import { stripHeading, type App, type TFile } from 'obsidian';
-import { CODES } from '../core/finding-codes';
+import { CODES, type FindingCode } from '../core/finding-codes';
 import type { Finding, Recipe, RunControl, SetNote } from '../core/types';
 import { prepareExportMarkdown } from '../vendor/kit/export-prepare';
 import { guardExportTree, MAX_REPARSE_ROUNDS, type ExportGuardFinding } from '../vendor/kit/export-guard';
 import { freezeRenderedDom, type ExportFreezeFinding, type ExportFreezePorts } from '../vendor/kit/export-freeze';
 import { resolveLinkTarget } from '../vendor/kit-obsidian/resolve-link';
 import { RENDER_NOTE_CSS, withRenderedNote, type RenderNoteFinding, type RenderNotePorts } from '../vendor/kit-obsidian/render-note';
+import { renderNoteFindingParts, type RenderNoteStrings } from '../vendor/kit-obsidian/render-note-strings';
 
 /** Vertrag mit `styles.css`: der Host des Kit-Zeichners braucht diese Regel wortgleich (Test `render.test.ts` prüft es). */
 export const RENDER_HOST_CSS = RENDER_NOTE_CSS;
@@ -37,30 +38,21 @@ export function assertWindowVisible(doc: Pick<Document, 'visibilityState'> = act
   return { severity: 'error', code: CODES.renderHiddenWindow, args: [] };
 }
 
-/** Kit-Befund des Zeichners als `Finding` mit Pfad der Notiz. */
+/** Der Befund-Code des Plugins je Befundart des Zeichners; die Zuordnung Befund → Art und Argumente kommt aus dem Kit (`renderNoteFindingParts`). */
+const RENDER_CODES: Record<keyof RenderNoteStrings, FindingCode> = {
+  timeout: CODES.renderTimeout,
+  failed: CODES.renderFailed,
+  mermaidMissing: CODES.renderMermaidMissing,
+  notSettled: CODES.renderPlaceholder,
+  windowHidden: CODES.renderHiddenWindow,
+  metadataNotReady: CODES.renderMetadataNotReady,
+  embedMissing: CODES.embedMissing,
+};
+
+/** Kit-Befund des Zeichners als `Finding` mit Pfad der Notiz. Nur das verdeckte Fenster hält den Lauf an; bei `metadata-not-ready` lief das Zeichnen trotzdem (eine Abschnitts-Einbettung kann dann die ganze Notiz zeigen). */
 export function translateRenderFinding(f: RenderNoteFinding, notePath: string): Finding {
-  switch (f.kind) {
-    case 'render-timeout':
-      return { severity: 'warning', code: CODES.renderTimeout, args: [f.ms], notePath };
-    case 'render-failed':
-      return { severity: 'warning', code: CODES.renderFailed, args: [f.message], notePath };
-    case 'mermaid-missing':
-      return { severity: 'warning', code: CODES.renderMermaidMissing, args: [f.expected - f.drawn, f.expected], notePath };
-    case 'not-settled':
-      return {
-        severity: 'warning',
-        code: CODES.renderPlaceholder,
-        args: [f.ms, f.placeholders],
-        notePath,
-      };
-    case 'window-hidden':
-      return { severity: 'error', code: CODES.renderHiddenWindow, args: [], notePath };
-    case 'metadata-not-ready':
-      // Das Zeichnen lief trotzdem: eine Abschnitts-Einbettung kann die ganze Notiz zeigen, die Seite ist vollständig, aber vielleicht nicht, was die Notiz meint.
-      return { severity: 'warning', code: CODES.renderMetadataNotReady, args: [f.target, f.ms], notePath };
-    case 'embed-missing':
-      return { severity: 'warning', code: CODES.embedMissing, args: [f.target], notePath };
-  }
+  const { key, args } = renderNoteFindingParts(f);
+  return { severity: key === 'windowHidden' ? 'error' : 'warning', code: RENDER_CODES[key], args, notePath };
 }
 
 /** Kit-Befund des Einfrierens als `Finding` mit Präfix `freeze.` und Pfad der Notiz. */
