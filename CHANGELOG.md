@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.2.0] — 2026-12-02
+
 ### Changed
 
 - The description of the “Themes folder” setting now says that themes are not built yet and the setting has no effect.
