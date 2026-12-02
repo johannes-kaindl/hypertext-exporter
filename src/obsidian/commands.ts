@@ -2,6 +2,7 @@
 // Notices zum Ergebnis und das Panel „Befunde“ bedient der Ablauf. `open-view` und `insert-recipe` bleiben in `main.ts`.
 import { Notice, TFile, TFolder, type App, type Command, type EventRef, type TAbstractFile, type Menu } from 'obsidian';
 import { t } from '../vendor/kit/i18n';
+import { vaultDirname } from '../vendor/kit/vault-path';
 import type { ExportActions } from './actions';
 
 /** Was die Befehle vom Plugin brauchen: der Ablauf (oder `null`) und das Öffnen der Ansicht auf einem Ordner. */
@@ -20,10 +21,6 @@ export interface CommandPlugin {
 }
 
 const ICON = 'file-output';
-
-function folderOf(path: string): string {
-  return path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '';
-}
 
 /** Der Wurzelordner des Vaults heißt in Obsidian `/`; die Ansicht kennt ihn als leeren Pfad. */
 function folderPath(folder: TFolder): string {
@@ -53,7 +50,7 @@ export function registerExportCommands(plugin: CommandPlugin, host: CommandHost)
     icon: ICON,
     callback: () => {
       const file = app.workspace.getActiveFile();
-      void host.showExport(file === null ? null : folderOf(file.path));
+      void host.showExport(file === null ? null : vaultDirname(file.path));
     },
   });
   plugin.addCommand({

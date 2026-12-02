@@ -14,14 +14,17 @@ describe("manifest", () => {
     expect(manifest.name).toBe("Hypertext Exporter");
     expect(manifest.version).toMatch(/^\d+\.\d+\.\d+$/);
     expect(manifest.isDesktopOnly).toBe(false);
-    expect(manifest.minAppVersion).toBe("1.8.7");
+    expect(manifest.minAppVersion).toBe("1.15.1");
     expect(manifest.author).toBe("Johannes Kaindl");
   });
 
   it("agrees with package.json and versions.json", () => {
     expect(pkg.version).toBe(manifest.version);
     expect(pkg.license).toBe("AGPL-3.0-or-later");
-    expect(versions[manifest.version as string]).toBe(manifest.minAppVersion);
+    // Den Eintrag der nächsten Version trägt release.mjs nach; die schon veröffentlichte behält ihren damaligen, niedrigeren Floor.
+    const num = (v: string): number => v.split(".").reduce((n, part) => n * 1000 + Number(part), 0);
+    expect(versions[manifest.version as string]).toBeDefined();
+    expect(num(versions[manifest.version as string] ?? "")).toBeLessThanOrEqual(num(manifest.minAppVersion as string));
   });
 });
 

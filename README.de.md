@@ -24,8 +24,8 @@ Exportiert einen Ordner mit Markdown-Notizen als eine eigenständige HTML-Seite:
 
 ## Voraussetzungen
 
-- **Obsidian 1.8.7** oder neuer.
-- Desktop. Das Plugin ist nicht desktop-only und nutzt kein Node-Modul, es soll also auch am Handy laufen; das ist **vorgesehen und am Gerät noch nicht gemessen**.
+- **Obsidian 1.15.1** oder neuer.
+- Desktop und Handy. Das Plugin ist nicht desktop-only und nutzt kein Node-Modul; der Export ist an einem iPhone gemessen (was die Seite dort kann, steht unter [Bekannte Grenzen](#bekannte-grenzen)). Android ist nicht gemessen.
 - Ein Browser, um das Ergebnis zu öffnen. Die Seite lässt sich auch ohne ihr Skript lesen, die Suche braucht es.
 - Das Obsidian-Fenster muss sichtbar bleiben, solange ein Export läuft (siehe [Bekannte Grenzen](#bekannte-grenzen)).
 

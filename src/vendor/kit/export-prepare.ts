@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.115.0, src/pure/export-prepare.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.116.0, src/pure/export-prepare.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // export-prepare.ts — Notizkörper vor `MarkdownRenderer.render` für einen Export vorbereiten: rohe Rahmen ersetzen, Codeblöcke nach Stellung herausnehmen, Inline-Abfragen brechen. Kein `obsidian`-Import.
 //
 // Warum hier und nicht in code-kit (erste Frage aus AGENTS.md): der Vertrag trägt Obsidian-Annahmen, die code-kit nicht kennt: `app:`-, relative und `file:`-Ziele eines rohen Rahmens öffnen in Obsidian 1.15.1 einen Fehlerdialog des
@@ -104,14 +104,15 @@ function takes(policy: CodeBlockPolicy, lang: string): boolean {
 function tagEnd(s: string, start: number, nameEnd: number): number {
   const limit = Math.min(s.length, start + TAG_END_CAP);
   let q = "";
+  let plain = -1;   // das erste `>` in der Reichweite, auch in einer nie geschlossenen Quote: der Rückfall unten
   for (let i = nameEnd; i < limit; i++) {
     const c = s[i];
-    if (q) { if (c === q) q = ""; continue; }
+    if (q) { if (c === q) q = ""; else if (c === ">" && plain === -1) plain = i; continue; }
     if (c === '"' || c === "'") { q = c; continue; }
     if (c === ">") return i + 1;
   }
-  const plain = s.indexOf(">", nameEnd);
-  return plain !== -1 && plain < limit ? plain + 1 : nameEnd;
+  // Nicht `s.indexOf(">", nameEnd)` über den ganzen Rest: ohne `>` im Text las das je Tag bis zum Textende, bei n Tags n² (50 000 `<iframe ` brauchten 0,9 s statt 0,2; Welle 40, kw40a).
+  return plain !== -1 ? plain + 1 : nameEnd;
 }
 
 interface Span { open: number; close: number; len: number }   // [open, close): beide Läufe eingeschlossen

@@ -2,21 +2,23 @@
 // Was der Kit-Ordnerbaum (`buildFolderTree`) kann, wird gerufen und nicht nachgebaut: Gruppen je Unterordner, Namensordnung (Zahlenpräfix, `0` versteckt, natürliche Ordnung
 // nach Codepunkt), Titel aus Feld, erster Überschrift oder Dateiname. Hier steht, was dem Plugin gehört: Einstieg, Ausschluss (Wahrheitstexte), leere Dateien,
 // `sections`, `group_by`, `mention`, `sources`. Das Ergebnis hängt nur von der Menge der Notizen ab, nie von der Reihenfolge der Eingabe.
-import { foldCase } from '../vendor/kit/fold-case';
 import { isInFolder } from '../vendor/kit/folder-scope';
 import {
   buildFolderTree,
   flattenFolderTree,
+  pageTitle,
   type FolderTree,
   type FolderTreeFile,
   type FolderTreeNode,
   type FolderTreePage,
   type FolderTreeOptions,
 } from '../vendor/kit/folder-tree';
-import { buildFmIndex, getField, readField } from '../vendor/kit/frontmatter-field';
+import { foldCase } from '../vendor/kit/fold-case';
+import { buildFmIndex, getField, isTrueValue, readField } from '../vendor/kit/frontmatter-field';
 import { firstHeadingText } from '../vendor/kit/heading-title';
 import { compareCodePoints, compareOrderedNames, parseOrderedName } from '../vendor/kit/name-order';
 import { baseName, resolveRelPath, splitFileName } from '../vendor/kit/rel-path';
+import { vaultDirname } from '../vendor/kit/vault-path';
 import { CODES } from './finding-codes';
 import { sortFindings } from './findings';
 import { orderByMention } from './mention-order';
@@ -26,16 +28,10 @@ import type { Column, ExportScope, ExportSet, Finding, FindingArg, NoteInput, Or
 const FIXED = { title: ['title', 'titel'], order: ['order', 'reihenfolge'], exclude: ['exclude', 'ausschliessen'] } as const;
 const withMapped = (mapped: string | undefined, fixed: readonly string[]): string[] => (mapped === undefined ? [...fixed] : [mapped, ...fixed]);
 
-const TRUE_WORDS = new Set(['true', 'ja', 'yes', '1']);
-/** Wahr sind `true`, die Zahl 1 und die Texte `true`, `ja`, `yes`, `1` ohne Groß/Klein; alles andere nicht. */
-const isTrueValue = (v: unknown): boolean => v === true || v === 1 || (typeof v === 'string' && TRUE_WORDS.has(foldCase(v.trim())));
-
 /** Die Gruppe für Notizen ohne Wert im Gruppenfeld; sie steht am Ende. */
 const NO_VALUE = '—';
 
 const nfc = (path: string): string => path.normalize('NFC');
-const dirOf = (path: string): string => (path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '');
-const lastSegment = (path: string): string => baseName(path);
 
 function note(code: string, severity: Finding['severity'], variant: string | undefined, args: readonly FindingArg[], extra: { notePath?: string; recipePath?: string } = {}): Finding {
   return { severity, code, ...(variant !== undefined ? { variant } : {}), args, ...extra };
@@ -51,7 +47,7 @@ function scalarText(v: unknown): string | undefined {
 
 /** Wie die Quellen der Bauanleitung auf Ordner im Vault fallen: relativ zum Ordner der Einstiegsnotiz, `..` bis zur Vault-Wurzel, darüber `recipe.invalid`. Ein doppelter Schlüssel ist auch `recipe.invalid`; die erste Quelle gilt. */
 export function resolveSourcePaths(entryPath: string, sources: SourceSpec[]): { folders: Array<{ key: string; folder: string; title?: string }>; findings: Finding[] } {
-  const baseDir = dirOf(entryPath);
+  const baseDir = vaultDirname(entryPath);
   const folders: Array<{ key: string; folder: string; title?: string }> = [];
   const findings: Finding[] = [];
   const keys = new Set<string>();
@@ -72,11 +68,9 @@ export function resolveSourcePaths(entryPath: string, sources: SourceSpec[]): { 
   return { folders, findings };
 }
 
-/** Titel einer Notiz außerhalb des Ordnerbaums (Einstieg, Einzelnotiz, Bereich `note`): Feld, erste Überschrift, Dateiname ohne Zahlenpräfix. Dieselbe Rangfolge wie im Kit-Baum. */
+/** Titel einer Notiz außerhalb des Ordnerbaums (Einstieg, Einzelnotiz, Bereich `note`): dieselbe Rangfolge wie im Kit-Baum (`pageTitle`). */
 function titleOfNote(n: NoteInput, titleAliases: readonly string[]): string {
-  const field = getField(buildFmIndex(n.frontmatter), titleAliases);
-  if (typeof field === 'string' && field.trim() !== '') return field.trim();
-  return firstHeadingText(n.body) ?? parseOrderedName(splitFileName(lastSegment(n.path)).stem.normalize('NFC')).title;
+  return pageTitle({ frontmatter: n.frontmatter, headingTitle: firstHeadingText(n.body), name: splitFileName(baseName(n.path)).stem }, { numberPrefix: true, fields: { title: [...titleAliases] } });
 }
 
 const noteNodes = (nodes: SetNode[]): SetNote[] => nodes.flatMap((n) => ('children' in n ? noteNodes(n.children) : [n]));
@@ -294,8 +288,8 @@ export function buildSet(scope: ExportScope, notes: NoteInput[], recipe: Recipe)
       const n = lookup(page.path);
       let bucket: Bucket | undefined;
       if (byFolder) {
-        const dir = nfc(dirOf(page.path));
-        const name = lastSegment(dir);
+        const dir = nfc(vaultDirname(page.path));
+        const name = baseName(dir);
         bucket = buckets.get(dir) ?? { key: dir, title: parseOrderedName(name).title, sortName: name, pages: [] };
         buckets.set(dir, bucket);
       } else {

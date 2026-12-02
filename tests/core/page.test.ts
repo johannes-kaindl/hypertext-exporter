@@ -24,7 +24,7 @@ function input(overrides: Partial<PageInput> = {}): PageInput {
     css: 'body{margin:0}\n.x::before{content:"<"}',
     mathCss: '.mjx{color:red}',
     ports: testElements,
-    stamp: '<meta name="ht-plugin-version" content="0.1.0">\n<meta name="ht-theme" content="default">',
+    stamp: [{ name: 'ht-plugin-version', content: '0.1.0' }, { name: 'ht-theme', content: 'default' }],
     ...overrides,
   };
 }
@@ -137,7 +137,7 @@ describe('buildPage', () => {
     const doc = parse(html);
     expect(doc.head.querySelector('meta[name="ht-plugin-version"]')?.getAttribute('content')).toBe('0.1.0');
     expect(doc.head.querySelector('meta[name="ht-theme"]')).not.toBeNull();
-    expect(buildPage(input({ stamp: '' }))).not.toContain('ht-plugin-version');
+    expect(buildPage(input({ stamp: [] }))).not.toContain('ht-plugin-version');
   });
 
   it('schreibt nur \\n als Zeilenende', () => {

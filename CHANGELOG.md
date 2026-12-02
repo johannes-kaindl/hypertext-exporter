@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- Obsidian 1.15.1 or newer is required. The settings page uses Obsidian's own settings list; the export folder now shows up only while the page is saved to a folder in the vault.
+- obsidian-kit 0.116.0 and code-kit 0.97.0.
+
 ## [0.1.1] — 2026-12-01
 
 ### Fixed

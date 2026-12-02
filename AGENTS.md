@@ -8,7 +8,7 @@ Orientierung für KI-Agenten (Claude Code, Codex, …) und Mitwirkende an diesem
 
 **Projekt:** `hypertext-exporter` — Obsidian-Plugin: erzeugt aus einem Ordner (oder einer Notiz) Markdown-Notizen mit Frontmatter deterministisch eine eigenständige, aufklappbare HTML-Seite zum Weitergeben. Die Notizen bleiben die Quelle, die Seite ist ein Erzeugnis, nie von einem Modell geschrieben; sie lädt nichts nach. Steht in der Reihe von epub-exporter, paperize, letterhead und slide-deck. Autor: Johannes Kaindl.
 
-- **Plugin-ID:** `hypertext-exporter`, `isDesktopOnly: false`, `minAppVersion` 1.8.7, Lizenz AGPL-3.0-or-later (Doku CC BY-SA 4.0).
+- **Plugin-ID:** `hypertext-exporter`, `isDesktopOnly: false`, `minAppVersion` 1.15.1, Lizenz AGPL-3.0-or-later (Doku CC BY-SA 4.0).
 - **TS + esbuild:** `main.js` ist ein Build-Artefakt (`.gitignore`), nicht committet.
 - **Stand und Plan:** Spec `$CODING_COCKPIT_VAULT/25_Coding/hypertext-exporter/_SDD/2026-11-18-hypertext-exporter-design.md`, Bauplan `$CODING_COCKPIT_VAULT/25_Coding/hypertext-exporter/_SDD/2026-11-19-hypertext-exporter-bauplan.md` (Cockpit, nicht im Repo).
 

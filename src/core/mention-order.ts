@@ -1,25 +1,7 @@
 // Reihenfolge „nach erster Erwähnung in der Einstiegsnotiz, übrige danach“ (Spec 10.3, Bauplan Task 5): so ordnet der focus-crew-Vertrag die Themen.
 // Rein. Das Ergebnis hängt nur von der Menge der Pfade und den Links der Einstiegsnotiz ab, nie von der Reihenfolge der Eingabe.
-import { compareCodePoints, compareOrderedNames, parseOrderedName } from '../vendor/kit/name-order';
+import { compareOrderedPaths } from '../vendor/kit/name-order';
 import type { NoteInput } from './types';
-
-const MD = /\.md$/i;
-
-/** Der Name eines Pfadteils als Ordnung des Kits (Zahlenpräfix, natürliche Ordnung); bei der Datei ohne `.md`. */
-function segmentOrder(segment: string, last: boolean) {
-  return parseOrderedName((last ? segment.replace(MD, '') : segment).normalize('NFC'));
-}
-
-/** Namensordnung zweier Pfade: Teil für Teil nach der Namensregel, bei Gleichstand der ganze Pfad nach Codepunkt. */
-function comparePaths(a: string, b: string): number {
-  const x = a.split('/');
-  const y = b.split('/');
-  for (let i = 0; i < Math.min(x.length, y.length); i++) {
-    const byName = compareOrderedNames(segmentOrder(x[i] ?? '', i === x.length - 1), segmentOrder(y[i] ?? '', i === y.length - 1));
-    if (byName !== 0) return byName;
-  }
-  return compareCodePoints(a.normalize('NFC'), b.normalize('NFC'));
-}
 
 /**
  * Die Pfade in der Reihenfolge, in der `entry.links` sie zum ersten Mal nennt; die nicht genannten danach in Namensordnung.
@@ -41,6 +23,6 @@ export function orderByMention(entry: NoteInput, paths: string[]): string[] {
     out.push(hit);
   }
   const rest = Array.from(wanted.entries()).filter(([key]) => !seen.has(key)).map(([, original]) => original);
-  rest.sort(comparePaths);
+  rest.sort(compareOrderedPaths);
   return [...out, ...rest];
 }

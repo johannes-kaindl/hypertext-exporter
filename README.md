@@ -22,8 +22,8 @@ Export a folder of Markdown notes as one self-contained HTML page: foldable, sea
 
 ## Requirements
 
-- **Obsidian 1.8.7** or newer.
-- Desktop. The plugin is not desktop-only and uses no Node module, so it is meant to run on a phone as well; that is **intended and not yet measured on a device**.
+- **Obsidian 1.15.1** or newer.
+- Desktop and phone. The plugin is not desktop-only and uses no Node module; the export was measured on an iPhone (see [Known limits](#known-limits) for what the page can do there). Android is not measured.
 - A browser to open the result. The page reads without its script, but the search needs it.
 - The Obsidian window must stay visible while an export runs (see [Known limits](#known-limits)).
 

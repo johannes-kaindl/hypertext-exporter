@@ -2,7 +2,7 @@
 // Das vollständige Dokument (Kopf, CSP mit der Prüfsumme genau des ausgegebenen `<style>`-Inhalts, Zeilenenden) baut das Kit (`buildScreenDocument`, Bestellung 9).
 import { escapeHtmlAttr, escapeHtmlText } from '../vendor/kit/html-escape';
 import { buildPageSearchControls, buildPageSearchScript, type PageSearchConfig } from '../vendor/kit/page-search';
-import { buildScreenDocument } from '../vendor/kit/screen-document';
+import { buildScreenDocument, type HeadMeta } from '../vendor/kit/screen-document';
 import { PAGE_TEXTS, type PageLang } from './page-texts';
 import type { CreateElPort, ExportSet, SetGroup } from './types';
 
@@ -43,8 +43,8 @@ export interface PageInput {
   mathCss: string;
   /** Erzeuger des Behälters `div.ht-table` um eine lose Tabelle (Obsidians `createEl`, siehe `CreateElPort`). */
   ports: CreateElPort;
-  /** `stampMeta(...)`: `<meta>`-Zeilen für den Kopf; "" schreibt nichts. */
-  stamp: string;
+  /** `stampMeta(...)`: `<meta>`-Zeilen für den Kopf; eine leere Liste schreibt nichts. */
+  stamp: HeadMeta[];
 }
 
 /**
@@ -86,8 +86,6 @@ function tools(lang: PageLang): string {
   return buildPageSearchControls(searchConfig(lang), { search: t.label, clear: t.clear, expandAll: t.expandAll, collapseAll: t.collapseAll });
 }
 
-const HEAD_ANCHOR = '</title>\n';
-
 function navigation(input: PageInput): string {
   const texts = PAGE_TEXTS[input.lang];
   const link = (e: TocEntry): string => `<a href="#${escapeHtmlAttr(e.anchor)}">${escapeHtmlText(e.title)}</a>`;
@@ -124,19 +122,14 @@ function contentHtml(body: HTMLElement, ports: CreateElPort): string {
  * Das vollständige, eigenständige HTML-Dokument. Ein `<style>` (Grundgestaltung und Thema, dann MathJax-Stile), ein `<script>` (Suche und Aufklapp-Helfer des Kits, Prüfsumme in der CSP), nur `\n`;
  * gleiche Eingabe ergibt gleiche Bytes. Der Werkzeug-Block steht vor der Navigation, außerhalb von `main` (`contain: paint` beschneidet ihn so nicht) und ist `hidden`, bis das Skript ihn zeigt.
  *
- * Der Stempel steht im Kopf direkt hinter `<title>`: `buildScreenDocument` kennt keinen Platz für zusätzliche Kopfzeilen, und die Prüfsumme der CSP deckt nur den Inhalt
- * zwischen `<style>` und `</style>`, den der Einschub nicht berührt. Der Titel ist maskiert, das erste `</title>\n` ist also das echte.
+ * Der Stempel steht im Kopf zwischen `<title>` und `<style>` (`headMeta` des Kits); die Prüfsumme der CSP deckt nur den Inhalt zwischen `<style>` und `</style>`.
  *
  * Das Skript ist fest (nur `lang` ändert die Texte) und enthält weder `</script` noch `<!--`; der Fehlerzweig des Kits ist deshalb ein Programmfehler und wirft.
  */
 export function buildPage(input: PageInput): string {
   const css = input.mathCss === '' ? input.css : `${input.css}\n${input.mathCss}`;
   const bodyHtml = `${tools(input.lang)}${navigation(input)}\n<main id="inhalt">\n${contentHtml(input.body, input.ports)}\n</main>`;
-  const result = buildScreenDocument({ title: input.title, lang: input.lang, css, script: pageScript(input.lang), bodyHtml });
+  const result = buildScreenDocument({ title: input.title, lang: input.lang, css, script: pageScript(input.lang), bodyHtml, headMeta: input.stamp });
   if (!result.ok) throw new Error(`buildPage: Kit-Dokument abgelehnt (${result.error})`);
-  if (input.stamp === '') return result.html;
-  const at = result.html.indexOf(HEAD_ANCHOR);
-  if (at < 0) throw new Error('buildPage: kein </title> im Kit-Dokument');
-  const cut = at + HEAD_ANCHOR.length;
-  return `${result.html.slice(0, cut)}${input.stamp.replace(/\r\n?/g, '\n')}\n${result.html.slice(cut)}`;
+  return result.html;
 }

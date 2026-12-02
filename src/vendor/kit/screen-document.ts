@@ -1,4 +1,4 @@
-// vendored from code-kit@0.96.0, src/ts/pure/screen-document.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.97.0, src/ts/pure/screen-document.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Origin: new in code-kit (Welle 36, h1c, order 9 of the hypertext-exporter plan, spec 10.8 and 12 layer 3). Measured 2026-11-19 before building:
 //   * `print-document` (`buildPrintDocument`) is a PRINT document: no viewport, no `<title>`, no script, and its CSP is the caller's string. A screen page needs the
 //     opposite on all three, and its CSP is derived from the page, so it is a second builder and not an option of the first (they share `html-escape`, nothing else).
@@ -20,6 +20,12 @@
 //   * `bodyHtml` is the caller's trusted markup (the rendered note, already through the protective pass of order 11); it is not looked at here, and the CSP is the net:
 //     with `script-src` naming one digest, a `<script>` in the body that is not that script does not run, and an `onclick=` attribute does not run either.
 //   * `title` goes through `escapeHtmlText`, `lang`, `htmlClass` and `bodyClass` through `escapeHtmlAttr`.
+//   * `headMeta` (ck40a, Welle 40, order 26 of the hypertext-exporter plan; before it hypertext-exporter cut its stamp lines into the finished string behind the first
+//     `</title>`): a list of `{ name, content }` written as `<meta name="…" content="…">`, one line each, in the order of the list, between `<title>` and `<style>`.
+//     `content` goes through `escapeHtmlAttr` (line breaks normalised to `\n`, which stays inside the quoted value). `name` is not escaped but CHECKED: it has to be a
+//     letter followed by letters, digits, `.`, `_`, `:` or `-` (the shape of every real meta name); anything else (a quote, a bracket, a space, a line break, an empty
+//     string) is refused with the error value `head-meta-name`, because a name that needs masking is a name that is not meant. The lines are not part of the CSP: the policy
+//     covers the style and the script block only, so adding or changing a line leaves both digests as they were.
 // An empty `css` writes no `<style>` element (and `style-src 'none'`), a missing or empty `script` writes no `<script>` element (and `script-src 'none'`).
 // `style="…"` attributes of the body are allowed by the policy (`style-src-attr 'unsafe-inline'`), see `csp`.
 //
@@ -44,9 +50,18 @@ export interface ScreenDocumentInput {
   bodyClass?: string;
   /** Where images and media may come from, see `cspStandalonePage`. Default `"data"`. */
   media?: "data" | "relative";
+  /** Extra `<meta name content>` lines for the head, in this order, after `<title>`. Omitted or empty writes none. */
+  headMeta?: readonly HeadMeta[];
 }
 
-export type ScreenDocumentError = "script-end-tag" | "script-comment-open";
+export interface HeadMeta {
+  /** The `name` of the `<meta>`; checked, not escaped: `^[A-Za-z][A-Za-z0-9._:-]*$`, else the error `head-meta-name`. */
+  name: string;
+  /** The `content` of the `<meta>`, escaped here. */
+  content: string;
+}
+
+export type ScreenDocumentError = "script-end-tag" | "script-comment-open" | "head-meta-name";
 
 export type ScreenDocumentResult =
   | {
@@ -65,6 +80,7 @@ export type ScreenDocumentResult =
 const LINE_BREAKS = /\r\n?/g;
 const SCRIPT_END_TAG = /<\/script/i;
 const SCRIPT_COMMENT_OPEN = /<!--/;
+const META_NAME = /^[A-Za-z][A-Za-z0-9._:-]*$/;
 
 function lf(text: string): string {
   return text.replace(LINE_BREAKS, "\n");
@@ -75,6 +91,12 @@ export function buildScreenDocument(input: ScreenDocumentInput): ScreenDocumentR
   const script = lf(typeof input.script === "string" ? input.script : "");
   if (SCRIPT_END_TAG.test(script)) return { ok: false, error: "script-end-tag" };
   if (SCRIPT_COMMENT_OPEN.test(script)) return { ok: false, error: "script-comment-open" };
+  const metaRows: string[] = [];
+  for (const row of input.headMeta ?? []) {
+    const name: unknown = (row as Partial<HeadMeta> | null)?.name;
+    if (typeof name !== "string" || !META_NAME.test(name)) return { ok: false, error: "head-meta-name" };
+    metaRows.push(`<meta name="${name}" content="${escapeHtmlAttr(lf(typeof row.content === "string" ? row.content : ""))}">\n`);
+  }
   const css = lf(typeof input.css === "string" ? input.css : "").replace(/</g, "\\3C ");
   const body = lf(typeof input.bodyHtml === "string" ? input.bodyHtml : "");
 
@@ -96,6 +118,7 @@ export function buildScreenDocument(input: ScreenDocumentInput): ScreenDocumentR
     '<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
     `<meta http-equiv="Content-Security-Policy" content="${escapeHtmlAttr(csp)}">\n` +
     `<title>${escapeHtmlText(input.title)}</title>\n` +
+    metaRows.join("") +
     (css === "" ? "" : `<style>${css}</style>\n`) +
     "</head>\n" +
     `<body${bodyClass}>\n` +

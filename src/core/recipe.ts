@@ -170,7 +170,7 @@ function findingOf(issue: ValidationIssue): Finding {
   const path = issue.path;
   // Der Block heißt in der Notiz `hypertext`; er ist der Ort, wenn der Fehler die Wurzel selbst trifft.
   const where = path === '' ? 'hypertext' : path;
-  const later = issue.code === 'not-in-enum' && issue.message.includes('is not available yet');
+  const later = issue.code === 'not-yet';
   const oneOf = issue.code === 'one-of' ? /(?:exactly|only) one of ([^ ]+(?:, [^ ]+)*)/.exec(issue.message)?.[1] : undefined;
   const severity = issue.severity === 'warning' ? 'warning' : 'error';
   const recipePath = path === '' ? {} : { recipePath: path };

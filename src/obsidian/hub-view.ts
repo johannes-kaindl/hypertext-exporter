@@ -5,6 +5,7 @@ import { ItemView, type App, type WorkspaceLeaf } from "obsidian";
 import type { ResultFinding } from "../core/result-file";
 import { t } from "../vendor/kit/i18n";
 import { pathsInFolder } from "../vendor/kit/folder-scope";
+import { vaultDirname } from "../vendor/kit/vault-path";
 import { FolderSuggest } from "../vendor/kit-obsidian/folder-suggest";
 import { openNote } from "../vendor/kit-obsidian/open-note";
 import { buildHubInto, type HubController, type HubPanel } from "../vendor/kit-obsidian/hub";
@@ -57,7 +58,7 @@ export class ExportPanel implements HubPanel<HubTabId> {
 
   onFileOpen(path: string | null): void {
     if (this.sourceTouched || path === null || this.sourceInput === null) return;
-    this.setSource(path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "");
+    this.setSource(vaultDirname(path));
     this.sourceInput.value = this.source;
   }
 

@@ -71,6 +71,7 @@ export class PluginSettingTab {
     this.plugin = plugin;
     this.containerEl = makeEl();
   }
+  refreshDomState(): void {}
 }
 
 export class AbstractInputSuggest<T> {

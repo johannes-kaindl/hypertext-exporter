@@ -1,4 +1,4 @@
-// vendored from code-kit@0.96.0, src/ts/pure/folder-tree.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.97.0, src/ts/pure/folder-tree.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Origin: epub-exporter@5c2c2a5 src/core/folder-tree.ts (`buildBookTree`, `flattenPages`, `collectDirs`, `buildLevel`), lifted and changed (Welle 36, h1b,
 // order 5 of the hypertext-exporter design, spec sections 7.2, 10.3 and 14). The carrier stays as it is until the breadth moves it; its tests are copied into
 // tests/folder-tree.test.ts behind a thin adapter (the carrier's `FolderFileInput` becomes a frontmatter object, its `chapter` a `group`) and pass against this version.
@@ -222,6 +222,32 @@ function ruleOf(name: string, parsed: OrderedName, o: Resolved): OrderedName {
   return o.numberPrefix ? parsed : { key: [], title: name, hidden: false };
 }
 
+/** The title of one page: its title field, else its first heading (when the heading counts), else its name (without the number prefix when that rule is on). */
+function titleOfPage(idx: FmIndex | null, headingTitle: string | null | undefined, name: string, parsed: OrderedName, o: Resolved): string {
+  const heading = o.titleFromHeading && typeof headingTitle === "string" && headingTitle !== "" ? headingTitle : null;
+  return textField(idx, o.fields.title) ?? heading ?? titleOf(name, parsed, o);
+}
+
+export interface PageTitleInput {
+  /** The note's frontmatter (any value; only a plain object is read). */
+  frontmatter?: unknown;
+  /** The plain text of the first heading (`firstHeadingText`), `null` or `""` when there is none. */
+  headingTitle?: string | null;
+  /** The file name without `.md` (the last path segment); a path is not split here. */
+  name: string;
+}
+
+/** The title of a single page by the rule of the tree: a non-empty text in the title field (`options.fields.title`, an alias list) first, then the first heading
+ *  (unless `titleFromHeading` is `false`), then the file name, without its number prefix when `numberPrefix` is `true`. Trimmed text fields, the name in NFC.
+ *  The same function the tree calls for every page, so a title shown outside the tree (an entry note, a single note) cannot drift from the ones inside it.
+ *  Origin: hypertext-exporter `src/core/set.ts:76` (`titleOfNote`, private; it called `parseOrderedName(...).title`, that is `numberPrefix: true`). */
+export function pageTitle(input: PageTitleInput, options: Pick<FolderTreeOptions, "numberPrefix" | "titleFromHeading" | "fields"> = {}): string {
+  const o = resolve(options);
+  const idx = o.fields.title && o.fields.title.length > 0 ? buildFmIndex(input.frontmatter) : null;
+  const name = typeof input.name === "string" ? input.name.normalize("NFC") : "";
+  return titleOfPage(idx, input.headingTitle, name, parseOrderedName(name), o);
+}
+
 function buildLevel(dir: Dir, o: Resolved): Level {
   let hidden = 0;
   const entries: Entry[] = [];
@@ -236,8 +262,7 @@ function buildLevel(dir: Dir, o: Resolved): Level {
       hidden++;
       continue;
     }
-    const heading = o.titleFromHeading && typeof input.headingTitle === "string" && input.headingTitle !== "" ? input.headingTitle : null;
-    const title = textField(idx, o.fields.title) ?? heading ?? titleOf(file.name, parsed, o);
+    const title = titleOfPage(idx, input.headingTitle, file.name, parsed, o);
     entries.push({
       name: file.name,
       sortPath: file.sortPath,

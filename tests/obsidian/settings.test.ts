@@ -1,5 +1,5 @@
 import type { App } from 'obsidian';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { registerI18n } from '../../src/i18n/strings';
 import { DEFAULT_SETTINGS, DESTINATIONS, HtSettingTab, loadSettings, type HtSettings } from '../../src/obsidian/settings';
 import { githubHelpUrls } from '../../src/vendor/kit-obsidian/help-setting';
@@ -67,5 +67,18 @@ describe('HtSettingTab', () => {
     expect(settings.destinationFolder).toBe('pub');
     expect(tab.getControlValue('destinationFolder')).toBe('pub');
     expect(saved).toHaveLength(3);
+  });
+
+  it('der Export-Ordner erscheint nur beim Ziel „Ordner“, ein Zielwechsel frischt die Sichtbarkeit auf', async () => {
+    const settings: HtSettings = { ...DEFAULT_SETTINGS };
+    const { tab } = tabWith(settings);
+    const refresh = vi.spyOn(tab, 'refreshDomState');
+    const row = (): { visible: () => boolean } => tab.getSettingDefinitions().find((d) => (d as { control?: { key: string } }).control?.key === 'destinationFolder') as unknown as { visible: () => boolean };
+    expect(row().visible()).toBe(false);
+    await tab.setControlValue('destination', 'folder');
+    expect(row().visible()).toBe(true);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    await tab.setControlValue('themesFolder', 'x');
+    expect(refresh).toHaveBeenCalledTimes(1);
   });
 });

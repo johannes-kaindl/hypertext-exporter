@@ -15,6 +15,7 @@ import { foldCallouts, foldHeadingSections, type ExportFoldPorts } from '../vend
 import { rewriteExportLinks, type ExportLinkFinding, type ExportLinkPorts } from '../vendor/kit/export-links';
 import { walkAnchors } from '../vendor/kit/anchor-walk';
 import { slugify } from '../vendor/kit/slug';
+import { vaultDirname } from '../vendor/kit/vault-path';
 import { CODES } from './finding-codes';
 import { sortFindings } from './findings';
 import { resolveSourcePaths } from './set';
@@ -47,7 +48,6 @@ const LINK_TEXT_CLASS = 'ht-link-text';
 const TAG_CLASS = 'ht-tag';
 
 const norm = (s: string): string => s.replace(/\s+/g, ' ').trim().normalize('NFC');
-const dirOf = (path: string): string => path.slice(0, Math.max(0, path.lastIndexOf('/')));
 
 function safeDecode(s: string): string {
   try { return decodeURIComponent(s); } catch { return s; }
@@ -118,7 +118,7 @@ export function structure(
   if (set.notesInOrder.length === 0) return { body, anchors, groupAnchors, findings };
 
   // --- 1. Marken
-  const folder = scopeFolder ?? dirOf(set.entry.path);
+  const folder = scopeFolder ?? vaultDirname(set.entry.path);
   const sourceFolders = new Map<string, string>(resolveSourcePaths(set.entry.path, recipe.sources).folders.map((f) => [f.key, f.folder]));
   const relative = (path: string): string => {
     const own = below(path, folder);

@@ -73,7 +73,7 @@ export const EN: Record<string, string> = {
   "settings.destination.beside-entry": "Beside the entry note",
   "settings.destination.folder": "Folder in the vault",
   "settings.destinationFolder.name": "Export folder",
-  "settings.destinationFolder.desc": "Used only when the page is saved to a folder in the vault.",
+  "settings.destinationFolder.desc": "Folder in the vault that the page is saved to.",
   "settings.themesFolder.name": "Themes folder",
   "settings.themesFolder.desc": "Folder in the vault where your own themes live.",
 
@@ -254,7 +254,7 @@ export const DE: Record<string, string> = {
   "settings.destination.beside-entry": "Neben der Einstiegsnotiz",
   "settings.destination.folder": "Ordner im Vault",
   "settings.destinationFolder.name": "Export-Ordner",
-  "settings.destinationFolder.desc": "Gilt nur, wenn die Seite in einem Ordner im Vault gespeichert wird.",
+  "settings.destinationFolder.desc": "Ordner im Vault, in dem die Seite gespeichert wird.",
   "settings.themesFolder.name": "Themen-Ordner",
   "settings.themesFolder.desc": "Ordner im Vault, in dem deine eigenen Themen liegen.",
 

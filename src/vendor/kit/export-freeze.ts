@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.115.0, src/pure/export-freeze.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.116.0, src/pure/export-freeze.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // export-freeze.ts — einen von Obsidian gezeichneten Baum für eine STATISCHE Seite einfrieren: Canvas wird Bild, Bedienelemente und Arbeitsklassen fallen, Kontrollkästchen werden gesperrt, leer gebliebene Blöcke stehen im Befund.
 // Kein `obsidian`-Import.
 //
@@ -28,7 +28,9 @@
 //    Review op39 (Welle 39, Pilot `freeze-angriff`, code-kit `guardExportTree` 0.94.0 im echten Chromium): der Schutz meldet nach dem Freeze keine Befundart weniger, jedes Ergebnis ist ein Fixpunkt.
 //    Eine geteilte Hülle trägt ihre Attribute in beiden Hälften, eine `id` steht dann zweimal: dasselbe tut Chromiums Parser selbst, wenn er ein `<a id>` um einen Block neu öffnet (gemessen am rohen HTML einer Notiz).
 //    Grenzen: Hälften nur aus Kommentaren fallen mit weg; Inhalt eines `<template>` wird nicht gehoben (der Schutz meldet ihn als `reparse`); eine Einbettung in einem Element außerhalb von `INLINE_WRAPPERS`
-//    (`button`, `label`) bleibt im `<p>` (dort stabil). Laufzeit: quadratisch in der Zahl der Einbettungen eines Absatzes (gemessen: 1000 in einem Absatz 0,2 s, 4000 3,6 s; unter 200 Inline-Hüllen 1000 7,7 s).
+//    (`button`, `label`) bleibt im `<p>` (dort stabil). Laufzeit: linear in der Zahl der Einbettungen eines Absatzes (seit Welle 40, kw40c; vorher quadratisch, gemessen im Review op39: 4000 in einem Absatz 3,6 s, unter 200 Inline-Hüllen 4000 98 s). Zwei Durchgänge: erst alle `span` zu `div`
+//    in Dokumentreihenfolge, dann von hinten nach vorn teilen, wobei nur der Rest hinter der Einbettung in eine Kopie wandert und die Leerprüfung beim ersten zählenden Knoten abbricht; Differenztest gegen die frühere Fassung: `tests/export-freeze-linear.test.ts`.
+//    Knotenidentität (Review op40, Welle 40): die vordere Hälfte einer Teilung ist der ursprüngliche Knoten, die hintere eine flache Kopie; Identität, Listener, Eigenschaften außerhalb der Attribute und eine Schattenwurzel bleiben vorn (rund 11 % mehr Originale im Ergebnis als vorher, als beide Hälften Kopien waren). Für Schutzdurchgang und Ausgabe ist das folgenlos: es zählt die Serialisierung, und der Schutz hält keine Referenzen von vor dem Freeze. Wer den Freeze auf einem lebenden statt auf einem geklonten Baum fährt, sieht den Unterschied.
 // Idempotent. Das Bild entsteht über den Port `createEl` (Obsidian-Global `createEl`; `document.createElement` verletzt die Store-Regel `prefer-create-el`).
 
 import { errorMessage } from "./error-message";
@@ -88,9 +90,9 @@ function hasBlockChild(el: Element): boolean {
   return Array.from(el.children).some((c) => EMBED_BLOCK_CHILDREN.includes(c.tagName.toLowerCase()));
 }
 
-/** Ein Teil ohne Element und mit nur HTML-Leerraum ist leer. */
-function isEmptyPart(nodes: readonly Node[]): boolean {
-  return nodes.every((n) => n.nodeType !== 1 && (n.nodeType !== 3 || HTML_BLANK.test(n.textContent ?? "")));
+/** Ein Knoten, der in einem Teil nicht zählt: kein Element und, wenn Text, nur HTML-Leerraum (Kommentare zählen nicht). */
+function isBlankNode(n: Node): boolean {
+  return n.nodeType !== 1 && (n.nodeType !== 3 || HTML_BLANK.test(n.textContent ?? ""));
 }
 
 /** Hängt `nodes` einzeln an `target`. Kein Spread (`append(...nodes)`): ab rund 150 000 Knoten wirft V8 „Maximum call stack size exceeded“ (gemessen im Review op39, Welle 39, Chromium in Obsidian 1.15.1). */
@@ -98,38 +100,54 @@ function moveAll(target: Element, nodes: readonly Node[]): void {
   for (const n of nodes) target.append(n);
 }
 
-/** Teilt `parent` an `child`: davor und danach je eine flache Kopie von `parent` (keine leere), `child` dazwischen. */
-function splitAround(parent: Element, child: Element): void {
-  const kids = Array.from(parent.childNodes);
-  const at = kids.indexOf(child);
-  const before = kids.slice(0, at);
-  const after = kids.slice(at + 1);
-  if (!isEmptyPart(before)) {
-    const head = parent.cloneNode(false) as Element;
-    moveAll(head, before);
-    parent.before(head);
-  }
-  parent.before(child);
-  if (!isEmptyPart(after)) {
-    const tail = parent.cloneNode(false) as Element;
-    moveAll(tail, after);
-    parent.before(tail);
-  }
-  parent.remove();
+/** Ist alles ab `from` in Richtung `dir` leer (siehe `isBlankNode`)? Bricht beim ersten Knoten ab, der zählt: die Prüfung kostet nur den leeren Anlauf, nie den ganzen Teil. */
+function isEmptyRun(from: Node | null, dir: "next" | "prev"): boolean {
+  for (let n = from; n !== null; n = dir === "next" ? n.nextSibling : n.previousSibling) if (!isBlankNode(n)) return false;
+  return true;
 }
 
+/** Teilt `parent` an `child`, ohne den Teil davor anzufassen: der Teil davor bleibt in `parent` (ist er leer, fällt `parent` samt Inhalt weg), `child` steht dahinter, der Teil danach geht in eine
+ *  flache Kopie von `parent` hinter `child` (ist er leer, fällt er weg). Kosten: der Teil danach, nicht der ganze Elternknoten (Welle 40; vorher wurden beide Teile in zwei Kopien verschoben und der Elternknoten
+ *  nach `indexOf` jedes Mal ganz gelesen, quadratisch in der Zahl der Einbettungen eines Absatzes). Das Ergebnis ist dasselbe HTML wie die frühere Fassung (`tests/export-freeze-linear.test.ts`). */
+function splitAround(parent: Element, child: Element): void {
+  const beforeEmpty = isEmptyRun(child.previousSibling, "prev");
+  let tail: Element | null = null;
+  if (!isEmptyRun(child.nextSibling, "next")) tail = parent.cloneNode(false) as Element;
+  // Der Teil danach wandert (oder fällt): jeder Knoten einmal, in Reihenfolge, ohne Spread (V8-Grenze, siehe `moveAll`).
+  for (let n = child.nextSibling; n !== null;) {
+    const next = n.nextSibling;
+    if (tail !== null) tail.append(n); else n.parentNode?.removeChild(n);
+    n = next;
+  }
+  if (beforeEmpty) {
+    parent.before(child);
+    if (tail !== null) child.after(tail);
+    parent.remove();
+  } else {
+    parent.after(child);
+    if (tail !== null) child.after(tail);
+  }
+}
+
+/** Ersetzt jedes `span.internal-embed` / `span.markdown-embed` mit Blockkind durch ein `div` (Reihenfolge des Dokuments, dieselben Entscheidungen wie vorher) und teilt danach alle Inline-Vorfahren, **von hinten
+ *  nach vorn**: so liegt vor jeder Einbettung nur der Teil, der ohnehin bleibt, und es wandert nur der Rest dahinter. Die Entscheidung „Blockkind?“ hängt nur an den eigenen Kindern des `span` und ändert sich durch die
+ *  Teilungen nicht; deshalb dürfen alle Umwandlungen vor allen Teilungen stehen. */
 function liftEmbeds(root: ParentNode, ports: ExportFreezePorts): number {
-  let count = 0;
+  const lifted: HTMLElement[] = [];
   for (const span of Array.from(root.querySelectorAll("span.internal-embed, span.markdown-embed"))) {
     if (!hasBlockChild(span)) continue;
     const div = ports.createEl(EMBED_WRAPPER);
     for (const a of Array.from(span.attributes)) div.setAttribute(a.name, a.value);
     moveAll(div, Array.from(span.childNodes));
     span.replaceWith(div);
-    count += 1;
+    lifted.push(div);
+  }
+  for (let i = lifted.length - 1; i >= 0; i--) {
+    const div = lifted[i];
+    if (!div) continue;
     for (let parent = div.parentElement; parent !== null && parent !== root && INLINE_WRAPPERS.has(parent.tagName.toLowerCase()); parent = div.parentElement) splitAround(parent, div);
   }
-  return count;
+  return lifted.length;
 }
 
 const VISIBLE_CONTENT = "img, svg, canvas, video, audio, table, iframe, object";
