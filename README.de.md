@@ -109,6 +109,19 @@ Jeder Schlüssel hat einen deutschen Alias (`sections` heißt auch `bereiche`). 
 - **Am iPhone und iPad geht die Seite als Vorschau ohne ihr Skript auf.** Der Export selbst läuft dort (gemessen an einem iPhone mit iOS 26: unter zehn Sekunden, zweimal dieselben Bytes, dieselben Befunde wie am Mac). Die App Dateien zeigt die fertige Seite in einer Vorschau, die kein Skript ausführt: Der Text steht da und eingeklappte Bereiche klappen auf und zu, die Suchzeile und die Knöpfe *Alles aufklappen* und *Alles zuklappen* fehlen. Ihr Teilen-Blatt bietet keinen Browser an, in dem sich die Datei öffnen ließe. Mit Suche läuft die Seite nur, wenn sie von einer Webadresse kommt (eigene Website oder ein Webserver): Gemessen an einem iPhone durchsucht Safari eine kleine Seite. Eine große Seite (gemessen mit 10 MB) lädt Safari am iPhone nicht vollständig, ihr Suchfeld lässt sich nicht antippen. Am Computer öffnet jeder Browser die Datei direkt.
 - **Wogegen die Seite nicht schützt:** Inhalt, der täuscht, ein Plugin, das beim Zeichnen einer Notiz etwas tut, und jemand, der die fertige Datei ändert. Siehe [Security and determinism](https://github.com/johannes-kaindl/hypertext-exporter/blob/main/docs/explanation/security-and-determinism.md) (englisch).
 
+## Kommandozeile
+
+Das Plugin meldet Befehle am Kommandozeilen-Interface von Obsidian an. Sie brauchen Obsidian ab 1.12.2 (dieses Plugin ohnehin ab 1.15.1) und das eingeschaltete Interface in den allgemeinen Einstellungen. Sie laufen als `obsidian <befehl>` gegen die laufende Desktop-App und antworten englisch. In einem Vault, der nicht der Standard-Vault ist, erreicht sie nur `vault=<name>` **an erster Stelle**; ohne das antwortet das Interface `Error: Command … not found`. Der Exit-Code des Interfaces ist auch bei Fehlern 0 und stderr leer; `obsidian-shell run` macht daraus Exit 20. Für Skripte `format=json` anhängen und `ok` lesen.
+
+| Befehl | Parameter | Was er tut |
+|---|---|---|
+| `hypertext-exporter:status` | | Nennt die Befehle, das Ziel aus den Einstellungen und ob das Fenster sichtbar ist |
+| `hypertext-exporter:export` | genau eines von `path=`, `file=`, `folder=`; bei `folder=` wahlweise `entry=`; `dry-run`, `limit=` (Befunde, Standard 20) | Schreibt `<name>.html` und die Ergebnisdatei `<name>.export.json` an das Ziel der Einstellungen; gleichnamige Dateien werden wie in der App ohne Rückfrage ersetzt |
+| `hypertext-exporter:check-export` | `path=` oder `file=` (die Einstiegsnotiz); `limit=` | Zeichnet die Seite neu und vergleicht sie Byte für Byte mit der am Ziel; schreibt nichts |
+| `hypertext-exporter:insert-recipe` | `path=` oder `file=`; `dry-run`, `overwrite`, `limit=` (Zeilen des Blocks, Standard 40) | Setzt den Start-Block `hypertext:` in eine Notiz; ein echter Lauf braucht `overwrite`, weil die App vorher fragt |
+
+`export` und `check-export` antworten, wenn die Notizen gezeichnet sind, warten höchstens 240 Sekunden und enden dann mit einem Fehler; ein Export, der diese Grenze erreicht, schreibt nichts. Gemessen: 60 erfundene Notizen etwa 18 Sekunden. `obsidian-shell run` bricht ohne `--timeout` nach 30 Sekunden ab, der Export läuft in Obsidian trotzdem weiter und schreibt. Beim Ziel „Share sheet“ und bei verdecktem Fenster wird abgelehnt, ohne etwas zu schreiben. Beispiele stehen in der [englischen README](README.md#command-line).
+
 ## Konfiguration
 
 *Einstellungen* → *Community-Plugins* → **Hypertext Exporter**. Hier steht nur, was die Seite nicht ändert; alles, was sie ändert, steht in der Bauanleitung.

@@ -105,6 +105,43 @@ Every key has a German alias (`sections` is also `bereiche`). A misspelled key i
 - **On iPhone and iPad the page opens as a preview without its script.** The export itself runs there (measured on an iPhone with iOS 26: under ten seconds, the same bytes twice, the same findings as on a Mac). The Files app shows the finished page in a preview that runs no script: the text is there and folded sections open and close, but the search row and the buttons *Expand all* and *Collapse all* are missing. Its share sheet offers no browser to open the file in. With search, the page only runs when it is served from a web address (your own website or a web server): measured on an iPhone, Safari searches a small page. A large page (10 MB measured) does not load completely in Safari on the iPhone, and its search field cannot be tapped. On a computer, every browser opens the file directly.
 - **What the page does not protect against:** content that deceives, a plugin that acts while a note is drawn, and anyone who edits the finished file. See [Security and determinism](https://github.com/johannes-kaindl/hypertext-exporter/blob/main/docs/explanation/security-and-determinism.md).
 
+## Command line
+
+The plugin registers commands at Obsidian's command line interface. They need Obsidian 1.12.2 or newer (this plugin needs 1.15.1 anyway) and the interface switched on in Obsidian's general settings. They run as `obsidian <command>` against the running desktop app and answer in English. In a vault that is not the default vault they are only reached with `vault=<name>` **in front of** the command; without it the interface answers `Error: Command … not found`. The exit code of the interface is 0 also for an error and stderr stays empty; `obsidian-shell run` turns such an answer into exit 20. Add `format=json` for scripts and read `ok`.
+
+| Command | Parameters | What it does |
+|---|---|---|
+| `hypertext-exporter:status` | | Lists the commands, the destination of the settings, and whether the window is visible |
+| `hypertext-exporter:export` | exactly one of `path=`, `file=`, `folder=`; with `folder=` optionally `entry=`; `dry-run`, `limit=` (findings, default 20) | Writes `<name>.html` and the result file `<name>.export.json` to the destination of the settings; files of the same name are replaced without a question, as in the app |
+| `hypertext-exporter:check-export` | `path=` or `file=` (the entry note); `limit=` | Draws the page again and compares it byte for byte with the one at the destination; writes nothing |
+| `hypertext-exporter:insert-recipe` | `path=` or `file=`; `dry-run`, `overwrite`, `limit=` (lines of the block, default 40) | Adds the starting `hypertext:` block to one note; a real run needs `overwrite` because the app asks first |
+
+`path=` and `file=` name a note: with a `hypertext:` block it stands for its folder, without one it is exported alone. `folder=` names a folder below the root, `entry=` the exact path of its entry note. `check-export` compares with what `export path=<note>` would write: after a `folder=` export of a folder whose entry note has no recipe it answers `differs`, like the command **Check HTML export**.
+
+```text
+$ obsidian vault=<vault> hypertext-exporter:export folder=trail dry-run format=json
+{"ok":true,"effect":"none","dry_run":true,"planned":{"effect":"created","paths":["trail/trail.html","trail/trail.export.json"]},"data":{"set":"folder","notes":2,"errors":0,"warnings":1, …}, …}
+
+$ obsidian vault=<vault> hypertext-exporter:export folder=trail format=json
+{"ok":true,"effect":"created","paths":["trail/trail.html","trail/trail.export.json"], …}
+
+$ obsidian vault=<vault> hypertext-exporter:check-export path=Loose.md
+Loose.html is the same as a fresh export of Loose.md.
+info output.size: Size of the page: 23911 bytes (23.9 KB)
+
+$ obsidian vault=<vault> hypertext-exporter:insert-recipe path=trail/trail.md format=json
+{"ok":false,"error":{"code":"refused", …},"data":{"planned":{"effect":"changed","paths":["trail/trail.md"]}, …}, …}
+
+$ obsidian vault=<vault> hypertext-exporter:insert-recipe path=trail/trail.md overwrite format=json
+{"ok":true,"effect":"changed","paths":["trail/trail.md"], …}
+```
+
+- **Duration.** `export` and `check-export` answer when the notes are drawn. In a measured run with 60 invented notes (tables, callouts, images, maths, Mermaid) a call took about 18 seconds; 200 such notes took longer than 30 seconds. Both commands wait up to 240 seconds, then they end with an error, and an export that reaches this limit writes nothing.
+- **A caller that gives up earlier does not stop the export.** `obsidian-shell run` ends a call after 30 seconds unless `--timeout` says otherwise; the export keeps running in Obsidian and writes its files. For larger sets use `obsidian-shell run --timeout 300 -- vault=<vault> hypertext-exporter:export …`.
+- **Errors in a run.** A run that stops with errors answers `failed` and, like the command, writes only the result file with `ok:false`; the dry run writes nothing.
+- **Refused, nothing written:** the destination **Share sheet** (it opens a dialog of the system) and a hidden or minimised Obsidian window.
+- Besides the files in `paths`, an export creates a missing export folder.
+
 ## Configuration
 
 *Settings* → *Community plugins* → **Hypertext Exporter**. Only what does not change the page lives here; everything that does goes into the recipe.
