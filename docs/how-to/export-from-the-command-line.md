@@ -7,6 +7,10 @@ A script can start an export through the Obsidian command line and read the resu
 - Obsidian with the command line enabled, and the vault open.
 - The Obsidian window must not be minimised or hidden while the export runs. A hidden window stops the run with the error `render.hidden-window`.
 
+## The plugin's own commands
+
+Since the plugin registers commands at the command line (`hypertext-exporter:status`, `:export`, `:check-export`, `:insert-recipe`), a script does not need `eval` for these steps: they answer with a readable text or, with `format=json`, with one JSON object, and `export` has a `dry-run`. They are listed with their parameters in the [README, section Command line](https://github.com/johannes-kaindl/hypertext-exporter/blob/main/README.md#command-line). The plugin API below stays as it is.
+
 ## The call
 
 ```bash
