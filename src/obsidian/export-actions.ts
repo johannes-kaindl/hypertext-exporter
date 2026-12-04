@@ -10,7 +10,7 @@ import { t } from '../vendor/kit/i18n';
 import { baseName } from '../vendor/kit/rel-path';
 import { shareFile } from '../vendor/kit-obsidian/share-export';
 import type { ExportActions } from './actions';
-import { outputPaths, writeExport } from './output';
+import { outputPaths, writeCrashedRun, writeExport } from './output';
 import { checkExport, runExport, scopeForEntry, type PipelineDeps, type PipelineHost } from './pipeline';
 import { startRunProgress, type ExportProgressRun } from './progress';
 
@@ -79,8 +79,8 @@ export function createExportActions(host: ActionsHost, deps: ActionsDeps = {}): 
       // Eine alte Ergebnisdatei mit ok:true darf nach einem gescheiterten Lauf nicht liegen bleiben.
       if (scope.entryPath !== '') {
         try {
-          await writeExport(host, { ok: false, fileName: baseName(scope.entryPath), findings: [failedFinding], stats: { notes: 0, bytes: 0, mediaBytes: {} } }, scope.entryPath);
-        } catch { /* writeExport wirft nie; sicher ist sicher */ }
+          await writeCrashedRun(host, scope.entryPath, failure);
+        } catch { /* writeCrashedRun wirft nie; sicher ist sicher */ }
       }
     } finally {
       const outcome = progress.end(failure);

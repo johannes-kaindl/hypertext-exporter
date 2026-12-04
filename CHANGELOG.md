@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- Commands for Obsidian's command line interface (Obsidian 1.12.2 or newer): `hypertext-exporter:status`, `hypertext-exporter:export` (a note or a folder, with `dry-run`), `hypertext-exporter:check-export` (compares with the page at the destination, writes nothing) and `hypertext-exporter:insert-recipe` (with `dry-run`; a real run needs `overwrite`). `export` and `check-export` end with an error after 240 s; an export that reaches this limit writes nothing.
+
+### Changed
+
+- obsidian-kit `cli-actions` 0.121.0 and code-kit `cli-contract` 0.103.0.
+
 ## [0.2.0] — 2026-12-02
 
 ### Changed

@@ -3,6 +3,7 @@ import { registerI18n } from "./i18n/strings";
 import { t } from "./vendor/kit/i18n";
 import { initPluginLanguage, readObsidianLanguage } from "./vendor/kit-obsidian/plugin-language";
 import { openSidebarView } from "./vendor/kit-obsidian/sidebar-view";
+import { registerCliActions } from "./vendor/kit-obsidian/cli-actions";
 import type { ExportActions } from "./obsidian/actions";
 import { createExportActions } from "./obsidian/export-actions";
 import { exportApi, type ExportApi } from "./obsidian/pipeline";
@@ -10,6 +11,7 @@ import type { ResultFinding } from "./core/result-file";
 import { registerExportCommands } from "./obsidian/commands";
 import { HtHubView, VIEW_TYPE_HT_HUB, type HubHost } from "./obsidian/hub-view";
 import { insertRecipeCheck } from "./obsidian/insert-recipe";
+import { cliState, hypertextCliActions } from "./obsidian/cli";
 import { HtSettingTab, loadSettings, DEFAULT_SETTINGS, type HtSettings } from "./obsidian/settings";
 
 export default class HypertextExporterPlugin extends Plugin {
@@ -33,6 +35,8 @@ export default class HypertextExporterPlugin extends Plugin {
     registerExportCommands(this, { actions: () => this.actions, showExport: (folder) => this.showExport(folder) });
     this.addCommand({ id: "insert-recipe", name: t("cmd.insertRecipe"), checkCallback: insertRecipeCheck(this.app, () => readObsidianLanguage() ?? "en") });
     this.addSettingTab(new HtSettingTab(this.app, this));
+    // Die Befehle am Obsidian-CLI (`hypertext-exporter:status` und die Aktionen aus `obsidian/cli.ts`); ohne die Schnittstelle passiert nichts.
+    registerCliActions(this, hypertextCliActions(this), { state: () => cliState(this) });
   }
 
   onunload(): void {

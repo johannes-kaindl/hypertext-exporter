@@ -63,6 +63,15 @@ export async function writeExport(plugin: OutputHost, result: ExportResult, entr
   }
 }
 
+/**
+ * Nach einem Lauf, der mit einer Ausnahme endete: schreibt die Ergebnisdatei mit `ok:false` und dem Befund `export.failed`, damit keine alte `ok:true` liegen bleibt.
+ * Liefert den Text der Ergebnisdatei; wirft nie.
+ */
+export async function writeCrashedRun(plugin: OutputHost, entryPath: string, failure: string): Promise<string> {
+  const finding: Finding = { severity: 'error', code: CODES.exportFailed, args: [failure] };
+  return writeExport(plugin, { ok: false, fileName: baseName(entryPath), findings: [finding], stats: { notes: 0, bytes: 0, mediaBytes: {} } }, entryPath);
+}
+
 /** Die Angaben, die das Kit für Ziel und Dateinamen braucht; derselbe Satz für das Schreiben und für `outputPaths`, damit beide Namen nie auseinanderlaufen. */
 function pathInput(plugin: OutputHost, entryPath: string) {
   return {

@@ -49,7 +49,8 @@
         "page-search",
         "ensure-dir",
         "bytes-equal",
-        "media-registry"
+        "media-registry",
+        { "name": "cli-contract", "ref": "0.103.0" }
       ]
     },
     {
@@ -116,7 +117,8 @@
         "sidebar-view",
         "path-reservation",
         "render-note-strings",
-        "inline-media"
+        "inline-media",
+        { "name": "cli-actions", "ref": "0.121.0" }
       ],
       "rewrite": [
         [
@@ -150,6 +152,14 @@
           "../pure/",
           "./"
         ]
+      ]
+    },
+    {
+      "dir": "tests/vendor/kit",
+      "source": "obsidian-kit",
+      "from": "src/testing",
+      "modules": [
+        { "name": "obsidian-mock", "ref": "0.121.0" }
       ]
     }
   ]

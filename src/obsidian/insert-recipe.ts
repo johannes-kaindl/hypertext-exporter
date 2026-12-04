@@ -28,14 +28,40 @@ function notesOfVault(app: App): NoteInput[] {
   return app.vault.getMarkdownFiles().map((f) => ({ path: f.path, frontmatter: {}, body: '', links: [] }));
 }
 
-export async function insertRecipe(app: App, file: TFile, obsidianLang: string, deps: InsertRecipeDeps = {}): Promise<InsertRecipeOutcome> {
+/** Was „Insert export recipe“ an dieser Notiz täte: `exists` (ein Block steht da und bleibt), `ready` (der Block lässt sich einsetzen), `unsafe` (das Frontmatter lässt sich nicht sicher erweitern). */
+export type RecipePlan = { state: 'exists' } | { state: 'ready' | 'unsafe'; folder: string; block: string };
+
+/** Liest nur: der Block, den der Befehl schriebe. Befehl und Kommandozeile fragen beide hier. */
+export async function planRecipe(app: App, file: TFile, obsidianLang: string): Promise<RecipePlan> {
   const text = await app.vault.read(file);
-  if (hasRecipeBlock(text)) {
+  if (hasRecipeBlock(text)) return { state: 'exists' };
+  const folder = file.parent?.path ?? '';
+  const block = recipeYaml(folder === '/' ? '' : folder, notesOfVault(app), obsidianLang);
+  const r = insertFrontmatterBlock(text, RECIPE_KEY, block);
+  if (!r.ok && r.reason === 'exists') return { state: 'exists' };
+  return { state: r.ok ? 'ready' : 'unsafe', folder, block };
+}
+
+/** Setzt den Block ein, ohne Rückfrage und ohne Notice. */
+export async function writeRecipe(app: App, file: TFile, block: string): Promise<Exclude<InsertRecipeOutcome, 'cancelled'>> {
+  const result: { outcome: Exclude<InsertRecipeOutcome, 'cancelled'> } = { outcome: 'failed' };
+  // Der Rückruf sieht den Text, wie er jetzt ist (nicht den von vorhin): ein Block, der inzwischen dazukam, wird nicht überschrieben.
+  await app.vault.process(file, (data) => {
+    const r = insertFrontmatterBlock(data, RECIPE_KEY, block);
+    if (r.ok) { result.outcome = 'inserted'; return r.content; }
+    result.outcome = r.reason === 'exists' ? 'exists' : 'failed';
+    return data;
+  });
+  return result.outcome;
+}
+
+export async function insertRecipe(app: App, file: TFile, obsidianLang: string, deps: InsertRecipeDeps = {}): Promise<InsertRecipeOutcome> {
+  const plan = await planRecipe(app, file, obsidianLang);
+  if (plan.state === 'exists') {
     new Notice(t('insert.exists'));
     return 'exists';
   }
-  const folder = file.parent?.path ?? '';
-  const body = recipeYaml(folder === '/' ? '' : folder, notesOfVault(app), obsidianLang);
+  const { folder, block } = plan;
   const ok = await (deps.confirm ?? confirmAction)(app, {
     title: t('insert.confirm.title'),
     message: t('insert.confirm.message', file.name, folder === '' || folder === '/' ? t('insert.rootFolder') : folder),
@@ -44,15 +70,7 @@ export async function insertRecipe(app: App, file: TFile, obsidianLang: string, 
     warning: false,
   });
   if (!ok) return 'cancelled';
-  const result: { outcome: InsertRecipeOutcome } = { outcome: 'failed' };
-  // Der Rückruf sieht den Text, wie er jetzt ist (nicht den von vorhin): ein Block, der inzwischen dazukam, wird nicht überschrieben.
-  await app.vault.process(file, (data) => {
-    const r = insertFrontmatterBlock(data, RECIPE_KEY, body);
-    if (r.ok) { result.outcome = 'inserted'; return r.content; }
-    result.outcome = r.reason === 'exists' ? 'exists' : 'failed';
-    return data;
-  });
-  const { outcome } = result;
+  const outcome = await writeRecipe(app, file, block);
   new Notice(outcome === 'inserted' ? t('insert.done', file.name) : outcome === 'exists' ? t('insert.exists') : t('insert.failed'));
   return outcome;
 }
