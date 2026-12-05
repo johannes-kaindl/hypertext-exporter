@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.127.0, src/apps/hypertext-exporter/obsidian/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.131.0, src/apps/hypertext-exporter/obsidian/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Einstellungen (Bauplan Task 13): nur, was nicht in die Bauanleitung gehört und die Seite nicht ändert (Spec 11).
 // Vorbild: epub-exporter/src/obsidian/settings-tab.ts (deklarative Liste, Hilfe-Zeile zuerst, Zielordner-Zeile nur beim Ziel „Ordner“).
 import { PluginSettingTab, type App, type Plugin, type SettingDefinitionItem } from "obsidian";

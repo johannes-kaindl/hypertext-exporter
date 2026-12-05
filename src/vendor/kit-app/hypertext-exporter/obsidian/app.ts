@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.127.0, src/apps/hypertext-exporter/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.131.0, src/apps/hypertext-exporter/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Plugin-Klasse als App (Welle 42, aus hypertext-exporter@0.2.0 `src/main.ts` gehoben): Einstellungen, Ansicht, Befehle, Ribbon, Befehle am Obsidian-CLI. Erfüllt die Hosts von Ablauf, Aktionen und CLI. */
 import type { App, Plugin, PluginManifest, WorkspaceLeaf } from "obsidian";
 import { t } from "../../../kit/i18n";

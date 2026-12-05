@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.127.0, src/apps/hypertext-exporter/obsidian/export-actions.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.131.0, src/apps/hypertext-exporter/obsidian/export-actions.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Die Implementierung von `ExportActions` (Vertrag in `actions.ts`): verbindet Oberfläche und Ablauf. Wirft nie; bedient Notices, Fortschritt und das Panel „Befunde“.
 // Folge je Export: `startRunProgress` → `runExport` → bei Abbruch `ok:false` → `beginWriting` → `writeExport` → `end` im `finally` → Notice → Befunde zeigen.
 import { Notice, Platform, type App } from 'obsidian';

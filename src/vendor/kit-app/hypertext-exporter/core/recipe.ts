@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.127.0, src/apps/hypertext-exporter/core/recipe.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.131.0, src/apps/hypertext-exporter/core/recipe.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Bauanleitung (Spec 10.10): Standardwerte, Lesen mit deutschen Aliasen und Befunden, Hinweise auf Noch-nicht-Gebautes, Block für „Insert export recipe“.
 // Das Lesen benutzt zwei Kit-Bausteine: `inputIssues` (Schemaprüfung, verschachtelt, Aliase, `unknownFields: 'warn'`) und `readField` (Wert unter Name oder Alias).
 import { foldCase } from '../../../kit/fold-case';

@@ -2,7 +2,7 @@
 
 Orientierung für KI-Agenten (Claude Code, Codex, …) und Mitwirkende an diesem Repository. Workspace-weite Standards (comply-or-explain): siehe [`../../workspace/_docs/CONVENTIONS.md`](../../workspace/_docs/CONVENTIONS.md) (maintainer-lokal, nicht Teil dieses Repos — ignorieren, falls im Klon nicht vorhanden).
 
-**Stand 2026-12-05 (Welle 42):** Der Code ist ins Kit gezogen: `obsidian-kit/src/apps/hypertext-exporter/` (Tests `tests/apps/hypertext-exporter/`); hier bleiben `src/main.ts`, Manifest, `styles.css` (Kopie), Doku, Build, Release, GUI-Smoke samt Fixtures und der Verdrahtungstest. Jede Fachänderung geht über einen Kit-Branch und neues Vendoring. Der Umzug liegt auf `feat/w42-umzug`; gemergt wird nach der Release-Linie gegen einen Kit-Tag. Veröffentlicht ist 0.2.0. Spec und Bauplan liegen im Coding-Cockpit; ältere Stände stehen in `git log` und im Cockpit-Log.
+**Stand 2026-12-05 (Welle 42):** Der Code ist ins Kit gezogen: `obsidian-kit/src/apps/hypertext-exporter/` (Tests `tests/apps/hypertext-exporter/`); hier bleiben `src/main.ts`, Manifest, `styles.css` (erzeugt mit `npm run styles`: Stil der App plus `SETTING_BODY_HOST_CSS`; nach jedem Neu-Vendoring), Doku, Build, Release, GUI-Smoke samt Fixtures und der Verdrahtungstest. Jede Fachänderung geht über einen Kit-Branch und neues Vendoring. Der Umzug ist auf `main` (obsidian-kit 0.131.0, code-kit 0.109.0), noch ohne Release. Veröffentlicht ist 0.3.0. Spec und Bauplan liegen im Coding-Cockpit; ältere Stände stehen in `git log` und im Cockpit-Log.
 
 ## Project character
 

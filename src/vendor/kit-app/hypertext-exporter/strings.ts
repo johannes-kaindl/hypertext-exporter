@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.127.0, src/apps/hypertext-exporter/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.131.0, src/apps/hypertext-exporter/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { RENDER_NOTE_STRINGS_DE, RENDER_NOTE_STRINGS_EN } from "../../kit-obsidian/render-note-strings";
 
 export const HYPERTEXT_EXPORTER_STRINGS_EN: Record<string, string> = {

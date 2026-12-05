@@ -1,4 +1,4 @@
-// Verdrahtungstest: der Code liegt als App im obsidian-kit. Hier steht, was dem Plugin gehört: Manifest, `main.ts` ruft die vendorte App, `styles.css` ist die Kopie der Kit-Konstante,
+// Verdrahtungstest: der Code liegt als App im obsidian-kit. Hier steht, was dem Plugin gehört: Manifest, `main.ts` ruft die vendorte App, `styles.css` ist aus den vendorten Konstanten erzeugt,
 // und am Obsidian-CLI stehen dieselben Befehle. Das Verhalten prüft das Kit (`tests/apps/hypertext-exporter/`).
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
@@ -6,7 +6,9 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("obsidian", () => import("./vendor/kit/obsidian-mock"));
 
 import { Plugin } from "obsidian";
+import { buildStyles } from "../scripts/build-styles.mjs";
 import HypertextExporterPlugin from "../src/main";
+import { SETTING_BODY_HOST_CSS } from "../src/vendor/kit-obsidian/setting-body-host";
 import { DEFAULT_SETTINGS, type HypertextExporterSeam } from "../src/vendor/kit-app/hypertext-exporter";
 import { HYPERTEXT_EXPORTER_CSS } from "../src/vendor/kit-app/hypertext-exporter/css";
 import { validateCliEnvelope, validateCliStatus } from "../src/vendor/kit/cli-contract";
@@ -66,7 +68,10 @@ describe("main.ts", () => {
 });
 
 describe("styles.css", () => {
-  it("is the copy of HYPERTEXT_EXPORTER_CSS", () => {
-    expect(readFileSync("styles.css", "utf8")).toBe(HYPERTEXT_EXPORTER_CSS);
+  it("is what `npm run styles` builds: the style of the app and the block host of the settings page", () => {
+    const css = readFileSync("styles.css", "utf8");
+    expect(css).toBe(buildStyles());
+    expect(css).toContain(HYPERTEXT_EXPORTER_CSS.trimEnd());
+    expect(css).toContain(SETTING_BODY_HOST_CSS.trim());
   });
 });

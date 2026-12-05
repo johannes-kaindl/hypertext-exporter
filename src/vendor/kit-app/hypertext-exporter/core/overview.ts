@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.127.0, src/apps/hypertext-exporter/core/overview.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.131.0, src/apps/hypertext-exporter/core/overview.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Übersichten und Zusatzzeilen aus Frontmatter (Bauplan Task 10, Spec 10.6 und A1).
 // Allgemeines kommt aus dem Kit und wird hier nur gerufen: Feldzugriff samt Punkt-Pfad, Schreibweise und Alias-Toleranz allein über `readField` (frontmatter-field),
 // `{feld}`-Vorlage und „Wert als Text“ (Liste mit `, `, Zahl, Datum) allein über `fillFieldTemplate`/`fieldValueText` (field-template), Attributnamen über `slugify`.

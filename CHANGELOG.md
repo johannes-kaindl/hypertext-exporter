@@ -4,15 +4,23 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- The code of the plugin moved into obsidian-kit (`src/apps/hypertext-exporter`) and is vendored from there; commands, settings, the command line actions and their parameters are unchanged.
+
+## [0.3.0] — 2026-12-05
+
 ### Added
 
 - Commands for Obsidian's command line interface (Obsidian 1.12.2 or newer): `hypertext-exporter:status`, `hypertext-exporter:export` (a note or a folder, with `dry-run`), `hypertext-exporter:check-export` (compares with the page at the destination, writes nothing) and `hypertext-exporter:insert-recipe` (with `dry-run`; a real run needs `overwrite`). `export` and `check-export` end with an error after 240 s; an export that reaches this limit writes nothing.
 
 ### Changed
 
-- The code of the plugin moved into obsidian-kit (`src/apps/hypertext-exporter`) and is vendored from there; commands, settings, the command line actions and their parameters are unchanged.
-- code-kit 0.106.0 (guards of the exported page): an element with more than 1,000 attributes is removed with its content, and a very long list of dropped styles no longer slows the export. A note embedded inside a heading splits the heading like a paragraph.
-- Error answers on the command line follow the contract of the actions also where they used to deviate; successful answers are unchanged.
+- obsidian-kit 0.131.0 and code-kit 0.109.0. A note embedded inside a heading splits the heading like a paragraph; with text on both sides of the embed the page then has two headings of that level.
+
+### Security
+
+- The guards of the exported page read CSS the way the browser does (an escaped `@\69mport` is an import, a quoted `url("…")` ends at a line break), so such spellings no longer get past them. An element with more than 1,000 attributes is removed with its content, and a very long list of dropped styles no longer slows the export.
 
 ## [0.2.0] — 2026-12-02
 

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.127.0, src/apps/hypertext-exporter/core/set.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.131.0, src/apps/hypertext-exporter/core/set.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Menge, Reihenfolge und Einstieg (Bauplan Task 5, Spec 10.1 und 10.3). Rein: Notizen kommen als `NoteInput` herein (src/obsidian/collect.ts liest sie aus dem Vault).
 // Was der Kit-Ordnerbaum (`buildFolderTree`) kann, wird gerufen und nicht nachgebaut: Gruppen je Unterordner, Namensordnung (Zahlenpräfix, `0` versteckt, natürliche Ordnung
 // nach Codepunkt), Titel aus Feld, erster Überschrift oder Dateiname. Hier steht, was dem Plugin gehört: Einstieg, Ausschluss (Wahrheitstexte), leere Dateien,

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.127.0, src/apps/hypertext-exporter/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.131.0, src/apps/hypertext-exporter/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // The plugin's actions at the Obsidian CLI (`hypertext-exporter:<name>`), under the contract of the kit (`cli-actions`).
 // Each action translates parameters into the call the commands make (`runExport`, `writeExport`, `checkExport`, `planRecipe`, `writeRecipe`)
 // and the result into an answer. The answers are English and do not go through the interface language; the result file keeps it.
@@ -13,7 +13,7 @@ import { errorMessage } from "../../../kit/error-message";
 import { getLang, setLang, t } from "../../../kit/i18n";
 import { createMacrotaskPause } from "../../../kit/macrotask-pause";
 import { withTimeout, type TimeoutResult, type TimeoutTimers } from "../../../kit/timeout";
-import type { CliAction, CliCall } from "../../../kit-obsidian/cli-actions";
+import { cliMarkdownFile, cliTargetNote, type CliAction, type CliCall } from "../../../kit-obsidian/cli-actions";
 import { realClock } from "../../../kit-obsidian/clock";
 import { readObsidianLanguage } from "../../../kit-obsidian/plugin-language";
 import { planRecipe, writeRecipe, type RecipePlan } from "./insert-recipe";
@@ -107,16 +107,6 @@ const HIDDEN = (): CliActionError => new CliActionError(
 
 const drewHidden = (findings: Finding[]): boolean => findings.some((f) => f.code === CODES.renderHiddenWindow);
 
-function markdownNote(file: TFile): TFile {
-  if (file.extension === "md") return file;
-  throw new CliActionError("usage", `${file.path} is not a Markdown note`, "Give a note (.md).");
-}
-
-function targetNote(call: CliCall): TFile {
-  if (call.target?.kind !== "file") throw new CliActionError("usage", "this action needs one note", "Give path= or file=.");
-  return markdownNote(call.target.file);
-}
-
 /** How an answer names the set of an export. */
 function scopeLabel(scope: ExportScope): string {
   if (scope.kind === "note") return scope.entryPath;
@@ -130,7 +120,7 @@ function exportScopeOf(app: App, call: CliCall): ExportScope {
   const entry = call.values["entry"];
   if (target?.kind === "file") {
     if (entry !== undefined) throw new CliActionError("usage", "entry= goes with folder= only", "With path= or file= the note itself is the entry note.");
-    return scopeForEntry(app, markdownNote(target.file).path);
+    return scopeForEntry(app, cliMarkdownFile(target.file).path);
   }
   // `all` is not offered and `folder=/` is refused by the kit; this narrows the type.
   if (target?.kind !== "folder") throw new CliActionError("usage", "export needs a target", "Give path=, file= or folder=.");
@@ -138,7 +128,7 @@ function exportScopeOf(app: App, call: CliCall): ExportScope {
   if (entry === undefined) return { kind: "folder", folder, entryPath: "" };
   const file = app.vault.getAbstractFileByPath(normalizePath(entry));
   if (!(file instanceof TFile)) throw new CliActionError("not-found", `no note at "${entry}"`, "entry= takes the exact path of a note from the vault root.");
-  const note = markdownNote(file);
+  const note = cliMarkdownFile(file);
   if (!isInFolder(note.path, folder, { root: true })) {
     throw new CliActionError("usage", `${note.path} is not in folder ${folder}`, "The entry note has to be a note of the folder, as in the panel.");
   }
@@ -257,7 +247,7 @@ async function doExport(host: CliHost, deps: CliDeps, call: CliCall): Promise<Cl
 
 async function runCheck(host: CliHost, deps: CliDeps, call: CliCall): Promise<CliOutcome> {
   const limit = findingsLimit(call);
-  const note = targetNote(call);
+  const note = cliTargetNote(call);
   const nothingKept = (): CliActionError => new CliActionError("refused", 'the destination is "Share sheet": there is no page in the vault to compare with', 'Change "Save the page to" in the settings of the plugin to a place in the vault.');
   if (host.settings.destination === "share") throw nothingKept();
   const scope = scopeForEntry(host.app, note.path);
@@ -307,7 +297,7 @@ function recipeOutcome(path: string, plan: Exclude<RecipePlan, { state: "exists"
 
 async function recipeStep(app: App, call: CliCall, write: boolean): Promise<CliOutcome> {
   const limit = cliNumberParam(call.values, "limit", { fallback: BLOCK_LIMIT, min: 1, max: 500, whole: true });
-  const note = targetNote(call);
+  const note = cliTargetNote(call);
   const plan = await planRecipe(app, note, readObsidianLanguage() ?? "en");
   if (plan.state === "exists") return kept(note.path);
   if (plan.state === "unsafe") throw UNSAFE(note.path);
