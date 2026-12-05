@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.116.0"
+      "ref": "0.131.0"
     },
     "code-kit": {
-      "ref": "0.97.0"
+      "ref": "0.109.0"
     }
   },
   "targets": [
@@ -50,7 +50,10 @@
         "ensure-dir",
         "bytes-equal",
         "media-registry",
-        { "name": "cli-contract", "ref": "0.103.0" }
+        "cli-contract",
+        "run-manifest",
+        "fnv1a",
+        "text-window"
       ]
     },
     {
@@ -71,7 +74,10 @@
         "export-prepare",
         "frontmatter-patch",
         "anchor-walk",
-        "link-target"
+        "link-target",
+        "note-edit",
+        "block-writer",
+        "vault-write-guard"
       ],
       "rewrite": [
         [
@@ -118,7 +124,8 @@
         "path-reservation",
         "render-note-strings",
         "inline-media",
-        { "name": "cli-actions", "ref": "0.121.0" }
+        "cli-actions",
+        "write-ports"
       ],
       "rewrite": [
         [
@@ -159,7 +166,7 @@
       "source": "obsidian-kit",
       "from": "src/testing",
       "modules": [
-        { "name": "obsidian-mock", "ref": "0.121.0" }
+        "obsidian-mock"
       ]
     }
   ]

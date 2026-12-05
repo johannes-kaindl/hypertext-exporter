@@ -10,7 +10,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
-- obsidian-kit `cli-actions` 0.121.0 and code-kit `cli-contract` 0.103.0.
+- obsidian-kit 0.131.0 and code-kit 0.109.0. A note embedded inside a heading splits the heading like a paragraph; with text on both sides of the embed the page then has two headings of that level.
+
+### Security
+
+- The guards of the exported page read CSS the way the browser does (an escaped `@\69mport` is an import, a quoted `url("…")` ends at a line break), so such spellings no longer get past them. An element with more than 1,000 attributes is removed with its content, and a very long list of dropped styles no longer slows the export.
 
 ## [0.2.0] — 2026-12-02
 

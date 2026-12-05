@@ -1,6 +1,7 @@
-// vendored from code-kit@0.97.0, src/ts/web/export-guard.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.109.0, src/ts/web/export-guard.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { decodeCssEscapes, parseCssDeclarations, parseCssRules, readCssUrls, type CssDeclaration } from "./css-rules";
-import { trimUrlLikeBrowser } from "./safe-markdown";
+import { DEFAULT_MAX_ATTRIBUTES, trimUrlLikeBrowser } from "./safe-markdown";
+import { tooManyAttributes } from "./leave-tree";
 import { linkScheme } from "./link-guard";
 import { checkSvg, type SvgGuardOptions } from "./svg-guard";
 
@@ -34,7 +35,11 @@ import { checkSvg, type SvgGuardOptions } from "./svg-guard";
  *  `expression(`, `-moz-binding`, or a backslash outside a string (a function name spelled with an escape) goes; the others stay as they were
  *  written. A `<style>` ELEMENT holding an `@import`, such a declaration or a `url(` that is not `data:` goes as a whole (the rewrite of a sheet
  *  is not worth its risk; the exporter writes its own styles after this pass). A comment that could end itself (`-->`, `--!>`, a start with
- *  `>`) goes.
+ *  `>`) goes. **An element with more than `maxAttributes` attributes (default 1 000; Welle 40) is cut with its subtree**, one finding
+ *  `{ kind: "element", detail: "more than 1000 attributes" }`, without any of them being read (reading is quadratic in Chromium: 6 s for
+ *  50 000; the count is asked with `attributes.length`, a `<template>` over the limit is not entered). An `<svg>` over the limit is cut the
+ *  same way; an element inside an `<svg>` over `checkSvg`'s own limit makes `checkSvg` refuse the picture, as before. The attributes of
+ *  `root` itself are never read.
  *
  *  ── Why `<link>` and `<meta http-equiv>` go (Welle 37, review of etappe 10, finding 1) ───
  *  A `<link rel="preconnect|dns-prefetch|prefetch|preload|modulepreload|stylesheet" href="http://elsewhere">` in the BODY opens a DNS lookup and a TCP
@@ -117,6 +122,9 @@ export interface ExportGuardFinding {
 export interface ExportGuardOptions {
   /** Passed to `checkSvg` for every inline `<svg>`. */
   svg?: SvgGuardOptions;
+  /** An element with more attributes than this is cut with its subtree without being read (reading them is quadratic in Chromium), with
+   *  one finding of kind `element`. Default {@link DEFAULT_MAX_ATTRIBUTES} (1 000); `Infinity` switches the check off. */
+  maxAttributes?: number | undefined;
   /** What happens to a `position` declaration of a `style` attribute that is not `static`, `relative`, `absolute` or a CSS-wide keyword (`fixed`, `sticky`, …;
    *  the click trap of the module header). Default `"remove"`: the declaration goes, its neighbours stay. `"keep"` leaves it. */
   fixedPosition?: "remove" | "keep" | undefined;
@@ -189,7 +197,8 @@ function cleanStyleAttribute(value: string, trap: boolean): { text: string; drop
   const all = parseCssDeclarations(value);
   const dropped = all.filter((d) => !declarationIsSafe(d, trap));
   if (dropped.length === 0) return null;
-  const kept = all.filter((d) => !dropped.includes(d));
+  const gone = new Set(dropped);   // `dropped.includes` made 8 MB of dropped declarations take 39 s in Chromium
+  const kept = all.filter((d) => !gone.has(d));
   return { text: kept.map((d) => `${d.rawName}: ${d.value}${d.important ? " !important" : ""}`).join("; "), dropped };
 }
 
@@ -318,12 +327,14 @@ function settle(root: ParentNode, options: ExportGuardOptions, findings: ExportG
 /** One pass of the rules over `root`. */
 function protect(root: ParentNode, options: ExportGuardOptions): ExportGuardFinding[] {
   const trap = options.fixedPosition !== "keep";
+  const maxAttributes = options.maxAttributes ?? DEFAULT_MAX_ATTRIBUTES;
   const findings: ExportGuardFinding[] = [];
   const roots: ParentNode[] = [root];
   for (let scope = roots.pop(); scope !== undefined; scope = roots.pop()) {
     for (const el of Array.from(scope.querySelectorAll("*"))) {
       if (!(scope as Node).contains(el)) continue; // cut together with an ancestor, or replaced
       const name = el.localName.toLowerCase();
+      if (tooManyAttributes(el, maxAttributes)) { cut(el, name, `more than ${String(maxAttributes)} attributes`); continue; }   // before ANY attribute is read
       if (el.localName === "template" && (el as HTMLTemplateElement).content !== undefined) roots.push((el as HTMLTemplateElement).content);
       if (REMOVED_ELEMENTS.has(name)) { cut(el, name, "active element"); continue; }
       if (name === "meta" && el.hasAttribute("http-equiv")) { cut(el, name, trimUrlLikeBrowser(el.getAttribute("http-equiv") ?? "").toLowerCase() === "refresh" ? "meta refresh" : "meta http-equiv (a pseudo header)"); continue; }
