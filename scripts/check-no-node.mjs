@@ -1,7 +1,7 @@
-// check-no-node.mjs — Store-Bauart (Spec 8): kein Node-Modul in src/ (ohne src/vendor).
+// check-no-node.mjs — Store-Bauart (Spec 8): kein Node-Modul in src/ (ohne die vendorten Bausteine; die App in src/vendor/kit-app zählt mit, sie ist der Code dieses Plugins).
 // Das Plugin laeuft auch auf dem Handy (isDesktopOnly: false); `fs`, `path`, `zlib`, `crypto`,
 // `node:*` und `Buffer` gibt es dort nicht. Vendorte Kit-Dateien prueft ihr eigener Eintrag.
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 const ROOT = process.argv[2] ?? "src";
@@ -30,15 +30,18 @@ function walk(dir) {
 
 try {
   walk(ROOT);
+  // Die App aus dem Kit ist der Code dieses Plugins und bleibt unter derselben Zusage.
+  const app = join(SKIP, "kit-app");
+  if (existsSync(app)) walk(app);
 } catch (err) {
   console.error(`check-no-node: ${ROOT} nicht lesbar: ${err.message}`);
   process.exit(2);
 }
 
 if (hits.length > 0) {
-  console.error("check-no-node: FEHLER — Node-Module in src/ (ohne src/vendor):");
+  console.error("check-no-node: FEHLER — Node-Module in src/ (ohne die vendorten Bausteine):");
   for (const h of hits) console.error(`  ${h}`);
   console.error("Das Plugin ist nicht desktop-only; fs/path/zlib/crypto/node:/Buffer gibt es am Handy nicht.");
   process.exit(1);
 }
-console.log("check-no-node: OK — kein Node-Modul in src/ (ohne src/vendor)");
+console.log("check-no-node: OK — kein Node-Modul in src/ (ohne die vendorten Bausteine)");

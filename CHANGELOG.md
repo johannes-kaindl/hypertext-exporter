@@ -10,7 +10,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
-- obsidian-kit `cli-actions` 0.121.0 and code-kit `cli-contract` 0.103.0.
+- The code of the plugin moved into obsidian-kit (`src/apps/hypertext-exporter`) and is vendored from there; commands, settings, the command line actions and their parameters are unchanged.
+- code-kit 0.106.0 (guards of the exported page): an element with more than 1,000 attributes is removed with its content, and a very long list of dropped styles no longer slows the export. A note embedded inside a heading splits the heading like a paragraph.
+- Error answers on the command line follow the contract of the actions also where they used to deviate; successful answers are unchanged.
 
 ## [0.2.0] — 2026-12-02
 

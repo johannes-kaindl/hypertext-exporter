@@ -2,7 +2,7 @@
 
 Orientierung für KI-Agenten (Claude Code, Codex, …) und Mitwirkende an diesem Repository. Workspace-weite Standards (comply-or-explain): siehe [`../../workspace/_docs/CONVENTIONS.md`](../../workspace/_docs/CONVENTIONS.md) (maintainer-lokal, nicht Teil dieses Repos — ignorieren, falls im Klon nicht vorhanden).
 
-**Stand 2026-12-02 (Welle 40):** 0.1.0 und 0.1.1 sind getaggt; unter Unreleased liegen Floor 1.15.1, eingebettete Töne und Filme und die Umstellungen auf Kit-Bausteine (obsidian-kit 0.116.0, code-kit 0.97.0), Smoke 12 von 12. Am iPhone gemessen (Welle 38, vor den Medien): Export unter 10 s, byte-gleich; die App Dateien zeigt eine Vorschau ohne Skript, Suche nur von einer Webadresse, große Seiten (10 MB) lädt Safari dort nicht ganz; README nennt die Grenzen. Etappen 6, 8 und 9 laufen nach 0.1.x. Spec und Bauplan liegen im Coding-Cockpit; der Bauplan ist die SSOT für den Stand je Task, ältere Stände stehen in `git log` und im Cockpit-Log.
+**Stand 2026-12-05 (Welle 42):** Der Code ist ins Kit gezogen: `obsidian-kit/src/apps/hypertext-exporter/` (Tests `tests/apps/hypertext-exporter/`); hier bleiben `src/main.ts`, Manifest, `styles.css` (Kopie), Doku, Build, Release, GUI-Smoke samt Fixtures und der Verdrahtungstest. Jede Fachänderung geht über einen Kit-Branch und neues Vendoring. Der Umzug liegt auf `feat/w42-umzug`; gemergt wird nach der Release-Linie gegen einen Kit-Tag. Veröffentlicht ist 0.2.0. Spec und Bauplan liegen im Coding-Cockpit; ältere Stände stehen in `git log` und im Cockpit-Log.
 
 ## Project character
 
@@ -14,18 +14,18 @@ Orientierung für KI-Agenten (Claude Code, Codex, …) und Mitwirkende an diesem
 
 ## Architecture principles
 
-- **Drei Schichten:** `src/core/` rein (kein `obsidian`-Import, geprüft mit `npm run check:pure`), `src/obsidian/` spricht mit Obsidian, `src/vendor/kit/` und `src/vendor/kit-obsidian/` sind vendorte Kit-Module (nie von Hand ändern).
-- **Kit-first (Dach-AGENTS.md):** Alles Wiederverwendbare liegt im Kit (obsidian-kit, code-kit) und kommt per kit-sync. Eine neue exportierte reine Funktion ohne plugin-eigenen Typ in der Signatur geht nicht ins Plugin, sondern als Bestellung an den Kit-Master. Vor dem Bauen: `python3 ../tools/funktionsinventur/naehte_suche.py <wörter>`; vor dem Commit `python3 ../tools/bibliothek/gate.py --repo hypertext-exporter --liste`.
+- **Der Code liegt im Kit:** `obsidian-kit/src/apps/hypertext-exporter/` mit `core/` (rein, kein `obsidian`-Import; dort auch der Seitenstil `base-css`, `default-theme`) und `obsidian/`. Hier nur `src/main.ts` (ruft `mountHypertextExporter`); `src/vendor/kit-app/hypertext-exporter/`, `src/vendor/kit/` und `src/vendor/kit-obsidian/` sind vendort (nie von Hand ändern). `check:pure` prüft `src/vendor/kit` und das `core/` der App.
+- **Kit-first (Dach-AGENTS.md):** Änderungen am Verhalten entstehen in obsidian-kit (App oder regulärer Baustein) und kommen per kit-sync. Neuer Code im Plugin trägt die Beweislast. Vor dem Bauen: `python3 ../tools/funktionsinventur/naehte_suche.py <wörter>`; vor dem Commit `python3 ../tools/bibliothek/gate.py --repo hypertext-exporter --liste`.
 - **Feste Folge der Schritte** (Spec 10.2), Marken und Determinismus nach Spec 10.4 und 10.8: keine Uhrzeit, kein Zufallswert, kein Benutzerpfad, keine `app://`-Adresse in der Ausgabe; Reihenfolgen nie mit `localeCompare` und nie nach Dateisystem.
-- **Store-Bauart (Spec 8, hält Passed):** (1) `innerHTML` und `outerHTML` nur lesen, nie zuweisen. (2) Kein Node-Modul (`fs`, `path`, `zlib`, `crypto`, `node:*`, `Buffer`), geschrieben wird über die Vault-API; `npm run check:no-node` prüft das für `src/` ohne `src/vendor`. (3) Kein angehängtes `<style>` im Obsidian-Fenster; der Stil der Seite ist eine Zeichenkette in der Ausgabe. (4) `createEl` und `activeDocument` statt `document.createElement` und `document`. (5) Einstellungen über `getSettingDefinitions()`. Keine Laufzeit-Abhängigkeit.
+- **Store-Bauart (Spec 8, hält Passed):** (1) `innerHTML` und `outerHTML` nur lesen, nie zuweisen. (2) Kein Node-Modul (`fs`, `path`, `zlib`, `crypto`, `node:*`, `Buffer`), geschrieben wird über die Vault-API; `npm run check:no-node` prüft das für `src/` samt der App, ohne die übrigen vendorten Bausteine. (3) Kein angehängtes `<style>` im Obsidian-Fenster; der Stil der Seite ist eine Zeichenkette in der Ausgabe. (4) `createEl` und `activeDocument` statt `document.createElement` und `document`. (5) Einstellungen über `getSettingDefinitions()`. Keine Laufzeit-Abhängigkeit.
 
 ## Commands
 
 ```bash
 npm run typecheck          # tsc --noEmit
 npm test                   # check-no-abs-paths + check-no-nul-bytes + vitest run
-npm run check:pure         # kein obsidian-Import in src/core und src/vendor/kit
-npm run check:no-node      # kein Node-Modul in src/ (ohne src/vendor), Gegenprobe mit einer Wegwerfdatei
+npm run check:pure         # kein obsidian-Import in src/vendor/kit und im core/ der App
+npm run check:no-node      # kein Node-Modul in src/ und in der App (ohne die vendorten Bausteine)
 npm run lint               # check-no-inline-disables + eslint src (eslint-plugin-obsidianmd), 0 Warnungen
 npm run build              # esbuild --production → main.js
 npm run gate               # typecheck + typecheck:test + typecheck:scripts + test + check:pure + check:no-node + lint + build — vor jedem Commit
@@ -40,7 +40,7 @@ sh tools/sync-kit.sh       # Kit vendoren (Pins in tools/kit-sync.json); --check
 - Markdown-Dateien: ein Absatz je Zeile (Johannes' Regel seit 2026-09-19). Kein absoluter Benutzerpfad in getrackten `*.md` (Gate `scripts/check-no-abs-paths.mjs`); Vault- und Staging-Orte nur über Variablen (`$CODING_COCKPIT_VAULT`).
 - Conventional Commits auf Deutsch, SemVer-Tags ohne `v`, nur berührte Dateien per Pfad stagen. `origin` ist Forgejo; `github` gibt es noch nicht und bekommt Branch und Tag später nur über `release.mjs`. Kein Release, kein Tag vor der Abnahme.
 - **Store-Gate:** kein Inline-`eslint-disable` in `src/` (erzwungen von `scripts/check-no-inline-disables.mjs`); Ausnahmen nur file-scoped in `eslint.overrides.mjs` mit Begründung.
-- i18n zweisprachig (EN/DE) in `src/i18n/strings.ts` über die Kit-Engine `i18n`. Befunde tragen Code, `variant` und `args` (`Finding`), nie einen Satz; der Satz steht unter `finding.<code>[.<variant>]` in `strings.ts` und entsteht über `findingMessage(f, t)` in der Sprache der Oberfläche (Panel, Ergebnisdatei). Neuer Code oder neue Variante: Eintrag in `finding-codes.ts` (`VARIANTS`) und EN/DE-Text, `tests/core/finding-text.test.ts` prüft es.
+- i18n zweisprachig (EN/DE) in der App (`strings.ts` im Kit) über die Kit-Engine `i18n`. Befunde tragen Code, `variant` und `args` (`Finding`), nie einen Satz; der Satz steht unter `finding.<code>[.<variant>]` in `strings.ts` und entsteht über `findingMessage(f, t)` in der Sprache der Oberfläche (Panel, Ergebnisdatei). Neuer Code oder neue Variante: Eintrag in `finding-codes.ts` (`VARIANTS`) und EN/DE-Text, im Kit `tests/apps/hypertext-exporter/core/finding-text.test.ts` prüft es.
 - Release-Tooling liegt zentral unter `../tools/release/`, nicht im Repo; ein Clone ohne Dach ist nicht release-fähig. Regeln: `../.claude/rules/release-und-store.md`.
 - GUI-Läufe nur in einer Zweitinstanz mit Lock (`../.claude/rules/obsidian-instanz.md`, `../.claude/rules/cdp-lock.md`).
 

@@ -29,7 +29,7 @@ Aufnahme bei 1200 px Breite (Dichte 2, heruntergerechnet), Vorschaubilder 380 px
 | `findings.png` | detail | beide READMEs, § Usage („Ways into an export“) | Das Panel `Findings` nach einem Export des Fixtures: die Zusammenfassung `0 errors, 3 warnings, 2 notices` und alle fünf Befunde mit Schwere, Text, Code (`field.missing`, `link.outside`, `link.unresolved`, `output.size`, `media.remote-skipped`) und dem Sprung zur Notiz; zugeschnitten auf den letzten Befund, nicht bis zum Fensterrand. |
 | `page-mobile.png` | detail | beide READMEs, § Usage („The recipe“) | Dieselbe Seite bei **390 Pixel** Breite (Gerätedichte 2, 780 × 1688): Suchzeile, Navigation und Einstiegsnotiz ohne waagerechtes Scrollen (der Treiber misst `scrollWidth` ≤ 390 und nimmt sonst nicht auf). |
 
-## UI-Strings, verbatim aus `src/i18n/strings.ts`
+## UI-Strings, verbatim aus `src/vendor/kit-app/hypertext-exporter/strings.ts`
 
 Ändern sich diese Strings, ändern sich die Bilder.
 
