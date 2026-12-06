@@ -4,8 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- **Output destination "Attachment folder":** the page is written to the folder Obsidian uses for attachments of the note (set in Files and links), next to the folder choices that were there before. Measured in Obsidian 1.15.1 with the attachment setting at the vault root, the note's folder, a subfolder of it and a fixed folder that did not exist yet: the export landed in the folder the setting names and the check found it there.
+
 ### Changed
 
+- **Settings page:** the settings open as one overview with the sections Storage and Appearance. The output destination is the row shared with the other exporters; the stored value is kept as it was.
+- **Command line:** `hypertext-exporter:status` now names the output destination `besideNote`, `attachmentFolder`, `customFolder` or `share` instead of `beside-entry` and `folder`.
 - The code of the plugin moved into obsidian-kit (`src/apps/hypertext-exporter`) and is vendored from there; commands, settings, the command line actions and their parameters are unchanged.
 
 ## [0.3.0] — 2026-12-05

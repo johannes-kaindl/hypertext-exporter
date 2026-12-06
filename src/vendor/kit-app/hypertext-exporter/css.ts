@@ -1,5 +1,5 @@
-// vendored from obsidian-kit@0.131.0, src/apps/hypertext-exporter/css.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
-// Der Stil der App (Welle 42, aus hypertext-exporter@0.2.0 `styles.css` gehoben): die eigenen Regeln (Präfix ht-) und wortgleich HUB_CSS, STATUS_INDICATOR_CSS und RENDER_NOTE_CSS. Das Kit injiziert kein CSS:
+// vendored from obsidian-kit@0.135.0, src/apps/hypertext-exporter/css.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// Der Stil der App (Welle 42, aus hypertext-exporter@0.2.0 `styles.css` gehoben): die eigenen Regeln (Präfix ht-) und wortgleich HUB_CSS, STATUS_INDICATOR_CSS, SETTINGS_OVERVIEW_CSS und RENDER_NOTE_CSS. Das Kit injiziert kein CSS:
 // `styles.css` im Plugin ist die Kopie dieser Konstante (Verdrahtungstest dort). Reines Literal; nicht über den Index exportiert (sonst läge es doppelt in main.js).
 export const HYPERTEXT_EXPORTER_CSS = `/* Hub-Tab-Leiste: HUB_CSS aus obsidian-kit, wortgleich (Kit-Vertrag). */
 /* Hub-Tab-Leiste (obsidian-kit: buildHubInto). Die vier nummerierten Zutaten gehören
@@ -91,6 +91,9 @@ button.okit-hub-more.is-hidden { display: none; }
 .okit-status.is-checking .okit-status-icon svg { animation: okit-status-spin 1.2s linear infinite; }
 @keyframes okit-status-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .okit-status.is-checking .okit-status-icon svg { animation: none; } }
+
+/* Einstellungsseite aus Bereichen: Warnzeile unter der Schwelle, SETTINGS_OVERVIEW_CSS aus obsidian-kit, wortgleich. */
+.okit-overview-warning .okit-status { font-size: var(--font-ui-medium); color: var(--text-normal); }
 
 /* Hypertext Exporter (Präfix ht-): nur Obsidian-Theme-Variablen, UI-STANDARD §3. */
 .ht-hub-view.view-content { padding: 0; }

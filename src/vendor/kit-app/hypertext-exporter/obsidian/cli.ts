@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.131.0, src/apps/hypertext-exporter/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.135.0, src/apps/hypertext-exporter/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // The plugin's actions at the Obsidian CLI (`hypertext-exporter:<name>`), under the contract of the kit (`cli-actions`).
 // Each action translates parameters into the call the commands make (`runExport`, `writeExport`, `checkExport`, `planRecipe`, `writeRecipe`)
 // and the result into an answer. The answers are English and do not go through the interface language; the result file keeps it.
@@ -17,7 +17,7 @@ import { cliMarkdownFile, cliTargetNote, type CliAction, type CliCall } from "..
 import { realClock } from "../../../kit-obsidian/clock";
 import { readObsidianLanguage } from "../../../kit-obsidian/plugin-language";
 import { planRecipe, writeRecipe, type RecipePlan } from "./insert-recipe";
-import { outputPaths, writeCrashedRun, writeExport } from "./output";
+import { outputPaths, outputTarget, writeCrashedRun, writeExport } from "./output";
 import { checkExport, runExport, scopeForEntry, type PipelineDeps, type PipelineHost } from "./pipeline";
 import { assertWindowVisible } from "./render";
 
@@ -40,9 +40,10 @@ export interface CliDeps {
 
 /** What `hypertext-exporter:status` shows: where a page goes, and whether an export could run now. */
 export function cliState(host: CliHost, deps: CliDeps = {}): Record<string, unknown> {
+  const target = outputTarget(host);
   return {
-    export_destination: host.settings.destination,
-    export_folder: cliStateText(host.settings.destinationFolder),
+    export_destination: target.destination,
+    export_folder: cliStateText(target.folder),
     window_visible: assertWindowVisible(deps.pipeline?.visibility) === null,
     api_ready: host.api !== null,
   };
@@ -137,8 +138,8 @@ function exportScopeOf(app: App, call: CliCall): ExportScope {
 
 /** What both halves of `export` check before anything is drawn. */
 function refuseUnrunnableExport(host: CliHost, deps: CliDeps): void {
-  if (host.settings.destination === "share") {
-    throw new CliActionError("refused", 'the destination is "Share sheet", which opens a dialog of the system', 'Change "Save the page to" in the settings of the plugin to a place in the vault.');
+  if (outputTarget(host).destination === "share") {
+    throw new CliActionError("refused", 'the output destination is "Share / open in another app", which opens a dialog of the system', 'Change "Output destination" in the settings of the plugin to a place in the vault.');
   }
   if (assertWindowVisible(deps.pipeline?.visibility) !== null) throw HIDDEN();
 }
@@ -153,10 +154,11 @@ function nothingToExport(label: string, result: ExportResult, limit: number): Cl
   return new CliActionError("refused", `there is nothing to export in ${label}`, "Name a folder with Markdown notes.", { data: found.data });
 }
 
-function pathsOf(host: CliHost, entryPath: string): { html: string; json: string } {
-  const paths = outputPaths(host, entryPath);
+/** Where the page and the result file go. Without `mayCreate` nothing is created to tell it (preview); with it, a path that cannot be told otherwise is asked of Obsidian, which creates the attachment folder. */
+async function pathsOf(host: CliHost, entryPath: string, mayCreate = false): Promise<{ html: string; json: string }> {
+  const paths = (await outputPaths(host, entryPath)) ?? (mayCreate ? await outputPaths(host, entryPath, "ask") : null);
   if (paths === null || paths.json === null) {
-    throw new CliActionError("refused", "the export folder of the settings gives no usable path", 'Change "Export folder" in the settings of the plugin.');
+    throw new CliActionError("refused", "the output destination of the settings gives no usable path", 'Change "Output destination" in the settings of the plugin (the attachment folder cannot be told without Obsidian creating it).');
   }
   return { html: paths.html, json: paths.json };
 }
@@ -179,14 +181,16 @@ async function previewExport(host: CliHost, deps: CliDeps, call: CliCall): Promi
   if (drewHidden(result.findings)) throw HIDDEN();
   const entry = result.entryPath;
   if (entry === undefined) throw nothingToExport(label, result, limit);
-  const paths = pathsOf(host, entry);
   const found = findingsAnswer(result.findings, limit);
   if (!exportOk(result) || result.html === undefined) {
+    // The findings are the news here; an unusable destination must not hide them.
+    const failedPaths = await pathsOf(host, entry).catch(() => null);
     throw new CliActionError(
-      "failed", `the export of ${label} would stop with ${plural(found.errors, "error")}; no page would be written (a real run only writes ${paths.json} with ok:false)`,
+      "failed", `the export of ${label} would stop with ${plural(found.errors, "error")}; no page would be written (a real run only writes ${failedPaths?.json ?? "the result file"} with ok:false)`,
       found.lines[0], { data: { ...setData(scope, result, entry), ...found.data } },
     );
   }
+  const paths = await pathsOf(host, entry);
   const replaces = (await host.app.vault.adapter.exists(paths.html)) || (await host.app.vault.adapter.exists(paths.json));
   return {
     summary: `Would export ${label} to ${paths.html} (${plural(result.stats.notes, "note")}, ${result.stats.bytes} bytes${replaces ? ", replacing the files there" : ""}).`,
@@ -217,7 +221,20 @@ async function doExport(host: CliHost, deps: CliDeps, call: CliCall): Promise<Cl
   const result = drawn.value;
   const entry = result.entryPath;
   if (entry === undefined) throw nothingToExport(label, result, limit);
-  const paths = pathsOf(host, entry);
+  // A run that writes a page may let Obsidian create the attachment folder; a run that stops before the page does not ask Obsidian for it.
+  const writes = exportOk(result) && result.html !== undefined;
+  let paths: { html: string; json: string };
+  try {
+    paths = await pathsOf(host, entry, writes);
+  } catch (e) {
+    if (writes) throw e;
+    // A run that stopped reports its findings, not the unusable destination.
+    const stopped = findingsAnswer(result.findings, limit);
+    throw new CliActionError(
+      "failed", `the export of ${label} failed with ${plural(stopped.errors, "error")}; no page was written`,
+      stopped.lines[0], { data: { ...setData(scope, result, entry), ...stopped.data } },
+    );
+  }
   const hadPage = await adapter.exists(paths.html);
   const hadResult = await adapter.exists(paths.json);
   const written = JSON.parse(await writeExport(host, result, entry)) as Written;
@@ -248,8 +265,8 @@ async function doExport(host: CliHost, deps: CliDeps, call: CliCall): Promise<Cl
 async function runCheck(host: CliHost, deps: CliDeps, call: CliCall): Promise<CliOutcome> {
   const limit = findingsLimit(call);
   const note = cliTargetNote(call);
-  const nothingKept = (): CliActionError => new CliActionError("refused", 'the destination is "Share sheet": there is no page in the vault to compare with', 'Change "Save the page to" in the settings of the plugin to a place in the vault.');
-  if (host.settings.destination === "share") throw nothingKept();
+  const nothingKept = (): CliActionError => new CliActionError("refused", 'the output destination is "Share / open in another app": there is no page in the vault to compare with', 'Change "Output destination" in the settings of the plugin to a place in the vault.');
+  if (outputTarget(host).destination === "share") throw nothingKept();
   const scope = scopeForEntry(host.app, note.path);
   const drawn = await withinDeadline(deps, (run) => checkExport(host, scope, run, deps.pipeline));
   const late = (): CliActionError => new CliActionError("failed", `the check of ${note.path} did not finish within ${seconds(deps)} s`, "Run Check HTML export in the app, which has no deadline.");

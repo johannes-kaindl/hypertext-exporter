@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.131.0, src/apps/hypertext-exporter/index.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.135.0, src/apps/hypertext-exporter/index.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Hypertext Exporter als App im Kit (Welle 42): ein Ordner (oder eine Notiz) Markdown-Notizen mit Frontmatter wird deterministisch zu einer eigenständigen, aufklappbaren HTML-Seite.
  *  Das Plugin im Repo trägt nur Manifest, `main.ts` (Klasse `extends Plugin`, ruft `mountHypertextExporter`), `styles.css` (Kopie von `HYPERTEXT_EXPORTER_CSS` aus `./css`) und Doku.
  *  Kein Export über das Haupt-Barrel; vendort wird `src/apps/hypertext-exporter/` nach `src/vendor/kit-app/hypertext-exporter/`. */

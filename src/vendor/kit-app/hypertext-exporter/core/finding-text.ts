@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.131.0, src/apps/hypertext-exporter/core/finding-text.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.135.0, src/apps/hypertext-exporter/core/finding-text.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Der Satz zu einem Befund (Task „Sprache der Meldungen“, entschieden 2026-11-24): der Kern liefert Code, Variante und Werte, der Satz entsteht über eine übergebene Übersetzung.
 // Der Kern kennt weder die Sprache noch die Tabelle; die Oberfläche übergibt `t` des Kits (Sprache der Obsidian-Oberfläche), Tests eine Übersetzung aus einer Tabelle (`tests/core/text-of.ts`).
 import type { Finding } from './types';

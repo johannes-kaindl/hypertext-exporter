@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.131.0, src/apps/hypertext-exporter/obsidian/export-actions.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.135.0, src/apps/hypertext-exporter/obsidian/export-actions.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Die Implementierung von `ExportActions` (Vertrag in `actions.ts`): verbindet Oberfläche und Ablauf. Wirft nie; bedient Notices, Fortschritt und das Panel „Befunde“.
 // Folge je Export: `startRunProgress` → `runExport` → bei Abbruch `ok:false` → `beginWriting` → `writeExport` → `end` im `finally` → Notice → Befunde zeigen.
 import { Notice, Platform, type App } from 'obsidian';
@@ -11,7 +11,7 @@ import { t } from '../../../kit/i18n';
 import { baseName } from '../../../kit/rel-path';
 import { shareFile } from '../../../kit-obsidian/share-export';
 import type { ExportActions } from './actions';
-import { outputPaths, writeCrashedRun, writeExport } from './output';
+import { outputPaths, outputTarget, writeCrashedRun, writeExport } from './output';
 import { checkExport, runExport, scopeForEntry, type PipelineDeps, type PipelineHost } from './pipeline';
 import { startRunProgress, type ExportProgressRun } from './progress';
 
@@ -99,8 +99,8 @@ export function createExportActions(host: ActionsHost, deps: ActionsDeps = {}): 
     exportNote: (entryPath) => safely(() => exportScope(scopeForEntry(host.app, entryPath))),
 
     checkExport: (entryPath) => safely(async () => {
-      if (host.settings.destination === 'share') { new Notice(t('check.nothing')); return; }
-      const paths = outputPaths(host, entryPath);
+      if (outputTarget(host).destination === 'share') { new Notice(t('check.nothing')); return; }
+      const paths = await outputPaths(host, entryPath);
       if (paths === null || !(await host.app.vault.adapter.exists(paths.html))) { new Notice(t('notice.noExport')); return; }
       const progress = startProgress();
       let failure: string | undefined;
@@ -125,7 +125,7 @@ export function createExportActions(host: ActionsHost, deps: ActionsDeps = {}): 
     }),
 
     openExport: (entryPath) => safely(async () => {
-      const paths = outputPaths(host, entryPath);
+      const paths = await outputPaths(host, entryPath);
       const adapter = host.app.vault.adapter;
       if (paths === null || !(await adapter.exists(paths.html))) { new Notice(t('notice.noExport')); return; }
       await openFile(host.app, paths.html);

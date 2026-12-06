@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.131.0, src/apps/hypertext-exporter/core/page.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.135.0, src/apps/hypertext-exporter/core/page.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Seitenaufbau (Bauplan Task 10, Spec 10.2 und 12): setzt Navigation, Inhalt, Stile und Stempel zusammen.
 // Das vollständige Dokument (Kopf, CSP mit der Prüfsumme genau des ausgegebenen `<style>`-Inhalts, Zeilenenden) baut das Kit (`buildScreenDocument`, Bestellung 9).
 import { escapeHtmlAttr, escapeHtmlText } from '../../../kit/html-escape';

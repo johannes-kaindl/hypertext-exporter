@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.131.0, src/apps/hypertext-exporter/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.135.0, src/apps/hypertext-exporter/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { RENDER_NOTE_STRINGS_DE, RENDER_NOTE_STRINGS_EN } from "../../kit-obsidian/render-note-strings";
 
 export const HYPERTEXT_EXPORTER_STRINGS_EN: Record<string, string> = {
@@ -48,8 +48,9 @@ export const HYPERTEXT_EXPORTER_STRINGS_EN: Record<string, string> = {
   "export.form.file": "One HTML file with everything embedded. This version always writes this form.",
   "export.target.label": "Saved to",
   "export.target.share": "The share sheet (hidden export folder)",
-  "export.target.beside-entry": "Beside the entry note",
-  "export.target.folder": "The folder {0} in the vault",
+  "export.target.besideNote": "Beside the entry note",
+  "export.target.attachmentFolder": "The attachment folder of the entry note",
+  "export.target.customFolder": "The folder {0} in the vault",
   "export.count.none": "No notes in this folder.",
   "export.count.one": "1 note in this folder.",
   "export.count.many": "{0} notes in this folder.",
@@ -64,17 +65,7 @@ export const HYPERTEXT_EXPORTER_STRINGS_EN: Record<string, string> = {
   "findings.severity.info": "Notice",
   "findings.recipeKey": "Recipe key: {0}",
 
-  "settings.help.name": "Help",
-  "settings.help.desc": "Getting started, how-tos and troubleshooting",
-  "settings.help.openDocs": "Open documentation",
-  "settings.help.reportIssue": "Report an issue",
-  "settings.destination.name": "Save the page to",
-  "settings.destination.desc": "Where the export is written. The place does not change the page itself.",
-  "settings.destination.share": "Share sheet (hidden export folder)",
-  "settings.destination.beside-entry": "Beside the entry note",
-  "settings.destination.folder": "Folder in the vault",
-  "settings.destinationFolder.name": "Export folder",
-  "settings.destinationFolder.desc": "Folder in the vault that the page is saved to.",
+  "settings.destination.desc": "Where the page is written. The place does not change the page itself.",
   "settings.themesFolder.name": "Themes folder",
   "settings.themesFolder.desc": "Reserved for your own themes. Themes are not built yet, so this setting has no effect.",
 
@@ -230,8 +221,9 @@ export const HYPERTEXT_EXPORTER_STRINGS_DE: Record<string, string> = {
   "export.form.file": "Eine HTML-Datei mit allem eingebettet. Diese Version schreibt immer diese Form.",
   "export.target.label": "Gespeichert in",
   "export.target.share": "Das Teilen-Blatt (verstecktes Export-Verzeichnis)",
-  "export.target.beside-entry": "Neben der Einstiegsnotiz",
-  "export.target.folder": "Der Ordner {0} im Vault",
+  "export.target.besideNote": "Neben der Einstiegsnotiz",
+  "export.target.attachmentFolder": "Der Anhang-Ordner der Einstiegsnotiz",
+  "export.target.customFolder": "Der Ordner {0} im Vault",
   "export.count.none": "Keine Notizen in diesem Ordner.",
   "export.count.one": "1 Notiz in diesem Ordner.",
   "export.count.many": "{0} Notizen in diesem Ordner.",
@@ -246,17 +238,7 @@ export const HYPERTEXT_EXPORTER_STRINGS_DE: Record<string, string> = {
   "findings.severity.info": "Hinweis",
   "findings.recipeKey": "Schlüssel der Bauanleitung: {0}",
 
-  "settings.help.name": "Hilfe",
-  "settings.help.desc": "Erste Schritte, Anleitungen und Fehlersuche",
-  "settings.help.openDocs": "Dokumentation öffnen",
-  "settings.help.reportIssue": "Problem melden",
-  "settings.destination.name": "Seite speichern in",
-  "settings.destination.desc": "Wohin der Export geschrieben wird. Der Ort ändert die Seite selbst nicht.",
-  "settings.destination.share": "Teilen-Blatt (verstecktes Export-Verzeichnis)",
-  "settings.destination.beside-entry": "Neben der Einstiegsnotiz",
-  "settings.destination.folder": "Ordner im Vault",
-  "settings.destinationFolder.name": "Export-Ordner",
-  "settings.destinationFolder.desc": "Ordner im Vault, in dem die Seite gespeichert wird.",
+  "settings.destination.desc": "Wohin die Seite geschrieben wird. Der Ort ändert die Seite selbst nicht.",
   "settings.themesFolder.name": "Themen-Ordner",
   "settings.themesFolder.desc": "Vorgesehen für eigene Themen. Themen sind noch nicht gebaut, die Einstellung hat keine Wirkung.",
 

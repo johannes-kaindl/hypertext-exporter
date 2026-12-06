@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.131.0, src/apps/hypertext-exporter/obsidian/hub-view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.135.0, src/apps/hypertext-exporter/obsidian/hub-view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Die eine Ansicht des Plugins (UI-STANDARD §1, §4): Hub mit den Panels „Export“ und „Befunde“.
 // Vorbild für die Ansicht: epub-exporter/src/obsidian/hub-view.ts (ItemView, schmale Brücke zum Plugin);
 // für die Panels: slide-deck/src/hub-view.ts (`buildHubInto`, mount-once). Die Ansicht kennt das Plugin nicht, nur `HubHost`.
@@ -8,6 +8,7 @@ import { t } from "../../../kit/i18n";
 import { pathsInFolder } from "../../../kit/folder-scope";
 import { vaultDirname } from "../../../kit/vault-path";
 import { FolderSuggest } from "../../../kit-obsidian/folder-suggest";
+import { outputTarget } from "./output";
 import { openNote } from "../../../kit-obsidian/open-note";
 import { buildHubInto, type HubController, type HubPanel } from "../../../kit-obsidian/hub";
 import { buildStatus, paintStatus, type StatusPhase } from "../../../kit-obsidian/status-indicator";
@@ -160,10 +161,10 @@ export class ExportPanel implements HubPanel<HubTabId> {
 
   private refreshTarget(): void {
     if (this.targetLine === null) return;
-    const s = this.host.settings();
-    const where = s.destination === "folder"
-      ? t("export.target.folder", s.destinationFolder)
-      : t(`export.target.${s.destination}`);
+    const target = outputTarget({ app: this.app, settings: this.host.settings() });
+    const where = target.destination === "customFolder"
+      ? t("export.target.customFolder", target.folder)
+      : t(`export.target.${target.destination}`);
     this.targetLine.setText(`${t("export.target.label")}: ${where}`);
   }
 

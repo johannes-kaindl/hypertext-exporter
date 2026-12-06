@@ -63,7 +63,7 @@ describe("main.ts", () => {
     const status = JSON.parse(await runCli(plugin, "hypertext-exporter:status", { format: "json" })) as { data: { state: Record<string, unknown> } };
     expect(validateCliEnvelope(status)).toEqual([]);
     expect(validateCliStatus(status)).toEqual([]);
-    expect(status.data.state).toMatchObject({ export_destination: "beside-entry", api_ready: true });
+    expect(status.data.state).toMatchObject({ export_destination: "besideNote", api_ready: true });
   });
 });
 

@@ -89,6 +89,9 @@ button.okit-hub-more.is-hidden { display: none; }
 @keyframes okit-status-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .okit-status.is-checking .okit-status-icon svg { animation: none; } }
 
+/* Einstellungsseite aus Bereichen: Warnzeile unter der Schwelle, SETTINGS_OVERVIEW_CSS aus obsidian-kit, wortgleich. */
+.okit-overview-warning .okit-status { font-size: var(--font-ui-medium); color: var(--text-normal); }
+
 /* Hypertext Exporter (Präfix ht-): nur Obsidian-Theme-Variablen, UI-STANDARD §3. */
 .ht-hub-view.view-content { padding: 0; }
 .ht-panel { display: flex; flex-direction: column; gap: var(--size-4-4); padding: var(--size-4-4); }

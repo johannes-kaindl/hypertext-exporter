@@ -1,9 +1,12 @@
-// vendored from obsidian-kit@0.131.0, src/apps/hypertext-exporter/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.135.0, src/apps/hypertext-exporter/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Plugin-Klasse als App (Welle 42, aus hypertext-exporter@0.2.0 `src/main.ts` gehoben): Einstellungen, Ansicht, Befehle, Ribbon, Befehle am Obsidian-CLI. Erfüllt die Hosts von Ablauf, Aktionen und CLI. */
 import type { App, Plugin, PluginManifest, WorkspaceLeaf } from "obsidian";
 import { t } from "../../../kit/i18n";
 import { registerCliActions } from "../../../kit-obsidian/cli-actions";
 import { readObsidianLanguage } from "../../../kit-obsidian/plugin-language";
+import { watchOutputTarget } from "../../../kit-obsidian/output-destination-setting";
+import { refreshSettingsTab } from "../../../kit-obsidian/settings_walker";
+import { watchSharedSetting } from "../../../kit-obsidian/shared-settings";
 import { openSidebarView } from "../../../kit-obsidian/sidebar-view";
 import type { ResultFinding } from "../core/result-file";
 import type { ExportActions } from "./actions";
@@ -45,13 +48,22 @@ export class HypertextExporterApp {
     plugin.addCommand({ id: "open-view", name: t("cmd.openView"), callback: () => { void this.openView(); } });
     registerExportCommands(plugin, { actions: () => this.actions, showExport: (folder) => this.showExport(folder) });
     plugin.addCommand({ id: "insert-recipe", name: t("cmd.insertRecipe"), checkCallback: insertRecipeCheck(this.app, () => readObsidianLanguage() ?? "en") });
-    plugin.addSettingTab(new HtSettingTab(this.app, plugin, this));
+    const tab = new HtSettingTab(this.app, plugin, this);
+    plugin.addSettingTab(tab);
+    // Ausgabeziel und Themen-Ordner können beim Settings Assistant wechseln, während die Seite offen ist: Zeilen und Ansicht zeigen den Wert, der gilt.
+    const followShared = (): void => { refreshSettingsTab(tab); this.refreshViews(); };
+    watchOutputTarget(this.app, plugin, followShared);
+    watchSharedSetting(this.app, plugin, "themesFolder", () => { refreshSettingsTab(tab); });
     // Die Befehle am Obsidian-CLI (`hypertext-exporter:status` und die Aktionen aus `./cli`); ohne die Schnittstelle passiert nichts.
     registerCliActions(plugin, hypertextCliActions(this), { state: () => cliState(this) });
   }
 
   async saveSettings(): Promise<void> {
     await this.plugin.saveData(this.settings);
+    this.refreshViews();
+  }
+
+  private refreshViews(): void {
     for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE_HT_HUB)) {
       if (leaf.view instanceof HtHubView) leaf.view.refresh();
     }

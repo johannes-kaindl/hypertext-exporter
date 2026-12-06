@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.131.0, src/apps/hypertext-exporter/core/stamp.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.135.0, src/apps/hypertext-exporter/core/stamp.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Stempel (Bauplan Task 10, Spec 10.8): die Umgebung, in der die Seite entstand, als `<meta>`-Zeilen im Kopf (`headMeta` von `buildScreenDocument`).
 // Kein Datum, keine Uhrzeit, kein Pfad: Der Stempel gehört zur Datei und damit zur Byte-Gleichheit. Ändert sich die Umgebung, ändert sich die Datei sichtbar an dieser Stelle.
 import { compareCodePoints } from '../../../kit/name-order';
