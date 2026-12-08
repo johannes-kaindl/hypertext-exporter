@@ -1,7 +1,29 @@
-// vendored from obsidian-kit@0.135.0, src/apps/hypertext-exporter/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.137.1, src/apps/hypertext-exporter/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { RENDER_NOTE_STRINGS_DE, RENDER_NOTE_STRINGS_EN } from "../../kit-obsidian/render-note-strings";
+import { EXPORT_THEME_STRINGS_DE, EXPORT_THEME_STRINGS_EN, type ExportThemeStrings } from "../../kit-obsidian/theme-export";
+
+/** Die Sätze der Theme-Befunde (`theme.problem`) aus den Meldungen des Kits, mit Lücken `{n}` statt Namen: dieselben Worte wie in den anderen Export-Plugins. */
+function themeFindingStrings(s: ExportThemeStrings): Record<string, string> {
+  const slots = (text: string, names: readonly string[]): string => names.reduce((out, name, i) => out.replace(`{${name}}`, `{${i}}`), text);
+  const sides = (words: string): string => slots(s.noColors.replace("{variants}", words), ["label"]);
+  const css = (text: string): string => s.customCss.replace("{details}", slots(text, ["line", "target"]));
+  const key = "finding.theme.problem";
+  return {
+    [key]: slots(s.unknown, ["value", "fallback"]),
+    [`${key}.no-light`]: sides(s.light),
+    [`${key}.no-dark`]: sides(s.dark),
+    [`${key}.no-colors`]: sides(`${s.light} ${s.and} ${s.dark}`),
+    [`${key}.failed`]: slots(s.failed, ["label"]),
+    [`${key}.failed-reason`]: slots(s.failedReason, ["label", "reason"]),
+    [`${key}.css-import`]: css(s.finding.cssImport),
+    [`${key}.css-loads`]: css(s.finding.cssLoads),
+    [`${key}.css-obscured`]: css(s.finding.cssObscured),
+    [`${key}.css-too-deep`]: css(s.finding.cssTooDeep),
+  };
+}
 
 export const HYPERTEXT_EXPORTER_STRINGS_EN: Record<string, string> = {
+  ...themeFindingStrings(EXPORT_THEME_STRINGS_EN),
   "plugin.name": "Hypertext Exporter",
 
   "view.title": "Hypertext Exporter",
@@ -41,9 +63,7 @@ export const HYPERTEXT_EXPORTER_STRINGS_EN: Record<string, string> = {
   "export.entry.label": "Entry note",
   "export.entry.auto": "Automatic (folder note, else the first note)",
   "export.entry.help": "The entry note opens the page and may carry the recipe.",
-  "export.theme.label": "Theme",
   "export.theme.default": "Default",
-  "export.theme.help": "More themes come in a later version.",
   "export.form.label": "Output form",
   "export.form.file": "One HTML file with everything embedded. This version always writes this form.",
   "export.target.label": "Saved to",
@@ -66,8 +86,6 @@ export const HYPERTEXT_EXPORTER_STRINGS_EN: Record<string, string> = {
   "findings.recipeKey": "Recipe key: {0}",
 
   "settings.destination.desc": "Where the page is written. The place does not change the page itself.",
-  "settings.themesFolder.name": "Themes folder",
-  "settings.themesFolder.desc": "Reserved for your own themes. Themes are not built yet, so this setting has no effect.",
 
   // Befunde: Schlüssel `finding.<code>[.<variant>]`, der Code ist der Vertrag (`src/core/finding-codes.ts`), die Sätze gehören der Oberfläche.
   "finding.recipe.unknown-key": "{0}: unknown key, ignored.",
@@ -175,6 +193,7 @@ export const HYPERTEXT_EXPORTER_STRINGS_EN: Record<string, string> = {
 };
 
 export const HYPERTEXT_EXPORTER_STRINGS_DE: Record<string, string> = {
+  ...themeFindingStrings(EXPORT_THEME_STRINGS_DE),
   "plugin.name": "Hypertext Exporter",
 
   "view.title": "Hypertext Exporter",
@@ -214,9 +233,7 @@ export const HYPERTEXT_EXPORTER_STRINGS_DE: Record<string, string> = {
   "export.entry.label": "Einstiegsnotiz",
   "export.entry.auto": "Automatisch (Ordnernotiz, sonst die erste Notiz)",
   "export.entry.help": "Die Einstiegsnotiz eröffnet die Seite und kann die Bauanleitung tragen.",
-  "export.theme.label": "Thema",
   "export.theme.default": "Standard",
-  "export.theme.help": "Weitere Themen kommen in einer späteren Version.",
   "export.form.label": "Ausgabeform",
   "export.form.file": "Eine HTML-Datei mit allem eingebettet. Diese Version schreibt immer diese Form.",
   "export.target.label": "Gespeichert in",
@@ -239,8 +256,6 @@ export const HYPERTEXT_EXPORTER_STRINGS_DE: Record<string, string> = {
   "findings.recipeKey": "Schlüssel der Bauanleitung: {0}",
 
   "settings.destination.desc": "Wohin die Seite geschrieben wird. Der Ort ändert die Seite selbst nicht.",
-  "settings.themesFolder.name": "Themen-Ordner",
-  "settings.themesFolder.desc": "Vorgesehen für eigene Themen. Themen sind noch nicht gebaut, die Einstellung hat keine Wirkung.",
 
   // Befunde: Schlüssel `finding.<code>[.<variant>]`, der Code ist der Vertrag (`src/core/finding-codes.ts`), die Sätze gehören der Oberfläche.
   "finding.recipe.unknown-key": "{0}: unbekannter Schlüssel, wird ignoriert",

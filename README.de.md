@@ -104,7 +104,9 @@ Jeder Schlüssel hat einen deutschen Alias (`sections` heißt auch `bereiche`). 
 - **Ein roher Rahmen in einer Notiz wird durch Text ersetzt.** Ein `<iframe>`, `<object>`, `<embed>` oder `<webview>` im Notiztext wird vor dem Zeichnen zu `[iframe]` und so weiter (`prepare.frame-replaced`).
 - **PDF und andere Anhänge sind noch nicht eingebettet.** Die Seite zeigt den Dateinamen (`media.later`). Bilder (auch SVG), Ton und Film stecken in der einen Datei und machen sie groß; ein einzelnes Medium über `output_limit_mb` (20 MB) bleibt mit Name und Größe draußen (`media.not-embedded`).
 - **Die Suche hebt höchstens 5000 Treffer hervor.** Ein Wort über zwei Textknoten wird gefunden, aber nicht hervorgehoben.
-- **Noch nicht gebaut und nicht zugesagt:** andere Themen als das Standard-Thema, ein Paket aus Dateien statt einer Datei, Bilder aus dem Netz, ein Zustandsraster für Tabellen. Ihre Schlüssel werden gelesen und mit einer Warnung beantwortet (`recipe.not-yet`).
+- **Ein Thema liefert Farben, Schriften und Maße, nicht sein Stilblatt.** Die Seite behält ihren Aufbau; Regeln, `@font-face` und Bilder eines Themes wandern nicht hinein, und Schriften werden nicht eingebettet. Wer die Schrift eines Themes nicht hat, sieht eine Ersatzschrift.
+- **Ein nicht aktives Obsidian-Theme liefert nur, was es wörtlich festlegt.** Viele legen so wenig fest: Fehlt einer Seite (hell oder dunkel) die Farbe für Grund oder Text, bleiben dort die Standardfarben, und die Befunde sagen es (`theme.problem`). Das aktive Theme wird gelesen, wie Obsidian es zeigt.
+- **Noch nicht gebaut und nicht zugesagt:** ein Paket aus Dateien statt einer Datei, Bilder aus dem Netz, ein Zustandsraster für Tabellen. Ihre Schlüssel werden gelesen und mit einer Warnung beantwortet (`recipe.not-yet`).
 - **Mermaid-Diagramme brauchen ein aktuelles Obsidian.** Obsidian 1.15.1 zeichnet sie so, dass sie eingebettet werden. Obsidian 1.12.4 zeichnet sie in einer Form, die die Prüfung der Seite ablehnt: Das Diagramm fehlt in der Seite, und die Ergebnisdatei nennt das (`guard.removed`). Versionen dazwischen sind nicht gemessen.
 - **Am iPhone und iPad geht die Seite als Vorschau ohne ihr Skript auf.** Der Export selbst läuft dort (gemessen an einem iPhone mit iOS 26: unter zehn Sekunden, zweimal dieselben Bytes, dieselben Befunde wie am Mac). Die App Dateien zeigt die fertige Seite in einer Vorschau, die kein Skript ausführt: Der Text steht da und eingeklappte Bereiche klappen auf und zu, die Suchzeile und die Knöpfe *Alles aufklappen* und *Alles zuklappen* fehlen. Ihr Teilen-Blatt bietet keinen Browser an, in dem sich die Datei öffnen ließe. Mit Suche läuft die Seite nur, wenn sie von einer Webadresse kommt (eigene Website oder ein Webserver): Gemessen an einem iPhone durchsucht Safari eine kleine Seite. Eine große Seite (gemessen mit 10 MB) lädt Safari am iPhone nicht vollständig, ihr Suchfeld lässt sich nicht antippen. Am Computer öffnet jeder Browser die Datei direkt.
 - **Wogegen die Seite nicht schützt:** Inhalt, der täuscht, ein Plugin, das beim Zeichnen einer Notiz etwas tut, und jemand, der die fertige Datei ändert. Siehe [Security and determinism](https://github.com/johannes-kaindl/hypertext-exporter/blob/main/docs/explanation/security-and-determinism.md) (englisch).
@@ -124,13 +126,15 @@ Das Plugin meldet Befehle am Kommandozeilen-Interface von Obsidian an. Sie brauc
 
 ## Konfiguration
 
-*Einstellungen* → *Community-Plugins* → **Hypertext Exporter**. Hier steht nur, was die Seite nicht ändert; alles, was sie ändert, steht in der Bauanleitung.
+*Einstellungen* → *Community-Plugins* → **Hypertext Exporter**. Die Bauanleitung in der Einstiegsnotiz beschreibt den Inhalt der Seite. Theme und eigenes CSS lassen sich auch hier setzen; der Stempel der Seite nennt das Thema.
 
 | Einstellung | Standard | Bedeutung |
 |---|---|---|
-| Save the page to (Seite speichern in) | Beside the entry note (neben der Einstiegsnotiz) | Oder: ein Ordner im Vault, oder das Teilen-Blatt (ein versteckter Ordner, dann das Teilen-Blatt oder die Standard-App). Der Ort ändert die Seite nicht. |
-| Export folder (Export-Ordner) | `exports` | Gilt nur, wenn die Seite in einem Ordner im Vault gespeichert wird. |
-| Themes folder (Themen-Ordner) | `hypertext-themes` | Vorgesehen für eigene Themen. Themen sind noch nicht gebaut, die Einstellung hat in dieser Version keine Wirkung. |
+| Output destination (Ausgabeziel) | Neben der Notiz | Oder: der Anhang-Ordner, ein Ordner im Vault, oder das Teilen-Blatt (ein versteckter Ordner, dann das Teilen-Blatt oder die Standard-App). Der Ort ändert die Seite nicht. |
+| Custom folder (Eigener Ordner) | `exports` | Gilt nur, wenn die Seite in einem Ordner im Vault gespeichert wird. |
+| Theme | Standard | Aussehen der Seite: Standard, das aktive Obsidian-Theme, ein installiertes oder eine `.css`-Datei aus dem Themen-Ordner. Bauanleitung und Notiz gehen vor. |
+| Themes folder (Themen-Ordner) | `hypertext-themes` | Ordner im Vault mit eigenen Themes (`.css`). Ein gemeinsamer Wert des Settings Assistant geht vor. |
+| Custom CSS (Eigenes CSS) | leer | CSS hinter dem Theme. Würde es etwas von außen laden, lässt der Export es weg und sagt es. |
 
 Die Seite heißt `<Notizname>.html`; daneben liegt `<Notizname>.export.json`, die Ergebnisdatei (nicht beim Teilen-Blatt).
 
@@ -150,7 +154,7 @@ Die Bauanleitung (`hypertext:` in der Einstiegsnotiz). Alle Schlüssel, Aliase u
 | `stamp` | `minimal`, `full` | `minimal` | `full` listet im Kopf der Seite auch die aktiven Community-Plugins. |
 | `output` / `output_limit_mb` | `auto`, `file` / Zahl | `auto` / `20` | Es entsteht immer eine HTML-Datei. Über der Grenze warnt der Lauf. (`package` ist noch nicht gebaut.) |
 | `embeds` | `static` | `static` | Nichts wird aus dem Netz geladen. |
-| `theme` | `default` | `default` | Es gibt nur das Standard-Thema. |
+| `theme` | `default`, `obsidian`, `obsidian:<Name>`, Name einer Datei im Themen-Ordner | die Einstellung | Aussehen der Seite. Ohne ihn gelten die Eigenschaft `webpage-theme` oder `theme` der Notiz, dann die Einstellung. |
 
 ## Funktionsweise
 

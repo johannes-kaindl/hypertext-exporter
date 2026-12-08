@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.135.0, src/apps/hypertext-exporter/core/structure.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.137.1, src/apps/hypertext-exporter/core/structure.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Marken, Links und Aufklappen zusammensetzen (Bauplan Task 9, Spec 10.3 bis 10.5 und 10.7).
 // Allgemeines kommt aus dem Kit und wird hier nur gerufen: Marken der Notizen allein `assignNoteMarks` und `createNoteMarks` (anchor-marks), Links allein `rewriteExportLinks`
 // (export-links), Aufklappen allein `foldCallouts` und `foldHeadingSections` (export-fold). Hier steht, was dem Plugin gehört (plugin-eigene Typen): die Reihenfolge der Schritte,

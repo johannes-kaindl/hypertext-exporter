@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.135.0, src/apps/hypertext-exporter/core/recipe.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.137.1, src/apps/hypertext-exporter/core/recipe.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Bauanleitung (Spec 10.10): Standardwerte, Lesen mit deutschen Aliasen und Befunden, Hinweise auf Noch-nicht-Gebautes, Block für „Insert export recipe“.
 // Das Lesen benutzt zwei Kit-Bausteine: `inputIssues` (Schemaprüfung, verschachtelt, Aliase, `unknownFields: 'warn'`) und `readField` (Wert unter Name oder Alias).
 import { foldCase } from '../../../kit/fold-case';
@@ -22,7 +22,7 @@ export const DEFAULT_RECIPE: Recipe = {
   fields: {},
   fold: { headingsFrom: null, linkedSummary: false },
   grids: null,
-  theme: 'default',
+  theme: '',
   output: 'auto',
   outputLimitMb: 20,
   embeds: 'static',
@@ -41,7 +41,6 @@ export function notYetFindings(recipe: Recipe): Finding[] {
   });
   const out: Finding[] = [];
   if (recipe.grids !== null) out.push(notYet('grids'));
-  if (recipe.theme !== 'default') out.push(notYet('theme'));
   if (recipe.output === 'package') out.push(notYet('output'));
   if (recipe.remoteImages === 'embed') out.push(notYet('remote_images'));
   return out;

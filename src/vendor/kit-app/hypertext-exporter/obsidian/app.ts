@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.135.0, src/apps/hypertext-exporter/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.137.1, src/apps/hypertext-exporter/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Plugin-Klasse als App (Welle 42, aus hypertext-exporter@0.2.0 `src/main.ts` gehoben): Einstellungen, Ansicht, Befehle, Ribbon, Befehle am Obsidian-CLI. Erfüllt die Hosts von Ablauf, Aktionen und CLI. */
 import type { App, Plugin, PluginManifest, WorkspaceLeaf } from "obsidian";
 import { t } from "../../../kit/i18n";
@@ -17,6 +17,7 @@ import { HtHubView, VIEW_TYPE_HT_HUB, type HubHost } from "./hub-view";
 import { insertRecipeCheck } from "./insert-recipe";
 import { exportApi, type ExportApi } from "./pipeline";
 import { DEFAULT_SETTINGS, HtSettingTab, loadSettings, type HtSettings } from "./settings";
+import { webpageThemeStore } from "./theme";
 
 export class HypertextExporterApp {
   settings: HtSettings = { ...DEFAULT_SETTINGS };
@@ -48,7 +49,8 @@ export class HypertextExporterApp {
     plugin.addCommand({ id: "open-view", name: t("cmd.openView"), callback: () => { void this.openView(); } });
     registerExportCommands(plugin, { actions: () => this.actions, showExport: (folder) => this.showExport(folder) });
     plugin.addCommand({ id: "insert-recipe", name: t("cmd.insertRecipe"), checkCallback: insertRecipeCheck(this.app, () => readObsidianLanguage() ?? "en") });
-    const tab = new HtSettingTab(this.app, plugin, this);
+    // Die Theme-Liste der Einstellungsseite; gelesen wird sie beim Zeichnen der Seite und bei jedem Export, nie beim Start.
+    const tab = new HtSettingTab(this.app, plugin, this, webpageThemeStore(this.app, () => this.settings));
     plugin.addSettingTab(tab);
     // Ausgabeziel und Themen-Ordner können beim Settings Assistant wechseln, während die Seite offen ist: Zeilen und Ansicht zeigen den Wert, der gilt.
     const followShared = (): void => { refreshSettingsTab(tab); this.refreshViews(); };

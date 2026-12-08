@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.135.0, src/apps/hypertext-exporter/core/finding-codes.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.137.1, src/apps/hypertext-exporter/core/finding-codes.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Feste Befund-Codes (Bauplan Task 4). Tests prüfen Codes, nicht Texte. Der Satz zu einem Befund steht in `../strings.ts` unter `finding.<code>` (und `finding.<code>.<variant>`).
 export const CODES = {
   recipeUnknownKey: 'recipe.unknown-key',
@@ -6,6 +6,7 @@ export const CODES = {
   recipeVersion: 'recipe.version',
   recipeInvalid: 'recipe.invalid',
   recipeNotYet: 'recipe.not-yet',
+  themeProblem: 'theme.problem',
   setEmptyFile: 'set.empty-file',
   setEmpty: 'set.empty',
   setExcluded: 'set.excluded',
@@ -64,6 +65,7 @@ export const VARIANTS: Readonly<Record<string, readonly string[]>> = {
     'source-path', 'source-key', 'source-folder-empty', 'section-source', 'section-path', 'section-note-missing', 'section-note-placed', 'section-folder-empty', 'section-notes-placed',
     'section-source-placed', 'section-sources-empty', 'section-sources-title', 'title-from-extra',
   ],
+  'theme.problem': ['no-light', 'no-dark', 'no-colors', 'failed', 'failed-reason', 'css-import', 'css-loads', 'css-obscured', 'css-too-deep'],
   'set.empty': ['note', 'folder'],
   'set.group-title': ['missing'],
   'prepare.frame-replaced': ['one'],

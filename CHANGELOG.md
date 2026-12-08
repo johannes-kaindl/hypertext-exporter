@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- **Themes for the page.** A new setting *Theme* picks the look of the exported page: the default, the active Obsidian theme, any installed theme, or a `.css` file from the themes folder, plus *Custom CSS* appended after it. A note picks its own with `theme` in the `hypertext:` block, else with the property `webpage-theme` or `theme`. A theme gives colors, fonts and sizes as checked values; its style sheet never goes into the page. What a theme cannot give shows up in the findings (`theme.problem`). Without a theme and without custom CSS the page looks as before.
+
+### Changed
+
+- **Themes folder** now has an effect; its value is kept. The disabled *Theme* field of the export view is gone.
+- Command line: `hypertext-exporter:status` also names `theme` and `themes_folder`.
+
 ## [0.4.0] — 2026-12-08
 
 ### Added

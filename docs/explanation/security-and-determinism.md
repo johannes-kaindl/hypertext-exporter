@@ -24,7 +24,7 @@ The page contains every note of the set in full, folded ones included, and every
 
 ## Determinism
 
-The promise: the same files in the same environment give the same page, byte for byte. The environment is the Obsidian version, the plugin version, the theme, and the plugins that draw something in the notes. The page carries a stamp of it in `<meta>` lines in the head: plugin version, Obsidian version and language, the theme with its checksum, and the switches `blocks`, `embeds` and `remote_images`. With `stamp: full` the enabled community plugins are listed too. There is no date in the stamp; if the environment changes, the file changes visibly there.
+The promise: the same files in the same environment give the same page, byte for byte. The environment is the Obsidian version, the plugin version, the theme, and the plugins that draw something in the notes. The page carries a stamp of it in `<meta>` lines in the head: plugin version, Obsidian version and language, the theme with its checksum (a theme gives only colors, fonts and sizes as checked values, never its style sheet), and the switches `blocks`, `embeds` and `remote_images`. With `stamp: full` the enabled community plugins are listed too. There is no date in the stamp; if the environment changes, the file changes visibly there.
 
 The page contains no time, no random value, no user path and no `app://` address. Order never depends on the file system and never on `localeCompare`: notes are ordered by the rules in the recipe, then the number prefix, then the name by code point. Anchors depend only on paths and texts. Footnote anchors replace the random ones Obsidian makes.
 

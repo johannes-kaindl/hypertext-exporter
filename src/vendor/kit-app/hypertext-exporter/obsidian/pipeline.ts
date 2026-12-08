@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.135.0, src/apps/hypertext-exporter/obsidian/pipeline.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.137.1, src/apps/hypertext-exporter/obsidian/pipeline.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Der Ablauf (Bauplan Task 12, Spec 10.2): die feste Folge der Schritte, vom Sammeln der Menge bis zur fertigen Seite, dazu der Prüfbefehl und die Schnittstelle für die Kommandozeile.
 // Hier wird nur verdrahtet; jeder Baustein steht in seiner Datei (Menge `core/set`, Zeichnen `obsidian/render`, Medien `obsidian/media`, Marken und Aufklappen `core/structure`,
 // Übersichten `core/overview`, Seite `core/page`, Endprüfung `core/final-check`). Geschrieben wird nicht hier, sondern von `writeExport` (`output.ts`).
@@ -25,7 +25,9 @@ import { stampMeta } from '../core/stamp';
 import { structure } from '../core/structure';
 import type { Column, CreateElPort, ExportResult, ExportScope, ExportSet, Finding, Recipe, RunControl, SetGroup, SetNode, SetNote } from '../core/types';
 import { PAGE_BASE_STYLE } from '../core/base-css';
-import { PAGE_THEME_STYLE, DEFAULT_THEME_KEY } from '../core/default-theme';
+import { DEFAULT_THEME_KEY } from '../core/default-theme';
+import { themedPageCss } from '../core/page-theme';
+import { themeFindings } from '../core/theme-findings';
 import { errorMessage } from '../../../kit/error-message';
 import { formatBytes } from '../../../kit/format-bytes';
 import { t } from '../../../kit/i18n';
@@ -41,6 +43,7 @@ import { embedMedia } from './media';
 import { outputPaths, outputTarget, writeExport, type OutputHost } from './output';
 import { assertWindowVisible, renderNote, type RenderDeps } from './render';
 import type { HtSettings } from './settings';
+import { readWebpageTheme } from './theme';
 
 export type ExportRequest = ExportScope;
 
@@ -85,7 +88,7 @@ export function scopeForEntry(app: App, entryPath: string): ExportScope {
 }
 
 /** Schritte 1 und 2: Menge sammeln, Bauanleitung der Einstiegsnotiz lesen. Die Einstiegsnotiz bestimmt bei „automatisch“ erst die Menge selbst. */
-async function prepare(app: App, req: ExportRequest): Promise<{ scope: ExportScope; recipe: Recipe; set: ExportSet; findings: Finding[] }> {
+async function prepare(app: App, req: ExportRequest): Promise<{ scope: ExportScope; recipe: Recipe; set: ExportSet; findings: Finding[]; frontmatter: Record<string, unknown> }> {
   const first = await collectInputs(app, req, DEFAULT_RECIPE);
   let entryPath = req.entryPath;
   if (entryPath === '') entryPath = buildSet(req, first, DEFAULT_RECIPE).set.entry.path;
@@ -95,7 +98,7 @@ async function prepare(app: App, req: ExportRequest): Promise<{ scope: ExportSco
   // Quellen außerhalb des Ordners kennt erst die Bauanleitung.
   const inputs = parsed.recipe.sources.length > 0 ? await collectInputs(app, scope, parsed.recipe) : first;
   const built = buildSet(scope, inputs, parsed.recipe);
-  return { scope, recipe: parsed.recipe, set: built.set, findings: [...parsed.findings, ...notYetFindings(parsed.recipe), ...built.findings] };
+  return { scope, recipe: parsed.recipe, set: built.set, frontmatter: entry?.frontmatter ?? {}, findings: [...parsed.findings, ...notYetFindings(parsed.recipe), ...built.findings] };
 }
 
 function notesBelow(nodes: SetNode[]): SetNote[] {
@@ -214,8 +217,10 @@ export async function runExport(host: PipelineHost, req: ExportRequest, run: Run
   const findings = new FindingList();
   let entryPath = req.entryPath;
   const stats: ExportResult['stats'] = { notes: 0, bytes: 0, mediaBytes: {} };
+  let themeLabel: string | undefined;
   const result = (ok: boolean, html?: string): ExportResult => ({
     ok,
+    ...(themeLabel !== undefined ? { theme: themeLabel } : {}),
     ...(html !== undefined ? { html } : {}),
     fileName: `${stemOf(entryPath)}${OUTPUT_EXTENSION}`,
     ...(entryPath !== '' ? { entryPath } : {}),
@@ -269,13 +274,16 @@ export async function runExport(host: PipelineHost, req: ExportRequest, run: Run
   if (await stop()) return result(false);
   if (findings.hasError()) return result(false);
 
-  // 11: Seite bauen (Thema in Etappe 5 nur das Standard-Thema; ein anderer Name ist schon als `recipe.not-yet` gemeldet)
-  const themeCss = PAGE_THEME_STYLE;
+  // 11: Seite bauen. Das Thema liefert nur ausgewertete Werte, nie rohes CSS; was es nicht liefern konnte, steht als Befund, der Export läuft weiter.
+  const theme = await readWebpageTheme(app, host.settings, prepared.frontmatter, recipe.theme);
+  findings.addAll(themeFindings(theme.problems));
+  if (theme.key !== DEFAULT_THEME_KEY) themeLabel = theme.label;
+  const themeCss = themedPageCss(theme.values, theme.custom);
   const stamp = stampMeta({
     pluginVersion: host.manifest.version,
     obsidianVersion: deps.obsidianVersion ?? apiVersion,
     obsidianLang: deps.obsidianLang ?? readObsidianLanguage() ?? 'en',
-    themeKey: DEFAULT_THEME_KEY,
+    themeKey: theme.key,
     themeSha256: sha256HexUtf8(themeCss),
     blocks: recipe.blocks,
     embeds: recipe.embeds,

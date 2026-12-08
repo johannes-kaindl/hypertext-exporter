@@ -1,7 +1,7 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.135.0"
+      "ref": "179cebd1ca094dc621428da115039dc870a39011"
     },
     "code-kit": {
       "ref": "0.115.0"
@@ -166,7 +166,8 @@
         "block-writer",
         "vault-write-guard",
         "folder-hide",
-        "shared-settings"
+        "shared-settings",
+        "font-fallback"
       ],
       "rewrite": [
         [
@@ -221,6 +222,7 @@
         "setting-status",
         "settings-overview",
         "shared-settings",
+        "theme-export",
         "theme-probe",
         "theme-scan",
         "theme-settings",

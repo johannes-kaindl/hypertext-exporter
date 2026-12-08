@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.135.0, src/obsidian/inline-media.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.137.1, src/obsidian/inline-media.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Medien eines gerenderten Dokuments einbetten: Bild, Video (samt `poster`), Audio und `source` — jedes Medium einmal gelesen, der Typ am Dateikopf, das Ziel `data:` oder ein Eintrag im Paket.
 //
 // Nachfolger von `inlineImages` für Ausgaben, die mehr als Bilder tragen (hypertext-exporter, Spec 2026-11-18 Abschnitt 7.3 E1 und 10.11, Bestellung Reihenfolge 15). `inlineImages` bleibt für den Druck (nur `img`,

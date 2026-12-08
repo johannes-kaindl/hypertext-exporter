@@ -14,7 +14,8 @@ The result file is `<note name>.export.json`. It holds `ok`, `path` (the page, o
 | `recipe.invalid` | error; warning for an empty source, a source shown by an earlier section, or more `title_from` fields than `group_by` levels | A value of the wrong type or outside the allowed values, a section without a target, two sources with one key, a path outside the vault, a group over several sources without `title` or with an empty list. |
 | `recipe.value-later` | error | A value that applies from a later version, for example `embeds: live`. |
 | `recipe.version` | error | A `version` this plugin does not read. |
-| `recipe.not-yet` | warning | A key that is read but not built yet: `grids`, a `theme` other than `default`, `output: package`, `remote_images: embed`. |
+| `recipe.not-yet` | warning | A key that is read but not built yet: `grids`, `output: package`, `remote_images: embed`. |
+| `theme.problem` | warning | The theme could not give something: unknown name, no usable colors for a side, not readable, or custom CSS that would load something and was left out. The export goes on with the default look there. |
 
 ## Set of notes
 

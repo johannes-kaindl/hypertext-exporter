@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.135.0, src/apps/hypertext-exporter/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.137.1, src/apps/hypertext-exporter/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // The plugin's actions at the Obsidian CLI (`hypertext-exporter:<name>`), under the contract of the kit (`cli-actions`).
 // Each action translates parameters into the call the commands make (`runExport`, `writeExport`, `checkExport`, `planRecipe`, `writeRecipe`)
 // and the result into an answer. The answers are English and do not go through the interface language; the result file keeps it.
@@ -44,6 +44,8 @@ export function cliState(host: CliHost, deps: CliDeps = {}): Record<string, unkn
   return {
     export_destination: target.destination,
     export_folder: cliStateText(target.folder),
+    theme: cliStateText(host.settings.theme),
+    themes_folder: cliStateText(host.settings.themesFolder),
     window_visible: assertWindowVisible(deps.pipeline?.visibility) === null,
     api_ready: host.api !== null,
   };
@@ -166,7 +168,7 @@ async function pathsOf(host: CliHost, entryPath: string, mayCreate = false): Pro
 function setData(scope: ExportScope, result: ExportResult, entryPath: string): Record<string, unknown> {
   return {
     entry_note: entryPath, set: scope.kind, ...(scope.kind === "folder" ? { folder: scope.folder } : {}),
-    notes: result.stats.notes, bytes: result.stats.bytes,
+    notes: result.stats.notes, bytes: result.stats.bytes, ...(result.theme === undefined ? {} : { theme: cliStateText(result.theme) }),
   };
 }
 

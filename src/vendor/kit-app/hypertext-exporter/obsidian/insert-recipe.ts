@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.135.0, src/apps/hypertext-exporter/obsidian/insert-recipe.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.137.1, src/apps/hypertext-exporter/obsidian/insert-recipe.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Befehl „Insert export recipe“ (Bauplan Task 13 Step 4, Spec 10.10): schreibt den Block `hypertext:` mit den Standardwerten des Ordners in die aktive Notiz.
 // Das ist die einzige Stelle, an der das Plugin in eine Notiz schreibt, und nur auf diesen Befehl hin. Geschrieben wird über `insertFrontmatterBlock` (Kit) im `vault.process`,
 // nie über `processFrontMatter` (das formt den ganzen Block um); jede andere Zeile des Frontmatters bleibt byte-gleich.

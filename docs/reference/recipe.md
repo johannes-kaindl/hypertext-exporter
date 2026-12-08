@@ -21,7 +21,7 @@ Keys are English; every key also has a German alias. Case, `_` and `-` do not ma
 | `output` (`ausgabe`) | `auto`, `file`, `package` | `auto` | One HTML file is always written. `package` is reported as not yet built. |
 | `output_limit_mb` | number above 0 | `20` | Above this size in MB (1 MB = 1,000,000 bytes, as in the finding `output.size`) the run adds a warning (`output.over-limit`); it still writes the file. A single image, audio or video file larger than this is left out of the page with its name and size (`media.not-embedded`). |
 | `embeds` (`einbettungen`) | `static` | `static` | `live` is an error with the sentence that it applies from a later version (`recipe.value-later`). |
-| `theme` (`thema`) | text | `default` | Only `default` exists. Any other name is reported as not yet built; the default theme is used. |
+| `theme` (`thema`) | text | the setting | `default`, `obsidian` (the active theme), `obsidian:<Name>` (an installed theme) or the name of a `.css` file in the themes folder without the extension. Without it the `webpage-theme` property of the entry note counts, then `theme`, then the setting. An unknown name gives the default theme and a warning (`theme.problem`). |
 | `grids` (`raster`) | map | none | Accepted, checked, and reported as not yet built. |
 
 Keys marked "not yet built" give one warning each, `recipe.not-yet`, naming the key. Nothing is silently ignored.

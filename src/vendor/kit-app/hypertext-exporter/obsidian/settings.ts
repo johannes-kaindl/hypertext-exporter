@@ -1,25 +1,32 @@
-// vendored from obsidian-kit@0.135.0, src/apps/hypertext-exporter/obsidian/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.137.1, src/apps/hypertext-exporter/obsidian/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Einstellungen (Bauplan Task 13, Welle 43 Runde 2): nur, was nicht in die Bauanleitung gehört und die Seite nicht ändert (Spec 11).
-// Die Seite kommt aus der Kit-Übersicht (`settingsOverviewDefinitions`): Ablage (Ausgabeziel und eigener Ordner, Kit-Zeilen) und Darstellung (Themen-Ordner). Es gibt keine Fachbereiche, die Bauanleitung steht in der Notiz.
+// Die Seite kommt aus der Kit-Übersicht (`settingsOverviewDefinitions`): Ablage (Ausgabeziel und eigener Ordner, Kit-Zeilen) und Darstellung (Theme, Themen-Ordner, eigenes CSS: die Theme-Zeilen des Kits, wie in den anderen Export-Plugins).
+// Es gibt keine Fachbereiche, die Bauanleitung steht in der Notiz. Das Thema steht im Stempel der Seite.
 //
 // **Ziel gespeichert unter dem alten oder dem neuen Namen:** `destination` trägt das Ziel des Kits (`besideNote`, `attachmentFolder`, `customFolder`, `share`); frühere Fassungen speicherten `beside-entry` und `folder`
 // (der Ordner stand und steht in `destinationFolder`). Beim Laden bleibt der alte Wert, wie er ist: gelesen wird er über `readOutputTarget` (`normalizeOutputDestination`), umgeschrieben wird erst bei einer neuen Wahl.
 import { PluginSettingTab, type App, type Plugin, type SettingDefinitionItem, type SettingDefinitionRender } from "obsidian";
 import { getLang, t } from "../../../kit/i18n";
 import { check, nonEmptyString, validateSettings } from "../../../kit/settings_schema";
-import { FolderSuggest } from "../../../kit-obsidian/folder-suggest";
 import { outputDestinationSettingDefinitions } from "../../../kit-obsidian/output-destination-setting";
-import { readSharedSetting } from "../../../kit-obsidian/shared-settings";
 import { installSettingsOverviewRefresh, settingsOverviewDefinitions, type SettingsArea } from "../../../kit-obsidian/settings-overview";
 import { refreshSettingsTab } from "../../../kit-obsidian/settings_walker";
-import { resolveThemeSettingStrings } from "../../../kit-obsidian/theme-settings";
+import { exportThemeSettingStrings } from "../../../kit-obsidian/theme-export";
+import { themeSettingDefinitions } from "../../../kit-obsidian/theme-settings";
+import type { ThemeSourceStore } from "../../../kit-obsidian/theme-source-store";
 import { normalizeOutputDestination, OUTPUT_DESTINATIONS, type OutputDestination } from "../../../kit/output-target";
+import { WEBPAGE_THEME_FRONTMATTER } from "./theme";
 
 /** Was gespeichert sein darf: das Ziel des Kits und die zwei alten Namen dieses Plugins (nur gelesen, nie neu geschrieben). */
 export type Destination = OutputDestination | "beside-entry" | "folder";
 
 export interface HtSettings {
+  /** Thema der Seite (Schlüssel der Theme-Quelle); leer = Standard-Thema. Bauanleitung und Notiz gehen vor. */
+  theme: string;
+  /** Vault-Ordner mit eigenen Themen (.css); der gemeinsame Wert des Settings Assistant geht vor. Die Vorgabe stammt aus der ersten Fassung und bleibt. */
   themesFolder: string;
+  /** CSS hinter dem Thema. */
+  customCss: string;
   destination: Destination;
   destinationFolder: string;
 }
@@ -28,7 +35,9 @@ export interface HtSettings {
 export const DESTINATIONS: readonly OutputDestination[] = OUTPUT_DESTINATIONS;
 
 export const DEFAULT_SETTINGS: HtSettings = {
+  theme: "",
   themesFolder: "hypertext-themes",
+  customCss: "",
   destination: "besideNote",
   destinationFolder: "exports",
 };
@@ -37,7 +46,6 @@ export const DEFAULT_SETTINGS: HtSettings = {
 export function loadSettings(raw: unknown): HtSettings {
   return validateSettings(DEFAULT_SETTINGS, raw, {
     destination: check<Destination>((v) => normalizeOutputDestination(v) !== null),
-    themesFolder: nonEmptyString({ trim: true }),
     destinationFolder: nonEmptyString({ trim: true }),
   });
 }
@@ -48,7 +56,7 @@ interface SettingsHost {
 }
 
 export class HtSettingTab extends PluginSettingTab {
-  constructor(app: App, plugin: Plugin, private host: SettingsHost) {
+  constructor(app: App, plugin: Plugin, private host: SettingsHost, private themes: ThemeSourceStore) {
     super(app, plugin);
     installSettingsOverviewRefresh(this, () => this.areas());
   }
@@ -73,30 +81,23 @@ export class HtSettingTab extends PluginSettingTab {
     });
   }
 
-  /** Themen-Ordner: der gemeinsame Wert vor dem eigenen (`readSharedSetting`, wie die Theme-Zeilen des Kits), die eigene Vorgabe bleibt. Die Theme-Zeilen des Kits (`themeSettingDefinitions`) passen hier nicht:
-   *  sie bieten eine Theme-Auswahl, und die Bauanleitung kennt noch kein anderes Thema als `default` (`notYet('theme')`). Die Beschreibung sagt es. */
-  private themesFolderRow(): SettingDefinitionRender {
-    const kit = resolveThemeSettingStrings({ lang: this.lang });
-    return {
-      name: t("settings.themesFolder.name"), desc: t("settings.themesFolder.desc"),
-      render: (setting) => {
-        const shared = readSharedSetting(this.app, "themesFolder", this.host.settings.themesFolder);
-        setting.setName(t("settings.themesFolder.name")).setDesc(shared.shared ? kit.folderShared : t("settings.themesFolder.desc"));
-        setting.addText((text) => {
-          text.setValue(shared.shared ? shared.value : this.host.settings.themesFolder);
-          text.inputEl.setAttribute("aria-label", t("settings.themesFolder.name"));
-          if (shared.shared) { text.setDisabled(true); return; }
-          text.onChange((value) => { void this.store("themesFolder", value); });
-          new FolderSuggest(this.app, text.inputEl);
-        });
-      },
-    };
+  /** Theme, Themen-Ordner und eigenes CSS: die Zeilen des Kits, dieselben in jedem Export-Plugin. */
+  private themeRows(): SettingDefinitionItem[] {
+    const field = (key: "theme" | "themesFolder" | "customCss") => ({
+      value: () => this.host.settings[key],
+      onChange: (value: string) => this.store(key, key === "customCss" ? value : value.trim()),
+    });
+    return themeSettingDefinitions({
+      app: this.app, store: this.themes, ownKey: WEBPAGE_THEME_FRONTMATTER,
+      theme: field("theme"), folder: field("themesFolder"), customCss: field("customCss"),
+      strings: exportThemeSettingStrings(this.lang),
+    });
   }
 
   private areas(): SettingsArea[] {
     return [
       { kind: "storage", items: this.storageRows() },
-      { kind: "appearance", items: [this.themesFolderRow()] },
+      { kind: "appearance", items: this.themeRows() },
     ];
   }
 

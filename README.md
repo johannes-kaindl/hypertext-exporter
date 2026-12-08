@@ -100,7 +100,9 @@ Every key has a German alias (`sections` is also `bereiche`). A misspelled key i
 - **A raw frame in a note is replaced by text.** An `<iframe>`, `<object>`, `<embed>` or `<webview>` in the note text becomes `[iframe]` and so on before drawing (`prepare.frame-replaced`).
 - **PDF and other attachments are not embedded yet.** The page shows the file name (`media.later`). Images (including SVG), audio and video are embedded as part of the one file, so they make it large; a single medium above `output_limit_mb` (20 MB) is left out with its name and size (`media.not-embedded`).
 - **Search highlights at most 5000 matches.** A word that straddles two text nodes is found but not highlighted.
-- **Not built yet, and not promised:** themes other than the default, a package of files instead of one file, remote images, a state grid for tables. Their recipe keys are read and answered with a warning (`recipe.not-yet`).
+- **A theme gives colors, fonts and sizes, not its style sheet.** The page keeps its own layout; rules, `@font-face` and images of a theme do not go into it, and fonts are not embedded. A reader without a theme's font sees a fallback.
+- **An Obsidian theme that is not the active one only gives what it declares literally.** Many declare little that way: where the background or the text color of a side is missing, that side keeps the default colors, and the findings say so (`theme.problem`). The active theme is read as Obsidian shows it.
+- **Not built yet, and not promised:** a package of files instead of one file, remote images, a state grid for tables. Their recipe keys are read and answered with a warning (`recipe.not-yet`).
 - **Mermaid diagrams need a recent Obsidian.** Obsidian 1.15.1 draws them so that they are embedded. Obsidian 1.12.4 draws them in a form the page's checker rejects: the diagram is left out of the page, and the result file says so (`guard.removed`). Versions in between are not measured.
 - **On iPhone and iPad the page opens as a preview without its script.** The export itself runs there (measured on an iPhone with iOS 26: under ten seconds, the same bytes twice, the same findings as on a Mac). The Files app shows the finished page in a preview that runs no script: the text is there and folded sections open and close, but the search row and the buttons *Expand all* and *Collapse all* are missing. Its share sheet offers no browser to open the file in. With search, the page only runs when it is served from a web address (your own website or a web server): measured on an iPhone, Safari searches a small page. A large page (10 MB measured) does not load completely in Safari on the iPhone, and its search field cannot be tapped. On a computer, every browser opens the file directly.
 - **What the page does not protect against:** content that deceives, a plugin that acts while a note is drawn, and anyone who edits the finished file. See [Security and determinism](https://github.com/johannes-kaindl/hypertext-exporter/blob/main/docs/explanation/security-and-determinism.md).
@@ -144,13 +146,15 @@ $ obsidian vault=<vault> hypertext-exporter:insert-recipe path=trail/trail.md ov
 
 ## Configuration
 
-*Settings* → *Community plugins* → **Hypertext Exporter**. Only what does not change the page lives here; everything that does goes into the recipe.
+*Settings* → *Community plugins* → **Hypertext Exporter**. The recipe in the entry note describes the content of the page. Theme and custom CSS can also be set here; the stamp of the page names the theme.
 
 | Setting | Default | Meaning |
 |---|---|---|
-| Save the page to | Beside the entry note | Or: a folder in the vault, or the share sheet (a hidden folder, then the share sheet or the default app). The place does not change the page. |
-| Export folder | `exports` | Used only when the page is saved to a folder in the vault. |
-| Themes folder | `hypertext-themes` | Reserved for your own themes. Themes are not built yet, so the setting has no effect in this version. |
+| Output destination | Next to the note | Or: the attachment folder, a folder in the vault, or the share sheet (a hidden folder, then the share sheet or the default app). The place does not change the page. |
+| Custom folder | `exports` | Used only when the page is saved to a folder in the vault. |
+| Theme | Default | Look of the page: the default, the active Obsidian theme, an installed one, or a `.css` file of the themes folder. A recipe or a note wins over this setting. |
+| Themes folder | `hypertext-themes` | Folder in the vault with your own themes (`.css`). A value shared by the Settings Assistant goes first. |
+| Custom CSS | empty | CSS appended after the theme. If it would load anything from outside, the export leaves it out and says so. |
 
 The page is written as `<note name>.html`; next to it lies `<note name>.export.json`, the result file (not with the share sheet).
 
@@ -170,7 +174,7 @@ The recipe (`hypertext:` in the entry note). All keys, aliases and the rules of 
 | `stamp` | `minimal`, `full` | `minimal` | `full` also lists the enabled community plugins in the head of the page. |
 | `output` / `output_limit_mb` | `auto`, `file` / number | `auto` / `20` | One HTML file is always written. Above the limit a warning says so. (`package` is not built yet.) |
 | `embeds` | `static` | `static` | Nothing is loaded from the web. |
-| `theme` | `default` | `default` | Only the default theme exists. |
+| `theme` | `default`, `obsidian`, `obsidian:<Name>`, name of a file in the themes folder | the setting | Look of the page. Without it the note's `webpage-theme` or `theme` property counts, then the setting. |
 
 ## How it works
 

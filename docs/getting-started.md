@@ -44,5 +44,5 @@ Send the single `.html` file to someone else: it needs nothing besides itself an
 
 - Group, order and summarise the notes: [Write a recipe](how-to/write-a-recipe.md).
 - Every key of the recipe: [Recipe reference](reference/recipe.md).
-- Change where the page is saved under *Settings* → *Hypertext Exporter* → **Save the page to**.
+- Change where the page is saved under *Settings* → *Hypertext Exporter* → **Output destination**.
 - Something went differently? See [Troubleshooting](troubleshooting.md).

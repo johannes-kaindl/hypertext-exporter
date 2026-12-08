@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.135.0, src/apps/hypertext-exporter/obsidian/hub-view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.137.1, src/apps/hypertext-exporter/obsidian/hub-view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Die eine Ansicht des Plugins (UI-STANDARD §1, §4): Hub mit den Panels „Export“ und „Befunde“.
 // Vorbild für die Ansicht: epub-exporter/src/obsidian/hub-view.ts (ItemView, schmale Brücke zum Plugin);
 // für die Panels: slide-deck/src/hub-view.ts (`buildHubInto`, mount-once). Die Ansicht kennt das Plugin nicht, nur `HubHost`.
@@ -111,12 +111,6 @@ export class ExportPanel implements HubPanel<HubTabId> {
       this.entry = this.entrySelect?.value === "" ? null : (this.entrySelect?.value ?? null);
     });
     entryField.createDiv({ cls: "ht-info", text: t("export.entry.help") });
-
-    const themeField = root.createDiv({ cls: "ht-field" });
-    themeField.createEl("label", { text: t("export.theme.label"), attr: { for: "ht-theme" } });
-    const theme = themeField.createEl("select", { attr: { id: "ht-theme", disabled: "" } });
-    theme.createEl("option", { text: t("export.theme.default"), attr: { value: "default" } });
-    themeField.createDiv({ cls: "ht-info", text: t("export.theme.help") });
 
     const formField = root.createDiv({ cls: "ht-field ht-form" });
     formField.createSpan({ cls: "ht-label", text: t("export.form.label") });
