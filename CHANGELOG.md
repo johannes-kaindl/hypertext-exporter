@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.4.0] — 2026-12-08
+
 ### Added
 
 - **Output destination "Attachment folder":** the page is written to the folder Obsidian uses for attachments of the note (set in Files and links), next to the folder choices that were there before. Measured in Obsidian 1.15.1 with the attachment setting at the vault root, the note's folder, a subfolder of it and a fixed folder that did not exist yet: the export landed in the folder the setting names and the check found it there.
