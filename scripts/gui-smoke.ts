@@ -21,6 +21,9 @@
  *
  * Bilanz in vier Zustaenden (`bilanz.ts`): gruen, rot, uebersprungen, nichts gemessen. `PUNKTE` ist der Nenner.
  *
+ * Pruefpunkt P13 (Theme-Quelle): Datei im Themen-Ordner, aktives und installiertes Obsidian-Theme, je ueber `webpage-theme`; Farben der Seite in Chrome hell und dunkel.
+ * Die Probe-Themes legt der Punkt selbst an und entfernt sie.
+ *
  * Pruefpunkt P12 (Etappe 7, `gui-smoke-live.ts`): Suchskript der Seite in Chrome (Prüfsumme in der CSP, keine Verletzung, Tippen blendet aus, Escape stellt her).
  *
  * Pruefpunkte P7 bis P10 (Live-Reste der Abnahme Etappe 5, `gui-smoke-live.ts`): rohes iframe (Satz 18), dritter Export nach fremder Mathe,
@@ -74,7 +77,7 @@ const VAULT_NAME = `${REPO_NAME}-smoke`;
 let PORT = 0;
 
 /** Soll-Liste (Nenner der Bilanz). */
-const PUNKTE = ["P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9", "P10", "P11", "P12"] as const;
+const PUNKTE = ["P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9", "P10", "P11", "P12", "P13"] as const;
 
 /** Alle Befehle des Plugins (UI-STANDARD §11, Bauplan Task 13 Step 2). */
 const BEFEHLE = ["export-folder", "export-current-note", "check-export", "open-export", "insert-recipe", "open-view"] as const;
@@ -90,6 +93,17 @@ const ABBRUCH_NOTIZEN = 300;
 const ABBRUCH_AB = 3;
 
 const REPO_ROOT = cwd();
+
+/** Probe-Themes fuer P13: je Quelle eigene Grundfarben (hell, dunkel), damit eine Verwechslung auffaellt. */
+const THEME_PROBEN = [
+  { art: "Datei", wahl: "smoke-datei", pfad: "hypertext-themes/smoke-datei.css", hell: ["#fdf6e3", "#1b2a1b"], dunkel: ["#102010", "#e8f5e8"] },
+  { art: "aktives Theme", wahl: "obsidian", pfad: ".obsidian/themes/Smoke Aktiv/theme.css", hell: ["#eef2ff", "#111133"], dunkel: ["#0b0b2a", "#eeeeff"] },
+  { art: "installiertes Theme", wahl: "obsidian:Smoke Installiert", pfad: ".obsidian/themes/Smoke Installiert/theme.css", hell: ["#fff4e6", "#20140a"], dunkel: ["#201408", "#ffeedd"] },
+] as const;
+
+function rgb(hex: string): string {
+  return `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(", ")})`;
+}
 const FIXTURES_DIR = join(REPO_ROOT, "tests", "fixtures");
 
 /** Port der headless Chrome-Instanz fuer P9 und P10 (eigener Lock; nie 9222 und nie der Port der Zweitinstanz). */
@@ -125,6 +139,7 @@ function zeigeVertrag(): void {
   console.log(`  P9   Formelstile vollstaendig: berechnete Stile der MathJax-Elemente in Obsidian gegen die Seite als file:// in headless Chrome (Port ${CHROME_PORT}), Gegenprobe mit eingeschleuster Regel`);
   console.log("  P10  Kaskade: dieselben Regeln aus dem Stylesheet von Obsidian, durch filterMathCss geordnet (ein Blatt, zwei Blaetter vertauscht), in die Seite gelegt: berechnete Stile gleich");
   console.log("  P11  Druck: rohes details der Seite unter print: ::details-content sichtbar, Text im PDF (printToPDF, pdftotext), Gegenprobe mit versteckender Regel; Range.getBoundingClientRect nur mitgeschrieben");
+  console.log(`  P13  Theme: je ein Export mit webpage-theme ${THEME_PROBEN.map((p) => `${p.wahl} (${p.art})`).join(", ")}: Grund und Text der Seite in headless Chrome hell und dunkel gleich den Farben der Probe; Gegenprobe: ohne webpage-theme keine der Farben`);
   console.log("  P12  Suche: die Seite traegt genau ein <script>, dessen SHA-256 in der CSP steht; als file:// in headless Chrome ohne CSP-Verletzung, der Werkzeug-Block erscheint; ein Wort aus dem Beispiel (Eingabe per Protokoll) blendet Bereiche ohne Treffer aus, hebt hervor und zaehlt, Escape stellt den Stand davor her; Gegenprobe: ein Byte im Skript geaendert, dann bleibt der Block verborgen und die CSP meldet eine Verletzung");
 }
 
@@ -143,7 +158,7 @@ function setup(): void {
       vaultDir,
       fixtureDir: arbeit,
       pluginId: PLUGIN_ID,
-      pluginFiles: ["main.js", "manifest.json"],
+      pluginFiles: ["main.js", "manifest.json", "styles.css"],
     });
     console.log(`Staging-Vault: ${vaultDir}`);
     for (const zeile of log) console.log(`  ${zeile}`);
@@ -717,6 +732,79 @@ async function lauf(gegenprobe: boolean): Promise<void> {
       } finally {
         await chrome.stoppe();
         for (const ordner of aufraeumen) rmSync(ordner, { recursive: true, force: true });
+      }
+    });
+
+    await bilanz.punkt("P13", async () => {
+      const css = (p: (typeof THEME_PROBEN)[number]): string =>
+        `.theme-light { --background-primary: ${p.hell[0]}; --text-normal: ${p.hell[1]}; }\n.theme-dark { --background-primary: ${p.dunkel[0]}; --text-normal: ${p.dunkel[1]}; }\n`;
+      const dateien = THEME_PROBEN.map((p) => ({ pfad: p.pfad, css: css(p), name: p.pfad.startsWith(".obsidian/") ? p.pfad.split("/")[2] : null }));
+      const original = await cdp.evaluate<string>(`return await app.vault.adapter.read(${JSON.stringify(EINSTIEG)});`);
+      const vorherTheme = await cdp.evaluate<string>(`return app.customCss.theme ?? "";`);
+      try {
+        await cdp.evaluate<boolean>(`
+          const a = app.vault.adapter;
+          for (const d of ${JSON.stringify(dateien)}) {
+            const ordner = d.pfad.slice(0, d.pfad.lastIndexOf("/"));
+            for (const teil of ordner.split("/").map((_, i, alle) => alle.slice(0, i + 1).join("/"))) if (!(await a.exists(teil))) await a.mkdir(teil);
+            await a.write(d.pfad, d.css);
+            if (d.name) await a.write(ordner + "/manifest.json", JSON.stringify({ name: d.name, version: "1.0.0", minAppVersion: "1.0.0", author: "smoke" }));
+          }
+          await app.customCss.readThemes();
+          app.customCss.setTheme("Smoke Aktiv");
+          return true;
+        `);
+        const aktiv = await pollUntil<boolean>(cdp, `return getComputedStyle(document.body).getPropertyValue("--background-primary").trim().length > 0 && [${JSON.stringify(THEME_PROBEN[1].hell[0])}, ${JSON.stringify(THEME_PROBEN[1].dunkel[0])}].includes(getComputedStyle(document.body).getPropertyValue("--background-primary").trim()) ? true : null;`, 15_000, 300);
+        if (aktiv === null) throw new Vorbedingung("das Probe-Theme wurde nicht aktiv (15 s)");
+
+        const exportiere = async (wahl: string | null): Promise<{ hell: [string, string]; dunkel: [string, string] }> => {
+          const vorher = await mtime(cdp, AUSGABE_JSON);
+          const text = wahl === null ? original : original.replace(/^---\n/, `---\nwebpage-theme: ${JSON.stringify(wahl)}\n`);
+          await cdp.evaluate<boolean>(`
+            const f = app.vault.getAbstractFileByPath(${JSON.stringify(EINSTIEG)});
+            await app.vault.modify(f, ${JSON.stringify(text)});
+            await new Promise((r) => setTimeout(r, 600));
+            return true;
+          `);
+          await oeffne(cdp, EINSTIEG);
+          if (!(await fuehreAus(cdp, "export-current-note"))) throw new Vorbedingung("export-current-note war nicht verfuegbar");
+          await warteAufNeuere(cdp, AUSGABE_JSON, vorher, `Export mit Theme ${wahl ?? "(keins)"}`);
+          const chrome = await oeffneSeiteInChrome(seiteImVault, CHROME_PORT);
+          try {
+            const lies = async (modus: "light" | "dark"): Promise<[string, string]> => {
+              await chrome.cdp.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: modus }] });
+              return chrome.cdp.evaluate<[string, string]>(`const s = getComputedStyle(document.body); return [s.backgroundColor, s.color];`);
+            };
+            return { hell: await lies("light"), dunkel: await lies("dark") };
+          } finally {
+            await chrome.stoppe();
+          }
+        };
+
+        const ohne = await exportiere(null);
+        const zeilen: string[] = [`ohne: hell ${ohne.hell.join(" auf/")}`];
+        let ok = true;
+        for (const p of THEME_PROBEN) {
+          const ist = await exportiere(p.wahl);
+          const soll = { hell: [rgb(p.hell[0]), rgb(p.hell[1])], dunkel: [rgb(p.dunkel[0]), rgb(p.dunkel[1])] };
+          const passt = JSON.stringify(ist) === JSON.stringify(soll);
+          const anders = ist.hell[0] !== ohne.hell[0] && ist.dunkel[0] !== ohne.dunkel[0];
+          ok = ok && passt && anders;
+          zeilen.push(`${p.art}: ${passt ? "Farben wie die Probe" : `ABWEICHEND ${JSON.stringify(ist)}`}${anders ? "" : ", NICHT vom Standard verschieden"}`);
+        }
+        bilanz.record("P13", ok, zeilen.join("; "));
+      } finally {
+        await cdp.evaluate<boolean>(`
+          const a = app.vault.adapter;
+          await app.vault.modify(app.vault.getAbstractFileByPath(${JSON.stringify(EINSTIEG)}), ${JSON.stringify(original)});
+          app.customCss.setTheme(${JSON.stringify(vorherTheme)});
+          for (const d of ${JSON.stringify(dateien)}) {
+            const ordner = d.pfad.slice(0, d.pfad.lastIndexOf("/"));
+            if (await a.exists(ordner)) await a.rmdir(ordner, true);
+          }
+          await app.customCss.readThemes();
+          return true;
+        `);
       }
     });
   } finally {

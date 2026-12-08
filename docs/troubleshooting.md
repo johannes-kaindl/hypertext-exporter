@@ -62,13 +62,13 @@ The Findings tab shows the error `render.hidden-window`, and no page is written.
 
 ## Nothing to compare: the target Share leaves no file in the vault.
 
-**Cause:** with the destination **Share sheet**, the plugin keeps no page in the vault that a check could compare.
+**Cause:** with the destination **Share / open in another app**, the plugin keeps no page in the vault that a check could compare.
 
 **Fix:** use **Beside the entry note** or **Folder in the vault** if you want to check a page.
 
 ## Files in the share folder disappeared
 
-**Cause:** the destination "Share sheet" writes to a hidden folder in the vault and deletes older files of the same kind there at the next export, without asking.
+**Cause:** the destination "Share / open in another app" writes to a hidden folder in the vault and deletes older files of the same kind there at the next export, without asking.
 
 **Fix:** never keep a page there. Choose **Beside the entry note** or **Folder in the vault** for pages you keep.
 

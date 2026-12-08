@@ -93,7 +93,7 @@ Every key has a German alias (`sections` is also `bereiche`). A misspelled key i
 
 ### Known limits
 
-- **The share folder is not a place to keep files.** With the destination "Share sheet", the page goes to a hidden folder in the vault, and the next export deletes older files of the same kind there without asking.
+- **The share folder is not a place to keep files.** With the destination "Share / open in another app", the page goes to a hidden folder in the vault, and the next export deletes older files of the same kind there without asking.
 - **The exit code of the command line is always 0.** Read `ok` in the answer.
 - **Do not minimise the Obsidian window during an export.** Obsidian slows a hidden window down so much that the export would not finish; the plugin stops with `render.hidden-window` instead.
 - **Maths fonts are not embedded.** Formulas show a fallback font (`math.font-url`).
@@ -101,7 +101,7 @@ Every key has a German alias (`sections` is also `bereiche`). A misspelled key i
 - **PDF and other attachments are not embedded yet.** The page shows the file name (`media.later`). Images (including SVG), audio and video are embedded as part of the one file, so they make it large; a single medium above `output_limit_mb` (20 MB) is left out with its name and size (`media.not-embedded`).
 - **Search highlights at most 5000 matches.** A word that straddles two text nodes is found but not highlighted.
 - **A theme gives colors, fonts and sizes, not its style sheet.** The page keeps its own layout; rules, `@font-face` and images of a theme do not go into it, and fonts are not embedded. A reader without a theme's font sees a fallback.
-- **An Obsidian theme that is not the active one only gives what it declares literally.** Many declare little that way: where the background or the text color of a side is missing, that side keeps the default colors, and the findings say so (`theme.problem`). The active theme is read as Obsidian shows it.
+- **An Obsidian theme that is not the active one only gives what it declares literally.** Many declare little that way: where the background or the text color of a side is missing, that side keeps the default colors, and the findings say so (`theme.problem`). The active theme is read as Obsidian shows it, but only in the mode (light or dark) Obsidian is in; the other side of the page, too, only gets what the theme declares literally. Many themes, the default one included, declare nothing usable there.
 - **Not built yet, and not promised:** a package of files instead of one file, remote images, a state grid for tables. Their recipe keys are read and answered with a warning (`recipe.not-yet`).
 - **Mermaid diagrams need a recent Obsidian.** Obsidian 1.15.1 draws them so that they are embedded. Obsidian 1.12.4 draws them in a form the page's checker rejects: the diagram is left out of the page, and the result file says so (`guard.removed`). Versions in between are not measured.
 - **On iPhone and iPad the page opens as a preview without its script.** The export itself runs there (measured on an iPhone with iOS 26: under ten seconds, the same bytes twice, the same findings as on a Mac). The Files app shows the finished page in a preview that runs no script: the text is there and folded sections open and close, but the search row and the buttons *Expand all* and *Collapse all* are missing. Its share sheet offers no browser to open the file in. With search, the page only runs when it is served from a web address (your own website or a web server): measured on an iPhone, Safari searches a small page. A large page (10 MB measured) does not load completely in Safari on the iPhone, and its search field cannot be tapped. On a computer, every browser opens the file directly.
@@ -141,7 +141,7 @@ $ obsidian vault=<vault> hypertext-exporter:insert-recipe path=trail/trail.md ov
 - **Duration.** `export` and `check-export` answer when the notes are drawn. In a measured run with 60 invented notes (tables, callouts, images, maths, Mermaid) a call took about 18 seconds; 200 such notes took longer than 30 seconds. Both commands wait up to 240 seconds, then they end with an error, and an export that reaches this limit writes nothing.
 - **A caller that gives up earlier does not stop the export.** `obsidian-shell run` ends a call after 30 seconds unless `--timeout` says otherwise; the export keeps running in Obsidian and writes its files. For larger sets use `obsidian-shell run --timeout 300 -- vault=<vault> hypertext-exporter:export …`.
 - **Errors in a run.** A run that stops with errors answers `failed` and, like the command, writes only the result file with `ok:false`; the dry run writes nothing.
-- **Refused, nothing written:** the destination **Share sheet** (it opens a dialog of the system) and a hidden or minimised Obsidian window.
+- **Refused, nothing written:** the destination **Share / open in another app** (it opens a dialog of the system) and a hidden or minimised Obsidian window.
 - Besides the files in `paths`, an export creates a missing export folder.
 
 ## Configuration
@@ -150,7 +150,7 @@ $ obsidian vault=<vault> hypertext-exporter:insert-recipe path=trail/trail.md ov
 
 | Setting | Default | Meaning |
 |---|---|---|
-| Output destination | Next to the note | Or: the attachment folder, a folder in the vault, or the share sheet (a hidden folder, then the share sheet or the default app). The place does not change the page. |
+| Output destination | Beside the note | Or: the attachment folder, a folder in the vault, or the share sheet (a hidden folder, then the share sheet or the default app). The place does not change the page. |
 | Custom folder | `exports` | Used only when the page is saved to a folder in the vault. |
 | Theme | Default | Look of the page: the default, the active Obsidian theme, an installed one, or a `.css` file of the themes folder. A recipe or a note wins over this setting. |
 | Themes folder | `hypertext-themes` | Folder in the vault with your own themes (`.css`). A value shared by the Settings Assistant goes first. |
