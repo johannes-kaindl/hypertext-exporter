@@ -4,6 +4,10 @@
  *
  * Chrome lauscht auf einem eigenen Port (Standard 9844, nie 9222 und nie der Port der Zweitinstanz) mit eigenem, wegwerfbarem Profil.
  * Der Treiber haelt dafuer den Lock des Ports; Prozess und Profil raeumt `stoppe` auf, auch nach einem Fehler.
+ *
+ * Beendet wird Chrome nur per CDP `Browser.close`: Chrome klont auf macOS bei jedem Start sein App-Buendel nach
+ * `/var/folders/…/X/com.google.Chrome.code_sign_clone` und raeumt den Klon nur bei einem sauberen Ende weg; SIGTERM und SIGKILL lassen ihn liegen
+ * (gemessen 2026-12-08 in plattenbereinigung: 51 Reste seit 2026-12-01 aus diesen Laeufen). Das Signal ist nur der Rueckfall und meldet sich auf stderr.
  */
 
 import { execFileSync, spawn } from "node:child_process";
@@ -40,15 +44,25 @@ export async function oeffneSeiteInChrome(htmlPfad: string, port: number): Promi
     ],
     { stdio: "ignore" },
   );
+  const beendet = new Promise<void>((resolve) => proc.once("exit", () => resolve()));
+  const laeuft = (): boolean => proc.exitCode === null && proc.signalCode === null;
   let cdp: Cdp | null = null;
   const stoppe = async (): Promise<void> => {
     if (cdp) cdp.close();
     cdp = null;
-    if (proc.exitCode === null) {
-      const ende = new Promise<void>((resolve) => proc.once("exit", () => resolve()));
-      proc.kill("SIGTERM");
-      await Promise.race([ende, new Promise<void>((resolve) => setTimeout(resolve, 5000))]);
-      if (proc.exitCode === null) proc.kill("SIGKILL");
+    if (laeuft()) {
+      const zugestellt = await sendeBrowserClose(port);
+      const sauber = zugestellt && (await Promise.race([beendet.then(() => true), warte(10_000).then(() => false)]));
+      if (!sauber) {
+        process.stderr.write(
+          `WARNUNG: Chrome (Port ${port}, PID ${proc.pid ?? "?"}) ${zugestellt ? "endete nicht binnen 10 s nach Browser.close" : "war fuer Browser.close nicht erreichbar"};` +
+            " Rueckfall SIGTERM/SIGKILL, unter /var/folders/…/X/com.google.Chrome.code_sign_clone bleibt ein Klon liegen\n",
+        );
+        proc.kill("SIGTERM");
+        await Promise.race([beendet, warte(5000)]);
+        if (laeuft()) proc.kill("SIGKILL");
+        await Promise.race([beendet, warte(5000)]);
+      }
     }
     rmSync(profil, { recursive: true, force: true });
   };
@@ -72,6 +86,29 @@ export async function oeffneSeiteInChrome(htmlPfad: string, port: number): Promi
   } catch (e) {
     await stoppe();
     throw e;
+  }
+}
+
+const warte = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Schickt `Browser.close` ueber den Browser-Socket aus `/json/version` (nicht ueber die Seitenverbindung, die `stoppe` vorher schliesst).
+ * Eigener Socket statt `Cdp`: Chrome antwortet auf den Befehl nicht mehr, und nach Ctrl-C sperrt `Cdp` das Senden. `false`, wenn der Befehl nicht rausging.
+ */
+async function sendeBrowserClose(port: number): Promise<boolean> {
+  try {
+    const v = (await (await fetch(`http://127.0.0.1:${port}/json/version`, { signal: AbortSignal.timeout(1500) })).json()) as { webSocketDebuggerUrl?: string };
+    if (!v.webSocketDebuggerUrl) return false;
+    const socket = new WebSocket(v.webSocketDebuggerUrl);
+    await new Promise<void>((resolve, reject) => {
+      const frist = setTimeout(() => reject(new Error("Browser-Socket oeffnete nicht (1,5 s)")), 1500);
+      socket.addEventListener("open", () => { clearTimeout(frist); resolve(); }, { once: true });
+      socket.addEventListener("error", () => { clearTimeout(frist); reject(new Error("Browser-Socket fehlgeschlagen")); }, { once: true });
+    });
+    socket.send(JSON.stringify({ id: 1, method: "Browser.close" }));
+    return true;
+  } catch {
+    return false;
   }
 }
 
