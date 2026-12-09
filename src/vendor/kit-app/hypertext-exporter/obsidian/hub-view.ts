@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.137.1, src/apps/hypertext-exporter/obsidian/hub-view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.138.0, src/apps/hypertext-exporter/obsidian/hub-view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Die eine Ansicht des Plugins (UI-STANDARD §1, §4): Hub mit den Panels „Export“ und „Befunde“.
 // Vorbild für die Ansicht: epub-exporter/src/obsidian/hub-view.ts (ItemView, schmale Brücke zum Plugin);
 // für die Panels: slide-deck/src/hub-view.ts (`buildHubInto`, mount-once). Die Ansicht kennt das Plugin nicht, nur `HubHost`.

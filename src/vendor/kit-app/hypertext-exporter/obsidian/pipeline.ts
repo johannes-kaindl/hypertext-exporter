@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.137.1, src/apps/hypertext-exporter/obsidian/pipeline.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.138.0, src/apps/hypertext-exporter/obsidian/pipeline.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Der Ablauf (Bauplan Task 12, Spec 10.2): die feste Folge der Schritte, vom Sammeln der Menge bis zur fertigen Seite, dazu der Prüfbefehl und die Schnittstelle für die Kommandozeile.
 // Hier wird nur verdrahtet; jeder Baustein steht in seiner Datei (Menge `core/set`, Zeichnen `obsidian/render`, Medien `obsidian/media`, Marken und Aufklappen `core/structure`,
 // Übersichten `core/overview`, Seite `core/page`, Endprüfung `core/final-check`). Geschrieben wird nicht hier, sondern von `writeExport` (`output.ts`).

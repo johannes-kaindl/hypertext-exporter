@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.137.1, src/apps/hypertext-exporter/obsidian/actions.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.138.0, src/apps/hypertext-exporter/obsidian/actions.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Schmale Schnittstelle zwischen Oberfläche (Ansicht, Befehle, Dateimenü) und Ablauf (UI-STANDARD §4: die Oberfläche kennt weder Plugin noch Ports).
 // Umgesetzt in `export-actions.ts` (`createExportActions`, über `runExport`, `writeExport`, `checkExport`); `app.ts` setzt `actions` beim Laden. Ist es `null`,
 // hält die Ansicht den Knopf aus und die Befehle zeigen eine Notice „noch nicht verfügbar“ (`./commands.ts`).

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.137.1, src/apps/hypertext-exporter/obsidian/progress.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.138.0, src/apps/hypertext-exporter/obsidian/progress.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Fortschritt mit Abbrechen für den Ablauf (Bauplan Task 13, Bestellung 14): macht aus `startExportProgress` (Kit) den `RunControl` des Kerns.
 // Der Ablauf (Task 12, `runExport` und `checkExport`) kennt nur `RunControl`; Hinweis, Knopf und Laufzustand bleiben hier.
 //   const run = startRunProgress({ total });

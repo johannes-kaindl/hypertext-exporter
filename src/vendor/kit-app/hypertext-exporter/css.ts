@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.137.1, src/apps/hypertext-exporter/css.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.138.0, src/apps/hypertext-exporter/css.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Der Stil der App (Welle 42, aus hypertext-exporter@0.2.0 `styles.css` gehoben): die eigenen Regeln (Präfix ht-) und wortgleich HUB_CSS, STATUS_INDICATOR_CSS, SETTINGS_OVERVIEW_CSS, THEME_SETTINGS_CSS und RENDER_NOTE_CSS. Das Kit injiziert kein CSS:
 // `styles.css` im Plugin ist die Kopie dieser Konstante (Verdrahtungstest dort). Reines Literal; nicht über den Index exportiert (sonst läge es doppelt in main.js).
 export const HYPERTEXT_EXPORTER_CSS = `/* Hub-Tab-Leiste: HUB_CSS aus obsidian-kit, wortgleich (Kit-Vertrag). */

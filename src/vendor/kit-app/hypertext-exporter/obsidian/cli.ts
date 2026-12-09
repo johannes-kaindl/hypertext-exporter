@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.137.1, src/apps/hypertext-exporter/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.138.0, src/apps/hypertext-exporter/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // The plugin's actions at the Obsidian CLI (`hypertext-exporter:<name>`), under the contract of the kit (`cli-actions`).
 // Each action translates parameters into the call the commands make (`runExport`, `writeExport`, `checkExport`, `planRecipe`, `writeRecipe`)
 // and the result into an answer. The answers are English and do not go through the interface language; the result file keeps it.
