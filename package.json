@@ -32,15 +32,16 @@
   "author": "Johannes Kaindl",
   "license": "AGPL-3.0-or-later",
   "devDependencies": {
-    "@types/node": "^20.11.0",
+    "@types/node": "^22.20.7",
     "colord": "^2.14.0",
-    "esbuild": "^0.20.0",
+    "esbuild": "^0.28.2",
     "eslint": "^9.39.5",
     "eslint-plugin-obsidianmd": "^0.6.0",
     "jsdom": "^24.0.0",
     "obsidian": "latest",
     "typescript": "^5.4.0",
     "typescript-eslint": "^8.64.0",
-    "vitest": "^1.4.0"
+    "vite": "^7.3.8",
+    "vitest": "^5.1.2"
   }
 }
