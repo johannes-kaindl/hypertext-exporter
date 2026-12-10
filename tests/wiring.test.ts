@@ -12,6 +12,7 @@ import { SETTING_BODY_HOST_CSS } from "../src/vendor/kit-obsidian/setting-body-h
 import { DEFAULT_SETTINGS, type HypertextExporterSeam } from "../src/vendor/kit-app/hypertext-exporter";
 import { HYPERTEXT_EXPORTER_CSS } from "../src/vendor/kit-app/hypertext-exporter/css";
 import { validateCliEnvelope, validateCliStatus } from "../src/vendor/kit/cli-contract";
+import { findVendoredCss, missingKitCss } from "./vendor/kit/kit-css";
 import { makeFakeApp, runCli } from "./vendor/kit/obsidian-mock";
 
 const manifest = JSON.parse(readFileSync("manifest.json", "utf8")) as Record<string, unknown>;
@@ -73,5 +74,14 @@ describe("styles.css", () => {
     expect(css).toBe(buildStyles());
     expect(css).toContain(HYPERTEXT_EXPORTER_CSS.trimEnd());
     expect(css).toContain(SETTING_BODY_HOST_CSS.trim());
+  });
+
+  it("carries every *_CSS constant of the vendored kit modules word for word, without a leftover placeholder", () => {
+    const css = readFileSync("styles.css", "utf8");
+    expect(findVendoredCss("src/vendor/kit-obsidian").length).toBeGreaterThan(0);
+    // SETTING_STATUS_CSS kommt mit dem nächsten Vendoring der App in ihren Stil; bis dahin fehlt genau sie. Danach ist die Liste leer.
+    const pending = css.includes(".okit-setting-status-host") ? [] : ["SETTING_STATUS_CSS"];
+    expect(missingKitCss("src/vendor/kit-obsidian", css)).toEqual(pending);
+    expect(css).not.toContain("${");
   });
 });
