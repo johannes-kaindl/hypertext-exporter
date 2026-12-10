@@ -72,7 +72,7 @@ function setup(quelle: string, vaultName: string, ersetze: string | undefined, e
       },
     });
     cpSync(join(FIXTURES_DIR, "obsidian"), join(arbeit, "obsidian"), { recursive: true });
-    const log = buildVault({ repoRoot: REPO_ROOT, vaultDir, fixtureDir: arbeit, pluginId: PLUGIN_ID, pluginFiles: ["main.js", "manifest.json"] });
+    const log = buildVault({ repoRoot: REPO_ROOT, vaultDir, fixtureDir: arbeit, pluginId: PLUGIN_ID, pluginFiles: ["main.js", "manifest.json", "styles.css"] });
     console.log(`Staging-Vault: ${vaultDir}`);
     for (const zeile of log) console.log(`  ${zeile}`);
     if (ersetze !== undefined && ersetzeMit !== undefined) {
