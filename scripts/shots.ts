@@ -111,22 +111,32 @@ async function exportiere(cdp: Cdp): Promise<void> {
 }
 
 /** Seitenleiste rechts aufnehmen: das Panel Findings von oben bis zum letzten Befund (nicht bis zum Fensterrand). */
-async function findingsBox(cdp: Cdp): Promise<Rect | null> {
+async function findingsBox(cdp: Cdp): Promise<{ box: Rect } | { rot: string } | null> {
   const bereit = await pollUntil<boolean>(cdp, `return [...document.querySelectorAll(".ht-finding")].some((e) => e.getBoundingClientRect().width > 1);`, 15_000, 250);
   if (!bereit) return null;
-  const roh = await cdp.evaluate<string | null>(`
+  const messe = (): Promise<string | null> => cdp.evaluate<string | null>(`
     const sichtbar = (e) => { const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1; };
     const view = [...document.querySelectorAll(".ht-hub-view")].find(sichtbar);
     const items = [...document.querySelectorAll(".ht-finding")].filter(sichtbar);
     if (!view || items.length === 0) return null;
     const v = view.getBoundingClientRect();
     const letzte = items[items.length - 1].getBoundingClientRect();
-    return JSON.stringify({ x: v.x, y: v.y, width: v.width, height: Math.min(letzte.bottom, v.bottom) - v.y, anzahl: items.length, ueberlaeuft: letzte.bottom > v.bottom });
+    return JSON.stringify({ x: v.x, y: v.y, width: v.width, height: Math.min(letzte.bottom, v.bottom) - v.y, anzahl: items.length, ueberlaeuft: letzte.bottom > v.bottom, fenster: window.innerWidth });
   `);
-  if (roh === null) return null;
-  const r = JSON.parse(roh) as Rect & { anzahl: number; ueberlaeuft: boolean };
-  console.log(`  Befunde im Panel: ${r.anzahl}${r.ueberlaeuft ? " (laufen ueber den Rand: Fenster hoeher stellen)" : ""}`);
-  return { x: r.x, y: r.y, width: r.width, height: Math.min(r.height + PADDING, r.height + PADDING) };
+  // Die Seitenleiste faehrt nach dem Export erst auf: gemessen wird, wenn zwei Messungen im Abstand von 500 ms gleich sind.
+  let roh: string | null = null;
+  let vorher = await messe();
+  for (const ende = Date.now() + 15_000; roh === null && Date.now() < ende;) {
+    await new Promise((r) => setTimeout(r, 500));
+    const jetzt = await messe();
+    if (jetzt !== null && jetzt === vorher) roh = jetzt;
+    vorher = jetzt;
+  }
+  if (roh === null) return { rot: "der Ausschnitt kam in 15 s nicht zur Ruhe" };
+  const r = JSON.parse(roh) as Rect & { anzahl: number; ueberlaeuft: boolean; fenster: number };
+  console.log(`  Befunde im Panel: ${r.anzahl}${r.ueberlaeuft ? " (laufen ueber den Rand: Fenster hoeher stellen)" : ""}; Ausschnitt x ${Math.round(r.x)}, Breite ${Math.round(r.width)} im Fenster ${r.fenster}`);
+  if (r.x < 0 || r.x + r.width > r.fenster + 1) return { rot: `der Ausschnitt ragt aus dem Fenster (x ${r.x}, Breite ${r.width}, Fenster ${r.fenster})` };
+  return { box: { x: r.x, y: r.y, width: r.width, height: r.height + PADDING } };
 }
 
 async function obsidianShots(cdp: Cdp, out: string, nur: ReadonlySet<string>, bilanz: Bilanz): Promise<void> {
@@ -142,7 +152,11 @@ async function obsidianShots(cdp: Cdp, out: string, nur: ReadonlySet<string>, bi
   await setWindowSize(cdp, 1300, 1000);
   await exportiere(cdp);
   const findings = SHOTS.find((s) => s.name === "findings.png")!;
-  if (nur.has(findings.name)) await schreibe(findings, await findingsBox(cdp));
+  if (nur.has(findings.name)) {
+    const ausschnitt = await findingsBox(cdp);
+    if (ausschnitt !== null && "rot" in ausschnitt) bilanz.record(findings.name, false, ausschnitt.rot);
+    else await schreibe(findings, ausschnitt?.box ?? null);
+  }
 
   const recipe = SHOTS.find((s) => s.name === "recipe-in-note.png")!;
   if (nur.has(recipe.name)) {
