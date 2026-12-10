@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.138.0, src/apps/hypertext-exporter/obsidian/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.144.0, src/apps/hypertext-exporter/obsidian/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Einstellungen (Bauplan Task 13, Welle 43 Runde 2): nur, was nicht in die Bauanleitung gehört und die Seite nicht ändert (Spec 11).
 // Die Seite kommt aus der Kit-Übersicht (`settingsOverviewDefinitions`): Ablage (Ausgabeziel und eigener Ordner, Kit-Zeilen) und Darstellung (Theme, Themen-Ordner, eigenes CSS: die Theme-Zeilen des Kits, wie in den anderen Export-Plugins).
 // Es gibt keine Fachbereiche, die Bauanleitung steht in der Notiz. Das Thema steht im Stempel der Seite.

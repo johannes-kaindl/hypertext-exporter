@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.138.0"
+      "ref": "0.144.0"
     },
     "code-kit": {
-      "ref": "0.115.0"
+      "ref": "0.119.0"
     }
   },
   "targets": [
@@ -100,6 +100,8 @@
         "validate-input",
         "string-list",
         "run-state",
+        "run-slot",
+        "svg-size",
         "cooperative-yield",
         "timeout",
         "i18n",
@@ -206,7 +208,6 @@
         "export-output",
         "export-progress",
         "replace-file-safely",
-        "file-snapshot",
         "resolve-link",
         "open-note",
         "plugin-language",
@@ -268,7 +269,8 @@
       "source": "obsidian-kit",
       "from": "src/testing",
       "modules": [
-        "obsidian-mock"
+        "obsidian-mock",
+        "kit-css"
       ]
     }
   ]

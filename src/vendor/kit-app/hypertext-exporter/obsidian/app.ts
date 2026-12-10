@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.138.0, src/apps/hypertext-exporter/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.144.0, src/apps/hypertext-exporter/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Plugin-Klasse als App (Welle 42, aus hypertext-exporter@0.2.0 `src/main.ts` gehoben): Einstellungen, Ansicht, Befehle, Ribbon, Befehle am Obsidian-CLI. Erfüllt die Hosts von Ablauf, Aktionen und CLI. */
 import type { App, Plugin, PluginManifest, WorkspaceLeaf } from "obsidian";
 import { t } from "../../../kit/i18n";
@@ -81,6 +81,13 @@ export class HypertextExporterApp {
   async showFindings(findings: ResultFinding[]): Promise<void> {
     const view = await this.openView();
     view?.showFindings(findings);
+  }
+
+  /** Führt nach einem Lauf am CLI das Panel „Befunde“ einer offenen Ansicht nach; öffnet nichts und wechselt den Tab nicht. */
+  updateFindings(findings: ResultFinding[]): void {
+    for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE_HT_HUB)) {
+      if (leaf.view instanceof HtHubView) leaf.view.updateFindings(findings);
+    }
   }
 
   /** Öffnet die Ansicht (eine einzige, UI-STANDARD §1) und gibt sie zurück. */

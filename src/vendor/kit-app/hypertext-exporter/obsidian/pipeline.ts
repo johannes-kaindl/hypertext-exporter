@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.138.0, src/apps/hypertext-exporter/obsidian/pipeline.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.144.0, src/apps/hypertext-exporter/obsidian/pipeline.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Der Ablauf (Bauplan Task 12, Spec 10.2): die feste Folge der Schritte, vom Sammeln der Menge bis zur fertigen Seite, dazu der Prüfbefehl und die Schnittstelle für die Kommandozeile.
 // Hier wird nur verdrahtet; jeder Baustein steht in seiner Datei (Menge `core/set`, Zeichnen `obsidian/render`, Medien `obsidian/media`, Marken und Aufklappen `core/structure`,
 // Übersichten `core/overview`, Seite `core/page`, Endprüfung `core/final-check`). Geschrieben wird nicht hier, sondern von `writeExport` (`output.ts`).
@@ -44,6 +44,8 @@ import { outputPaths, outputTarget, writeExport, type OutputHost } from './outpu
 import { assertWindowVisible, renderNote, type RenderDeps } from './render';
 import type { HtSettings } from './settings';
 import { readWebpageTheme } from './theme';
+import { isRecord } from '../../../kit/is-record';
+import { isInFolder } from '../../../kit/folder-scope';
 
 export type ExportRequest = ExportScope;
 
@@ -85,6 +87,27 @@ export function scopeForEntry(app: App, entryPath: string): ExportScope {
   const frontmatter = app.metadataCache.getCache(entryPath)?.frontmatter;
   const hasRecipe = frontmatter !== undefined && Object.prototype.hasOwnProperty.call(frontmatter, RECIPE_KEY);
   return hasRecipe ? { kind: 'folder', folder: vaultDirname(entryPath), entryPath } : { kind: 'note', entryPath };
+}
+
+/**
+ * Die Menge, mit der eine Prüfung die Seite zur Notiz neu baut: wie `scopeForEntry`, aber ohne Bauanleitung gilt der Ordner, den die Ergebnisdatei des letzten Exports nennt
+ * (Ordner-Export aus Ansicht oder CLI mit `folder=`). Ein Ordner, in dem die Notiz nicht liegt, zählt nicht; die Datei lenkt nur, was gelesen wird.
+ */
+export async function scopeForCheck(host: PipelineHost, entryPath: string): Promise<ExportScope> {
+  const scope = scopeForEntry(host.app, entryPath);
+  if (scope.kind === 'folder') return scope;
+  const json = (await outputPaths(host, entryPath))?.json;
+  const adapter = host.app.vault.adapter;
+  if (json === undefined || json === null || !(await adapter.exists(json))) return scope;
+  let stored: unknown;
+  try {
+    stored = JSON.parse(new TextDecoder().decode(await adapter.readBinary(json)));
+  } catch {
+    return scope;
+  }
+  const folder = isRecord(stored) ? stored['folder'] : undefined;
+  if (typeof folder !== 'string' || !isInFolder(entryPath, folder, { root: true })) return scope;
+  return { kind: 'folder', folder, entryPath };
 }
 
 /** Schritte 1 und 2: Menge sammeln, Bauanleitung der Einstiegsnotiz lesen. Die Einstiegsnotiz bestimmt bei „automatisch“ erst die Menge selbst. */
@@ -224,6 +247,7 @@ export async function runExport(host: PipelineHost, req: ExportRequest, run: Run
     ...(html !== undefined ? { html } : {}),
     fileName: `${stemOf(entryPath)}${OUTPUT_EXTENSION}`,
     ...(entryPath !== '' ? { entryPath } : {}),
+    ...(req.kind === 'folder' ? { folder: req.folder } : {}),
     findings: findings.sorted(),
     stats: { notes: stats.notes, bytes: stats.bytes, mediaBytes: { ...stats.mediaBytes } },
   });

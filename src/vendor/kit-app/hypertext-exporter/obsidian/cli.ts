@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.138.0, src/apps/hypertext-exporter/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.144.0, src/apps/hypertext-exporter/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // The plugin's actions at the Obsidian CLI (`hypertext-exporter:<name>`), under the contract of the kit (`cli-actions`).
 // Each action translates parameters into the call the commands make (`runExport`, `writeExport`, `checkExport`, `planRecipe`, `writeRecipe`)
 // and the result into an answer. The answers are English and do not go through the interface language; the result file keeps it.
@@ -11,6 +11,7 @@ import { isInFolder } from "../../../kit/folder-scope";
 import { CliActionError, cliNumberParam, cliStateText, type CliOutcome } from "../../../kit/cli-contract";
 import { errorMessage } from "../../../kit/error-message";
 import { getLang, setLang, t } from "../../../kit/i18n";
+import { createRunSlot } from "../../../kit/run-slot";
 import { createMacrotaskPause } from "../../../kit/macrotask-pause";
 import { withTimeout, type TimeoutResult, type TimeoutTimers } from "../../../kit/timeout";
 import { cliMarkdownFile, cliTargetNote, type CliAction, type CliCall } from "../../../kit-obsidian/cli-actions";
@@ -18,7 +19,7 @@ import { realClock } from "../../../kit-obsidian/clock";
 import { readObsidianLanguage } from "../../../kit-obsidian/plugin-language";
 import { planRecipe, writeRecipe, type RecipePlan } from "./insert-recipe";
 import { outputPaths, outputTarget, writeCrashedRun, writeExport } from "./output";
-import { checkExport, runExport, scopeForEntry, type PipelineDeps, type PipelineHost } from "./pipeline";
+import { checkExport, runExport, scopeForCheck, scopeForEntry, type PipelineDeps, type PipelineHost } from "./pipeline";
 import { assertWindowVisible } from "./render";
 
 /** How long `export` and `check-export` wait for the drawing before they end with an error. */
@@ -29,6 +30,8 @@ const BLOCK_LIMIT = 40;
 /** What the actions need from the plugin; `api` only for the status. */
 export interface CliHost extends PipelineHost {
   api: unknown;
+  /** Brings the findings panel of an open view up to date after a run of the command line; opens nothing. */
+  updateFindings?(findings: ResultFinding[]): void;
 }
 
 /** Seams for tests. */
@@ -203,7 +206,7 @@ async function previewExport(host: CliHost, deps: CliDeps, call: CliCall): Promi
   };
 }
 
-interface Written { ok: boolean; path: string | null; findings: Array<{ code: string }> }
+interface Written { ok: boolean; path: string | null; findings: ResultFinding[] }
 
 async function doExport(host: CliHost, deps: CliDeps, call: CliCall): Promise<CliOutcome> {
   const limit = findingsLimit(call);
@@ -240,6 +243,7 @@ async function doExport(host: CliHost, deps: CliDeps, call: CliCall): Promise<Cl
   const hadPage = await adapter.exists(paths.html);
   const hadResult = await adapter.exists(paths.json);
   const written = JSON.parse(await writeExport(host, result, entry)) as Written;
+  host.updateFindings?.(written.findings);
   const writeFailed = written.findings.some((f) => f.code === CODES.outputWriteFailed);
   const found = findingsAnswer(
     writeFailed ? [...result.findings, { severity: written.ok ? "warning" : "error", code: CODES.outputWriteFailed, variant: written.ok ? "result-file" : "no-path", args: written.ok ? [paths.json] : [] }] : result.findings,
@@ -269,11 +273,14 @@ async function runCheck(host: CliHost, deps: CliDeps, call: CliCall): Promise<Cl
   const note = cliTargetNote(call);
   const nothingKept = (): CliActionError => new CliActionError("refused", 'the output destination is "Share / open in another app": there is no page in the vault to compare with', 'Change "Output destination" in the settings of the plugin to a place in the vault.');
   if (outputTarget(host).destination === "share") throw nothingKept();
-  const scope = scopeForEntry(host.app, note.path);
+  const scope = await scopeForCheck(host, note.path);
   const drawn = await withinDeadline(deps, (run) => checkExport(host, scope, run, deps.pipeline));
   const late = (): CliActionError => new CliActionError("failed", `the check of ${note.path} did not finish within ${seconds(deps)} s`, "Run Check HTML export in the app, which has no deadline.");
   if (drawn.timedOut) throw late();
   const check = drawn.value;
+  if (!drewHidden(check.findings) && (check.status === "same" || check.status === "differs" || check.status === "failed")) {
+    host.updateFindings?.(check.findings.map((f) => toResultFinding(f, t)));
+  }
   const found = findingsAnswer(check.findings, limit);
   const data = { note: note.path, set: scope.kind, status: check.status, page: check.path, ...found.data };
   switch (check.status) {
@@ -330,7 +337,18 @@ async function recipeStep(app: App, call: CliCall, write: boolean): Promise<CliO
 /** The actions of this plugin. The settings are read once per call. */
 export function hypertextCliActions(plugin: CliHost, deps: CliDeps = {}): CliAction[] {
   // A call works on one reading of the settings: a destination changed while the notes are drawn does not redirect the run.
-  const host = (): CliHost => ({ app: plugin.app, settings: { ...plugin.settings }, manifest: plugin.manifest, api: plugin.api });
+  const host = (): CliHost => ({ app: plugin.app, settings: { ...plugin.settings }, manifest: plugin.manifest, api: plugin.api, updateFindings: (f) => plugin.updateFindings?.(f) });
+  // The CLI runs calls side by side; two exports would draw and write over each other, so the second one is turned away.
+  const exporting = createRunSlot();
+  const oneAtATime = async (call: CliCall): Promise<CliOutcome> => {
+    const slot = exporting.begin();
+    if (slot === null) throw new CliActionError("refused", "an export is already running; nothing was written", "Wait for its answer and run it again.", { effect: "unchanged" });
+    try {
+      return await doExport(host(), deps, call);
+    } finally {
+      slot.finish();
+    }
+  };
   const limit = { name: "limit", value: "<n>", description: `How many findings to list (default ${FINDINGS_LIMIT}).` };
   const waits = `The answer comes when the notes are drawn; after ${CLI_DEADLINE_MS / 1000} s the command ends with an error.`;
   return [
@@ -352,7 +370,7 @@ export function hypertextCliActions(plugin: CliHost, deps: CliDeps = {}): CliAct
       params: [{ name: "entry", value: "<vault-path>", description: "With folder=: the entry note; without it the folder note, else the first note." }, limit],
       writesTo: { description: "The destination of the settings (beside the entry note, or the export folder): <name>.html and <name>.export.json.", state: "export_destination" },
       preview: (call) => previewExport(host(), deps, call),
-      run: (call) => doExport(host(), deps, call),
+      run: oneAtATime,
     },
     {
       name: "insert-recipe",

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.138.0, src/apps/hypertext-exporter/core/math-css.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.144.0, src/apps/hypertext-exporter/core/math-css.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // MathJax-Stile für die Seite filtern und ordnen (Bauplan Task 10, Spec 4b "MathJax-Stile", 10.8).
 // Regel (Etappe 0, Zusatzmessung 5): feste Reihenfolge; Regeln mit Codepunkt-Selektoren (`.mjx-c<HEX>`) nur für benutzte Codepunkte;
 // `@font-face` nur für Schriftfamilien, die eine behaltene Regel nennt. Das Einbetten der Schriften als `data:` ist nicht Teil dieses

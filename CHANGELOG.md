@@ -4,6 +4,19 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- An open export view shows the findings of a run started from the command line.
+
+### Changed
+
+- The entry note field of the export view reads *Automatic*; the text below it says which note that is.
+- Command line: a second export started while one is still running is refused.
+
+### Fixed
+
+- *Check HTML export* no longer reports a difference after a folder export without a recipe.
+
 ## [0.5.0] — 2026-12-09
 
 ### Added

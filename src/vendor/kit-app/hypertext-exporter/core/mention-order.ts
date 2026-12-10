@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.138.0, src/apps/hypertext-exporter/core/mention-order.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.144.0, src/apps/hypertext-exporter/core/mention-order.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Reihenfolge „nach erster Erwähnung in der Einstiegsnotiz, übrige danach“ (Spec 10.3, Bauplan Task 5): so ordnet der focus-crew-Vertrag die Themen.
 // Rein. Das Ergebnis hängt nur von der Menge der Pfade und den Links der Einstiegsnotiz ab, nie von der Reihenfolge der Eingabe.
 import { compareOrderedPaths } from '../../../kit/name-order';

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.138.0, src/apps/hypertext-exporter/core/theme-findings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.144.0, src/apps/hypertext-exporter/core/theme-findings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Was ein Theme nicht liefern konnte, als Befunde (Code `theme.problem`). Die Sätze sind die der Kit-Meldungen (`../strings.ts` setzt sie aus ihnen zusammen), in der Sprache,
 // in der die Befunde gezeigt werden; deshalb tragen die Befunde nur Werte.
 import { capText } from '../../../kit/text-clip';

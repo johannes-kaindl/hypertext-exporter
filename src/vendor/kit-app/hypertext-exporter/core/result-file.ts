@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.138.0, src/apps/hypertext-exporter/core/result-file.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.144.0, src/apps/hypertext-exporter/core/result-file.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Ergebnisdatei `<basis>.export.json` (Bauplan Task 12): ein Text, den ein Aufrufer (Kommandozeile, Skript) liest, um zu wissen, ob der Export geklappt hat.
 // Schlüssel und Befunde stehen in fester Reihenfolge, der Text endet mit `\n`; zweimal derselbe Lauf ergibt dieselben Bytes.
 // Die Befundliste steht hier und nicht in einer Notiz: Eine Notiz neben der Ausgabe gehörte beim nächsten Lauf zur Menge (Bauplan, Änderungen gegenüber der Spec).
@@ -30,7 +30,7 @@ function findingObject(f: Finding, translate: Translate): Record<string, string>
 }
 
 /**
- * `{"ok":…,"path":…,"errors":n,"warnings":n,"infos":n,"findings":[…]}\n`. `path` ist der Vault-Pfad der HTML-Datei, sonst `null`;
+ * `{"ok":…,"path":…,"errors":n,"warnings":n,"infos":n,"findings":[…]}\n`, nach einem Ordner-Export dahinter `"folder":…` (die Prüfung baut dann wieder den Ordner). `path` ist der Vault-Pfad der HTML-Datei, sonst `null`;
  * bei `ok: false` immer `null`, auch wenn der Aufrufer einen Pfad übergibt (dort liegt keine Datei dieses Laufs).
  * `message` trägt den Satz in der Sprache von `translate` (die Oberfläche übergibt `t`); gleiche Sprache, gleicher Lauf: dieselben Bytes. Verlassen kann sich ein Aufrufer nur auf `code`.
  */
@@ -45,5 +45,6 @@ export function resultJson(result: ExportResult, outPath: string | null, transla
     warnings: counts.warnings,
     infos: counts.infos,
     findings: findings.map((f) => findingObject(f, translate)),
+    ...(result.folder === undefined ? {} : { folder: result.folder }),
   })}\n`;
 }

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.138.0, src/apps/hypertext-exporter/core/findings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.144.0, src/apps/hypertext-exporter/core/findings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Befundliste (Bauplan Task 12, Spec 10.9): sammeln, zählen, in fester Reihenfolge ordnen.
 // Die Reihenfolge hängt nur vom Inhalt der Befunde ab (Schwere, Notizpfad, Code), nie von der Reihenfolge, in der sie anfielen: Die Ergebnisdatei
 // gehört zur Byte-Gleichheit (Spec 10.8). Verglichen wird nach Codepunkt, nie mit `localeCompare` (das hängt an Sprache und ICU des Rechners).

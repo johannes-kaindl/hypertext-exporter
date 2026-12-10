@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.138.0, src/apps/hypertext-exporter/core/recipe.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.144.0, src/apps/hypertext-exporter/core/recipe.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Bauanleitung (Spec 10.10): Standardwerte, Lesen mit deutschen Aliasen und Befunden, Hinweise auf Noch-nicht-Gebautes, Block für „Insert export recipe“.
 // Das Lesen benutzt zwei Kit-Bausteine: `inputIssues` (Schemaprüfung, verschachtelt, Aliase, `unknownFields: 'warn'`) und `readField` (Wert unter Name oder Alias).
 import { foldCase } from '../../../kit/fold-case';
@@ -10,6 +10,7 @@ import { slugify } from '../../../kit/slug';
 import { inputIssues, type FieldSchema, type NestedObjectSchema, type ObjectSchema, type ValidationIssue } from '../../../kit/validate-input';
 import { CODES } from './finding-codes';
 import type { Column, Finding, FindingArg, GridRule, NoteInput, OrderRule, Recipe, SectionSpec, SourceSpec } from './types';
+import { isRecord } from '../../../kit/is-record';
 
 /** `output_limit_mb` in Byte je MB: Basis 1000 wie die Größenanzeige (`formatBytes`), sonst nennt die Anzeige 20,5 MB und die Grenze von 20 MB schweigt. */
 export const MB = 1000 * 1000;
@@ -185,7 +186,6 @@ function findingOf(issue: ValidationIssue): Finding {
   return { severity, code: CODES.recipeInvalid, args: [where, issue.message], ...recipePath };
 }
 
-const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const str = (v: unknown): string | undefined => (typeof v === 'string' && v.trim() !== '' ? v.trim() : undefined);
 const strList = (v: unknown): string[] => (Array.isArray(v) ? v.map(str).filter((x): x is string => x !== undefined) : []);
 
@@ -216,7 +216,7 @@ function columnsOf(value: unknown, path: string, problems: Finding[], schema: Ne
       if (f !== undefined) out.push({ header: f, field: f });
       return;
     }
-    if (!isObject(item)) return;
+    if (!isRecord(item)) return;
     const header = str(pick(item, COLUMN, 'header'));
     const field = str(pick(item, COLUMN, 'field'));
     const template = str(pick(item, COLUMN, 'template'));
@@ -235,7 +235,7 @@ function sectionsOf(value: unknown, problems: Finding[]): SectionSpec[] {
   if (!Array.isArray(value)) return [];
   const out: SectionSpec[] = [];
   value.forEach((item: unknown, i) => {
-    if (!isObject(item)) return;
+    if (!isRecord(item)) return;
     const at = `sections[${i}]`;
     const invalid = (path: string, variant: string, args: readonly FindingArg[] = [], severity: Finding['severity'] = 'error'): void => {
       problems.push({ severity, code: CODES.recipeInvalid, variant, args: [path, ...args], recipePath: path });
@@ -284,9 +284,9 @@ function sourcesOf(value: unknown): SourceSpec[] {
   if (!Array.isArray(value)) return [];
   const out: SourceSpec[] = [];
   for (const item of value as unknown[]) {
-    const path = typeof item === 'string' ? str(item) : isObject(item) ? str(pick(item, SOURCE, 'path')) : undefined;
+    const path = typeof item === 'string' ? str(item) : isRecord(item) ? str(pick(item, SOURCE, 'path')) : undefined;
     if (path === undefined) continue;
-    if (!isObject(item)) {
+    if (!isRecord(item)) {
       out.push({ path, key: sourceKey(path) });
       continue;
     }
@@ -303,7 +303,7 @@ const OFF = new Set(['off', 'none', 'aus']);
 function readGrids(value: unknown, problems: Finding[]): GridRule | null {
   if (value === undefined) return null;
   const bad = (path: string, variant: string, args: readonly FindingArg[] = []): void => { problems.push({ severity: 'error', code: CODES.recipeInvalid, variant, args: [path, ...args], recipePath: path }); };
-  if (!isObject(value)) {
+  if (!isRecord(value)) {
     bad('grids', 'grids-object');
     return null;
   }
@@ -312,7 +312,7 @@ function readGrids(value: unknown, problems: Finding[]): GridRule | null {
   }
   const rawStates = readField(value, 'states', []);
   const states: Record<string, string[]> = {};
-  if (!isObject(rawStates)) bad('grids.states', rawStates === undefined ? 'grids-states-missing' : 'grids-states-shape');
+  if (!isRecord(rawStates)) bad('grids.states', rawStates === undefined ? 'grids-states-missing' : 'grids-states-shape');
   else {
     for (const state of Object.keys(rawStates)) {
       const words = rawStates[state];
@@ -346,7 +346,7 @@ export function parseRecipe(raw: unknown): { recipe: Recipe; findings: Finding[]
   const findings: Finding[] = inputIssues(SCHEMA, raw, { unknownFields: 'warn' })
     .filter((issue) => !issue.path.startsWith('grids.'))
     .map(findingOf);
-  if (!isObject(raw)) return { recipe: DEFAULT_RECIPE, findings };
+  if (!isRecord(raw)) return { recipe: DEFAULT_RECIPE, findings };
 
   const version = pick(raw, SCHEMA, 'version');
   if (typeof version === 'number' && Number.isInteger(version) && version !== 1) {
@@ -360,10 +360,10 @@ export function parseRecipe(raw: unknown): { recipe: Recipe; findings: Finding[]
   const fields = pick(raw, SCHEMA, 'fields');
   const fold = pick(raw, SCHEMA, 'fold');
   const fieldsOf = (name: 'title' | 'order' | 'exclude'): { [k in typeof name]?: string } => {
-    const v = isObject(fields) ? str(pick(fields, FIELDS, name)) : undefined;
+    const v = isRecord(fields) ? str(pick(fields, FIELDS, name)) : undefined;
     return v === undefined ? {} : { [name]: v };
   };
-  const headingsFrom = isObject(fold) ? pick(fold, FOLD, 'headings_from') : undefined;
+  const headingsFrom = isRecord(fold) ? pick(fold, FOLD, 'headings_from') : undefined;
   const title = str(pick(raw, SCHEMA, 'title'));
 
   const recipe: Recipe = {
@@ -375,7 +375,7 @@ export function parseRecipe(raw: unknown): { recipe: Recipe; findings: Finding[]
     fields: { ...fieldsOf('title'), ...fieldsOf('order'), ...fieldsOf('exclude') },
     fold: {
       headingsFrom: typeof headingsFrom === 'number' && Number.isInteger(headingsFrom) && headingsFrom >= 1 && headingsFrom <= 6 ? headingsFrom : null,
-      linkedSummary: isObject(fold) && pick(fold, FOLD, 'linked_summary') === true,
+      linkedSummary: isRecord(fold) && pick(fold, FOLD, 'linked_summary') === true,
     },
     grids: readGrids(pick(raw, SCHEMA, 'grids'), findings),
     theme: str(pick(raw, SCHEMA, 'theme')) ?? DEFAULT_RECIPE.theme,

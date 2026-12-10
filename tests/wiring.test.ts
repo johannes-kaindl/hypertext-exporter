@@ -79,9 +79,7 @@ describe("styles.css", () => {
   it("carries every *_CSS constant of the vendored kit modules word for word, without a leftover placeholder", () => {
     const css = readFileSync("styles.css", "utf8");
     expect(findVendoredCss("src/vendor/kit-obsidian").length).toBeGreaterThan(0);
-    // SETTING_STATUS_CSS kommt mit dem nächsten Vendoring der App in ihren Stil; bis dahin fehlt genau sie. Danach ist die Liste leer.
-    const pending = css.includes(".okit-setting-status-host") ? [] : ["SETTING_STATUS_CSS"];
-    expect(missingKitCss("src/vendor/kit-obsidian", css)).toEqual(pending);
+    expect(missingKitCss("src/vendor/kit-obsidian", css)).toEqual([]);
     expect(css).not.toContain("${");
   });
 });

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.138.0, src/apps/hypertext-exporter/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.144.0, src/apps/hypertext-exporter/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { RENDER_NOTE_STRINGS_DE, RENDER_NOTE_STRINGS_EN } from "../../kit-obsidian/render-note-strings";
 import { EXPORT_THEME_STRINGS_DE, EXPORT_THEME_STRINGS_EN, type ExportThemeStrings } from "../../kit-obsidian/theme-export";
 
@@ -61,8 +61,8 @@ export const HYPERTEXT_EXPORTER_STRINGS_EN: Record<string, string> = {
   "export.source.placeholder": "Folder with the notes",
   "export.source.help": "The notes in this folder become one HTML page.",
   "export.entry.label": "Entry note",
-  "export.entry.auto": "Automatic (folder note, else the first note)",
-  "export.entry.help": "The entry note opens the page and may carry the recipe.",
+  "export.entry.auto": "Automatic",
+  "export.entry.help": "The entry note opens the page and may carry the recipe. Automatic takes the folder note, else the first note.",
   "export.theme.default": "Default",
   "export.form.label": "Output form",
   "export.form.file": "One HTML file with everything embedded. This version always writes this form.",
@@ -75,7 +75,6 @@ export const HYPERTEXT_EXPORTER_STRINGS_EN: Record<string, string> = {
   "export.count.one": "1 note in this folder.",
   "export.count.many": "{0} notes in this folder.",
   "export.button": "Export folder",
-  "export.button.later": "Coming with the export run.",
 
   "findings.empty": "No findings",
   "findings.empty.help": "Run an export or a check, and its findings appear here.",
@@ -231,8 +230,8 @@ export const HYPERTEXT_EXPORTER_STRINGS_DE: Record<string, string> = {
   "export.source.placeholder": "Ordner mit den Notizen",
   "export.source.help": "Die Notizen in diesem Ordner werden eine HTML-Seite.",
   "export.entry.label": "Einstiegsnotiz",
-  "export.entry.auto": "Automatisch (Ordnernotiz, sonst die erste Notiz)",
-  "export.entry.help": "Die Einstiegsnotiz eröffnet die Seite und kann die Bauanleitung tragen.",
+  "export.entry.auto": "Automatisch",
+  "export.entry.help": "Die Einstiegsnotiz eröffnet die Seite und kann die Bauanleitung tragen. Automatisch nimmt die Ordnernotiz, sonst die erste Notiz.",
   "export.theme.default": "Standard",
   "export.form.label": "Ausgabeform",
   "export.form.file": "Eine HTML-Datei mit allem eingebettet. Diese Version schreibt immer diese Form.",
@@ -245,7 +244,6 @@ export const HYPERTEXT_EXPORTER_STRINGS_DE: Record<string, string> = {
   "export.count.one": "1 Notiz in diesem Ordner.",
   "export.count.many": "{0} Notizen in diesem Ordner.",
   "export.button": "Ordner exportieren",
-  "export.button.later": "Kommt mit dem Ablauf.",
 
   "findings.empty": "Keine Befunde",
   "findings.empty.help": "Starte einen Export oder eine Prüfung, dann erscheinen die Befunde hier.",

@@ -1,5 +1,5 @@
-// vendored from obsidian-kit@0.138.0, src/apps/hypertext-exporter/css.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
-// Der Stil der App (Welle 42, aus hypertext-exporter@0.2.0 `styles.css` gehoben): die eigenen Regeln (Präfix ht-) und wortgleich HUB_CSS, STATUS_INDICATOR_CSS, SETTINGS_OVERVIEW_CSS, THEME_SETTINGS_CSS und RENDER_NOTE_CSS. Das Kit injiziert kein CSS:
+// vendored from obsidian-kit@0.144.0, src/apps/hypertext-exporter/css.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// Der Stil der App (Welle 42, aus hypertext-exporter@0.2.0 `styles.css` gehoben): die eigenen Regeln (Präfix ht-) und wortgleich HUB_CSS, STATUS_INDICATOR_CSS, SETTINGS_OVERVIEW_CSS, THEME_SETTINGS_CSS, RENDER_NOTE_CSS und SETTING_STATUS_CSS. Das Kit injiziert kein CSS:
 // `styles.css` im Plugin ist die Kopie dieser Konstante (Verdrahtungstest dort). Reines Literal; nicht über den Index exportiert (sonst läge es doppelt in main.js).
 export const HYPERTEXT_EXPORTER_CSS = `/* Hub-Tab-Leiste: HUB_CSS aus obsidian-kit, wortgleich (Kit-Vertrag). */
 /* Hub-Tab-Leiste (obsidian-kit: buildHubInto). Die vier nummerierten Zutaten gehören
@@ -104,6 +104,13 @@ button.okit-hub-more.is-hidden { display: none; }
 .okit-theme-warnings { flex: 1 1 100%; display: flex; flex-direction: column; gap: var(--size-4-1); margin-top: var(--size-4-1); }
 .okit-theme-warnings:empty { display: none; }
 .okit-theme-warning .okit-status-label { overflow-wrap: anywhere; }
+
+/* Statuszeilen unter Einstellungen: SETTING_STATUS_CSS aus obsidian-kit (setting-status.ts), wortgleich (Kit-Vertrag). */
+.okit-setting-status-host { flex-wrap: wrap; }
+.okit-setting-status-host > .setting-item-info { flex: 1 1 0; }
+.okit-setting-status { flex: 1 1 100%; display: flex; flex-direction: column; gap: var(--size-4-1); margin-top: var(--size-4-1); }
+.okit-setting-status:empty { display: none; }
+.okit-setting-status .okit-status-label { overflow-wrap: anywhere; }
 
 /* Hypertext Exporter (Präfix ht-): nur Obsidian-Theme-Variablen, UI-STANDARD §3. */
 .ht-hub-view.view-content { padding: 0; }

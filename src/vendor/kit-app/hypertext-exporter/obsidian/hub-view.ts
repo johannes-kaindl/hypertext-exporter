@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.138.0, src/apps/hypertext-exporter/obsidian/hub-view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.144.0, src/apps/hypertext-exporter/obsidian/hub-view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Die eine Ansicht des Plugins (UI-STANDARD §1, §4): Hub mit den Panels „Export“ und „Befunde“.
 // Vorbild für die Ansicht: epub-exporter/src/obsidian/hub-view.ts (ItemView, schmale Brücke zum Plugin);
 // für die Panels: slide-deck/src/hub-view.ts (`buildHubInto`, mount-once). Die Ansicht kennt das Plugin nicht, nur `HubHost`.
@@ -21,7 +21,7 @@ export type HubTabId = "export" | "findings";
 /** Was die Ansicht vom Plugin braucht: lesende Getter, keine Rückkanäle (Muster `PanelHost`, UI-STANDARD §4). */
 export interface HubHost {
   settings(): HtSettings;
-  /** `null`, solange der Ablauf (Task 12) fehlt. */
+  /** `null` nur, solange die App nicht geladen ist. */
   actions(): ExportActions | null;
 }
 
@@ -38,7 +38,6 @@ export class ExportPanel implements HubPanel<HubTabId> {
   private entrySelect: HTMLSelectElement | null = null;
   private sourceInput: HTMLInputElement | null = null;
   private button: HTMLButtonElement | null = null;
-  private buttonHelp: HTMLElement | null = null;
   private targetLine: HTMLElement | null = null;
   private countLine: HTMLElement | null = null;
 
@@ -120,7 +119,6 @@ export class ExportPanel implements HubPanel<HubTabId> {
     const actions = root.createDiv({ cls: "ht-actions" });
     this.button = actions.createEl("button", { cls: "mod-cta", text: t("export.button"), attr: { type: "button" } });
     this.button.addEventListener("click", () => { void this.runExport(); });
-    this.buttonHelp = root.createDiv({ cls: "ht-info ht-button-help" });
 
     this.refreshEntries();
     this.refreshCount();
@@ -163,10 +161,8 @@ export class ExportPanel implements HubPanel<HubTabId> {
   }
 
   private refreshButton(): void {
-    if (this.button === null || this.buttonHelp === null) return;
-    const ready = this.host.actions() !== null && this.source !== "";
-    this.button.disabled = !ready;
-    this.buttonHelp.setText(this.host.actions() === null ? t("export.button.later") : "");
+    if (this.button === null) return;
+    this.button.disabled = this.host.actions() === null || this.source === "";
   }
 
   private async runExport(): Promise<void> {
@@ -279,6 +275,11 @@ export class HtHubView extends ItemView {
   showFindings(findings: ResultFinding[]): void {
     this.findingsPanel.setFindings(findings);
     this.hub?.setTab("findings");
+  }
+
+  /** Neue Befunde ins Panel, ohne den Tab zu wechseln (Lauf am CLI). */
+  updateFindings(findings: ResultFinding[]): void {
+    this.findingsPanel.setFindings(findings);
   }
 
   /** Liest Einstellungen und Ablauf neu (etwa nach dem Speichern der Einstellungen). */

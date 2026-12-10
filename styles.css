@@ -102,6 +102,13 @@ button.okit-hub-more.is-hidden { display: none; }
 .okit-theme-warnings:empty { display: none; }
 .okit-theme-warning .okit-status-label { overflow-wrap: anywhere; }
 
+/* Statuszeilen unter Einstellungen: SETTING_STATUS_CSS aus obsidian-kit (setting-status.ts), wortgleich (Kit-Vertrag). */
+.okit-setting-status-host { flex-wrap: wrap; }
+.okit-setting-status-host > .setting-item-info { flex: 1 1 0; }
+.okit-setting-status { flex: 1 1 100%; display: flex; flex-direction: column; gap: var(--size-4-1); margin-top: var(--size-4-1); }
+.okit-setting-status:empty { display: none; }
+.okit-setting-status .okit-status-label { overflow-wrap: anywhere; }
+
 /* Hypertext Exporter (Präfix ht-): nur Obsidian-Theme-Variablen, UI-STANDARD §3. */
 .ht-hub-view.view-content { padding: 0; }
 .ht-panel { display: flex; flex-direction: column; gap: var(--size-4-4); padding: var(--size-4-4); }

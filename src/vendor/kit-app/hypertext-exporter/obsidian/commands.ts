@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.138.0, src/apps/hypertext-exporter/obsidian/commands.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.144.0, src/apps/hypertext-exporter/obsidian/commands.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Befehle und Dateimenü des Exports (Bauplan Task 13 Step 2, UI-STANDARD §11). Die Befehle sind dünn: sie wählen Ordner oder Notiz und rufen den Ablauf über `ExportActions`;
 // Notices zum Ergebnis und das Panel „Befunde“ bedient der Ablauf. `open-view` und `insert-recipe` bleiben in `main.ts`.
 import { Notice, TFile, TFolder, type App, type Command, type EventRef, type TAbstractFile, type Menu } from 'obsidian';
@@ -8,7 +8,7 @@ import type { ExportActions } from './actions';
 
 /** Was die Befehle vom Plugin brauchen: der Ablauf (oder `null`) und das Öffnen der Ansicht auf einem Ordner. */
 export interface CommandHost {
-  /** `null`, solange der Ablauf (Task 12) fehlt. */
+  /** `null` nur, solange die App nicht geladen ist. */
   actions(): ExportActions | null;
   /** Öffnet die Ansicht auf dem Panel „Export“; `folder` `null` lässt den Ordner, wie er ist. */
   showExport(folder: string | null): Promise<void>;

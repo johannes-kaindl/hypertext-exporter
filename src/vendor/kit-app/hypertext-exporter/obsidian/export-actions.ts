@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.138.0, src/apps/hypertext-exporter/obsidian/export-actions.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.144.0, src/apps/hypertext-exporter/obsidian/export-actions.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Die Implementierung von `ExportActions` (Vertrag in `actions.ts`): verbindet Oberfläche und Ablauf. Wirft nie; bedient Notices, Fortschritt und das Panel „Befunde“.
 // Folge je Export: `startRunProgress` → `runExport` → bei Abbruch `ok:false` → `beginWriting` → `writeExport` → `end` im `finally` → Notice → Befunde zeigen.
 import { Notice, Platform, type App } from 'obsidian';
@@ -12,7 +12,7 @@ import { baseName } from '../../../kit/rel-path';
 import { shareFile } from '../../../kit-obsidian/share-export';
 import type { ExportActions } from './actions';
 import { outputPaths, outputTarget, writeCrashedRun, writeExport } from './output';
-import { checkExport, runExport, scopeForEntry, type PipelineDeps, type PipelineHost } from './pipeline';
+import { checkExport, runExport, scopeForCheck, scopeForEntry, type PipelineDeps, type PipelineHost } from './pipeline';
 import { startRunProgress, type ExportProgressRun } from './progress';
 
 /** Was die Aktionen vom Plugin brauchen: der Ablauf und das Zeigen der Befunde (öffnet die Ansicht). */
@@ -106,7 +106,7 @@ export function createExportActions(host: ActionsHost, deps: ActionsDeps = {}): 
       let failure: string | undefined;
       let check: Awaited<ReturnType<typeof checkExport>> | null = null;
       try {
-        check = await checkExport(host, scopeForEntry(host.app, entryPath), progress.control, deps.pipeline);
+        check = await checkExport(host, await scopeForCheck(host, entryPath), progress.control, deps.pipeline);
       } catch (e) {
         failure = errorMessage(e);
       } finally {
