@@ -1,7 +1,7 @@
 {
   "id": "hypertext-exporter",
   "name": "Hypertext Exporter",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "minAppVersion": "1.15.1",
   "description": "Export a folder of Markdown notes as one self-contained, collapsible HTML page.",
   "author": "Johannes Kaindl",
