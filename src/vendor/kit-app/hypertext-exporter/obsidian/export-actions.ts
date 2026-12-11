@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.144.0, src/apps/hypertext-exporter/obsidian/export-actions.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/hypertext-exporter/obsidian/export-actions.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Die Implementierung von `ExportActions` (Vertrag in `actions.ts`): verbindet Oberfläche und Ablauf. Wirft nie; bedient Notices, Fortschritt und das Panel „Befunde“.
 // Folge je Export: `startRunProgress` → `runExport` → bei Abbruch `ok:false` → `beginWriting` → `writeExport` → `end` im `finally` → Notice → Befunde zeigen.
 import { Notice, Platform, type App } from 'obsidian';
@@ -9,6 +9,7 @@ import type { ExportResult, ExportScope, Finding } from '../core/types';
 import { errorMessage } from '../../../kit/error-message';
 import { t } from '../../../kit/i18n';
 import { baseName } from '../../../kit/rel-path';
+import { createRunSlot, type RunSlot } from '../../../kit/run-slot';
 import { shareFile } from '../../../kit-obsidian/share-export';
 import type { ExportActions } from './actions';
 import { outputPaths, outputTarget, writeCrashedRun, writeExport } from './output';
@@ -18,6 +19,8 @@ import { startRunProgress, type ExportProgressRun } from './progress';
 /** Was die Aktionen vom Plugin brauchen: der Ablauf und das Zeigen der Befunde (öffnet die Ansicht). */
 export interface ActionsHost extends PipelineHost {
   showFindings(findings: ResultFinding[]): Promise<void>;
+  /** Die eine Export-Sperre der App, geteilt mit dem CLI (`CliHost.exporting`). */
+  exporting?: RunSlot;
 }
 
 /** Nähte für Tests. */
@@ -53,7 +56,22 @@ export function createExportActions(host: ActionsHost, deps: ActionsDeps = {}): 
     try { await host.showFindings(findings); } catch (e) { new Notice(t('notice.failed', errorMessage(e))); }
   };
 
+  const exporting = host.exporting ?? createRunSlot();
+
+  /** Zwei Läufe schrieben dieselbe Seite und Ergebnisdatei: der zweite wird abgelehnt, egal von welchem Weg. */
   const exportScope = async (scope: ExportScope): Promise<void> => {
+    const slot = exporting.begin();
+    if (slot === null) { new Notice(t('notice.busy')); return; }
+    let findings: ResultFinding[];
+    try {
+      findings = await drawAndWrite(scope);
+    } finally {
+      slot.finish();
+    }
+    await show(findings);
+  };
+
+  const drawAndWrite = async (scope: ExportScope): Promise<ResultFinding[]> => {
     const progress = startProgress();
     let failure: string | undefined;
     let findings: ResultFinding[] = [];
@@ -90,7 +108,7 @@ export function createExportActions(host: ActionsHost, deps: ActionsDeps = {}): 
       else if (!ok) new Notice(t('notice.errors', countFindings(findings).errors));
       else if (path !== null) new Notice(t('notice.done', path));
     }
-    await show(findings);
+    return findings;
   };
 
   return {

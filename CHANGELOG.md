@@ -4,6 +4,19 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- The help row in the settings has a button to request a feature.
+
+### Fixed
+
+- A second export is refused while one is running, whether it was started from the view, a command or the command line.
+
+### Security
+
+- A note with a `<form>` whose fields carry certain names no longer trips up the safety pass that removes active content from the export.
+- A crafted SVG image can no longer freeze Obsidian during an export, and SVG drawings that would take very long to display are caught more reliably.
+
 ## [0.6.0] — 2026-12-10
 
 ### Added

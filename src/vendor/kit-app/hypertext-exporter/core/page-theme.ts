@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.144.0, src/apps/hypertext-exporter/core/page-theme.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/hypertext-exporter/core/page-theme.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Die Werte eines Themes auf die Tokens der Seite (Theme-Quelle, Runde C): nie rohes Theme-CSS, nur ausgewertete Werte (`mapThemeValues` lässt nur sichere durch).
 // Das Standard-Thema bleibt ganz stehen, dahinter kommen Schriften und Maße, dann die Farben je Modus in einem eigenen `@media`-Block: Wo ein Theme in einem Modus nichts
 // sagt, gilt dort der Standard, und was nur die helle Seite setzt, leckt nicht in die dunkle. Zum Schluss das eigene CSS der Einstellung.

@@ -1,7 +1,7 @@
-// vendored from code-kit@0.119.0, src/ts/web/export-guard.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.123.0, src/ts/web/export-guard.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { decodeCssEscapes, parseCssDeclarations, parseCssRules, readCssUrls, type CssDeclaration } from "./css-rules";
 import { DEFAULT_MAX_ATTRIBUTES, trimUrlLikeBrowser } from "./safe-markdown";
-import { tooManyAttributes } from "./leave-tree";
+import { domCall, domGet, nodeTypeOf, queryAll, tagOf, tooManyAttributes } from "./leave-tree";
 import { linkScheme } from "./link-guard";
 import { checkSvg, type SvgGuardOptions } from "./svg-guard";
 
@@ -60,6 +60,11 @@ import { checkSvg, type SvgGuardOptions } from "./svg-guard";
  *  the page (`document`, `location`, `fetch` stay what they are), it only answers an identifier that no script declared. The scripts of the exported page are
  *  the exporter's own, they declare what they use and read the document through the prototype; a script that reads an undeclared global would
  *  be the bug, and `name` on a carrier cannot reach it any more.
+ *
+ *  **A form covers its own properties (Welle 46).** `<form><input name="localName">` makes `form.localName` the input, and `name="remove"` takes `remove()`
+ *  away: up to 0.121.0 the pass threw on such a form and everything behind it stayed unread (measured in Chrome, cases `clobber-form-…` of the Chromium
+ *  run: the `onerror` behind the form ran). Every read of a node that can be a form (or `root`, or a document) therefore goes through `domGet` /
+ *  `domCall` of `web/leave-tree`, which asks the prototype.
  *
  *  ── The tree after the pass is re-read until it is stable (finding 2, mutation XSS) ─────
  *  A tree that is serialized and parsed again can come back as another tree: the classic form is `<math><mtext><table><mglyph><style><img src=x
@@ -233,7 +238,7 @@ function unsafeComment(data: string): boolean {
  *  rules, the contract of the re-read and the limits. */
 export function guardExportTree(root: ParentNode, options: ExportGuardOptions = {}): ExportGuardFinding[] {
   const findings = protect(root, options);
-  const target = (root as Node).nodeType === 9 ? ((root as Document).body as HTMLElement | null) : root; // a Document: its <body> is re-read
+  const target = nodeTypeOf(root) === 9 ? domGet<HTMLElement | null>(root, "body") : root; // a Document: its <body> is re-read
   if (target !== null) settle(target, options, findings);
   return findings;
 }
@@ -257,11 +262,12 @@ export function guardExportTree(root: ParentNode, options: ExportGuardOptions = 
  *  A node type a fragment cannot hold throws (fail-closed). The equality with 0.94.0 is measured by `scripts/export-guard-serialize-chromium.mjs`
  *  (real Chromium, HTML and XML class) and `tests/export-guard-serialize.test.ts`. */
 export function serializeChildren(root: ParentNode): string {
-  if ("innerHTML" in root) return (root as Element).innerHTML;
-  const doc = (root as Node).ownerDocument;
-  if (doc !== null && doc.contentType !== "text/html") return serializeXmlChildren(root, doc.contentType === "application/xhtml+xml");
+  if (domGet(root, "innerHTML") !== undefined) return domGet<string>(root, "innerHTML");
+  const doc = domGet<Document | null>(root, "ownerDocument");
+  const type = doc === null ? "text/html" : domGet<string>(doc, "contentType");
+  if (type !== "text/html") return serializeXmlChildren(root, type === "application/xhtml+xml");
   let html = "";
-  for (const child of Array.from(root.childNodes)) html += serializeChild(child);
+  for (const child of Array.from(domGet<ArrayLike<ChildNode>>(root, "childNodes"))) html += serializeChild(child);
   return html;
 }
 
@@ -270,14 +276,15 @@ const XHTML_NS = "http://www.w3.org/1999/xhtml";
 /** The XML serialization of the children of `root`, as the `innerHTML` of a holder in the namespace an XML document's `createElement` gives. */
 function serializeXmlChildren(root: ParentNode, xhtml: boolean): string {
   const holder = new DOMParser().parseFromString(xhtml ? `<div xmlns="${XHTML_NS}"/>` : "<div/>", "application/xml").documentElement;
-  for (const child of Array.from(root.childNodes)) holder.appendChild(holder.ownerDocument.importNode(child, true));
+  for (const child of Array.from(domGet<ArrayLike<ChildNode>>(root, "childNodes"))) holder.appendChild(holder.ownerDocument.importNode(child, true));
   return holder.innerHTML;
 }
 
 function serializeChild(node: ChildNode): string {
-  switch (node.nodeType) {
+  const nodeType = nodeTypeOf(node);
+  switch (nodeType) {
     case 1: // element
-      return (node as Element).outerHTML;
+      return domGet<string>(node, "outerHTML");
     case 3: // text
       return escapeHtmlText((node as CharacterData).data);
     case 4: // CDATA section, adopted from an XML document: raw, as an XML serialization would write it (see above)
@@ -287,7 +294,7 @@ function serializeChild(node: ChildNode): string {
     case 8: // comment
       return `<!--${(node as Comment).data}-->`;
     default: // a fragment holds no document, doctype or attribute (HierarchyRequestError); anything else must not vanish silently
-      throw new Error(`export-guard: a node of type ${String(node.nodeType)} in a fragment has no serialization`);
+      throw new Error(`export-guard: a node of type ${String(nodeType)} in a fragment has no serialization`);
   }
 }
 
@@ -302,10 +309,14 @@ function reparse(html: string): HTMLElement {
 }
 
 function replaceChildrenWith(root: ParentNode, from: ParentNode): void {
-  const doc = (root as Node).ownerDocument as Document;
-  const kids = Array.from(from.childNodes).map((n) => doc.importNode(n, true));
-  while (root.firstChild !== null) root.removeChild(root.firstChild);
-  for (const kid of kids) root.appendChild(kid);
+  const doc = domGet<Document>(root, "ownerDocument");
+  const kids = Array.from(domGet<ArrayLike<ChildNode>>(from, "childNodes")).map((n) => domCall<Node>(doc, "importNode", n, true));
+  emptyOut(root);
+  for (const kid of kids) domCall(root, "appendChild", kid);
+}
+
+function emptyOut(root: ParentNode): void {
+  for (let first = domGet<Node | null>(root, "firstChild"); first !== null; first = domGet<Node | null>(root, "firstChild")) domCall(root, "removeChild", first);
 }
 
 /** Serialize, parse, protect, serialize, until two rounds give the same string and the second found nothing (see the module header). */
@@ -320,7 +331,7 @@ function settle(root: ParentNode, options: ExportGuardOptions, findings: ExportG
     replaceChildrenWith(root, body);
     current = next;
   }
-  while (root.firstChild !== null) root.removeChild(root.firstChild);
+  emptyOut(root);
   findings.push({ kind: "reparse", element: "#tree", detail: `the tree did not settle in ${String(MAX_REPARSE_ROUNDS)} rounds: everything was removed` });
 }
 
@@ -331,11 +342,12 @@ function protect(root: ParentNode, options: ExportGuardOptions): ExportGuardFind
   const findings: ExportGuardFinding[] = [];
   const roots: ParentNode[] = [root];
   for (let scope = roots.pop(); scope !== undefined; scope = roots.pop()) {
-    for (const el of Array.from(scope.querySelectorAll("*"))) {
-      if (!(scope as Node).contains(el)) continue; // cut together with an ancestor, or replaced
-      const name = el.localName.toLowerCase();
+    for (const el of queryAll(scope, "*")) {
+      if (!domCall<boolean>(scope, "contains", el)) continue; // cut together with an ancestor, or replaced
+      const name = tagOf(el);
       if (tooManyAttributes(el, maxAttributes)) { cut(el, name, `more than ${String(maxAttributes)} attributes`); continue; }   // before ANY attribute is read
-      if (el.localName === "template" && (el as HTMLTemplateElement).content !== undefined) roots.push((el as HTMLTemplateElement).content);
+      const content = name === "template" ? domGet<DocumentFragment | undefined>(el, "content") : undefined;
+      if (content !== undefined) roots.push(content);
       if (REMOVED_ELEMENTS.has(name)) { cut(el, name, "active element"); continue; }
       if (name === "meta" && el.hasAttribute("http-equiv")) { cut(el, name, trimUrlLikeBrowser(el.getAttribute("http-equiv") ?? "").toLowerCase() === "refresh" ? "meta refresh" : "meta http-equiv (a pseudo header)"); continue; }
       if (name === "style" && el.namespaceURI !== SVG_NS && !styleElementIsSafe(el.textContent ?? "")) { cut(el, name, "style element with a load, an import or a break-out"); continue; }
@@ -343,7 +355,7 @@ function protect(root: ParentNode, options: ExportGuardOptions): ExportGuardFind
         const checked = checkSvg(new XMLSerializer().serializeToString(el), options.svg);
         // An Element always has its document: no fallback to the global one (a consumer's store lint, obsidianmd/prefer-active-doc, flags it).
         if (checked.ok) {
-          const checkedSvg = el.ownerDocument.importNode(checked.svg, true);
+          const checkedSvg = domCall<SVGSVGElement>(el.ownerDocument, "importNode", checked.svg, true);
           el.replaceWith(checkedSvg);
           if (trap) for (const inner of [checkedSvg, ...Array.from(checkedSvg.querySelectorAll("[style]"))]) cleanStyle(inner, inner.localName.toLowerCase());
         }
@@ -361,9 +373,9 @@ function protect(root: ParentNode, options: ExportGuardOptions): ExportGuardFind
         if (local === "srcset" && !candidates(attr.value).every(isSafeExportTarget)) drop(el, attr, name, "script or non-media data target");
       }
     }
-    const walker = (scope as Document | Element).ownerDocument ?? (scope as Document);
-    if (typeof walker.createTreeWalker === "function") {
-      const tw = walker.createTreeWalker(scope, 128); // 128 = NodeFilter.SHOW_COMMENT
+    const walker = domGet<Document | null>(scope, "ownerDocument") ?? (scope as Document);
+    if (typeof domGet(walker, "createTreeWalker") === "function") {
+      const tw = domCall<TreeWalker>(walker, "createTreeWalker", scope, 128); // 128 = NodeFilter.SHOW_COMMENT
       const comments: Comment[] = [];
       for (let n = tw.nextNode(); n !== null; n = tw.nextNode()) comments.push(n as Comment);
       for (const c of comments) if (unsafeComment(c.data)) { c.remove(); findings.push({ kind: "comment", element: "#comment", detail: "comment that can end itself" }); }
@@ -382,7 +394,7 @@ function protect(root: ParentNode, options: ExportGuardOptions): ExportGuardFind
   }
   function cut(el: Element, name: string, detail: string, kind: ExportGuardKind = "element"): void {
     findings.push({ kind, element: name, detail });
-    el.remove();
+    domCall(el, "remove");
   }
   function drop(el: Element, attr: Attr, name: string, detail: string): void {
     findings.push({ kind: "attribute", element: name, name: attr.name.toLowerCase(), detail });

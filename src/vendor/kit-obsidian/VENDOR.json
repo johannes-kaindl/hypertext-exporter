@@ -1,7 +1,7 @@
 {
   "source": "obsidian-kit",
-  "version": "0.144.0",
-  "sha": "cf40fc7",
+  "version": "0.149.0",
+  "sha": "8848174",
   "vendored": "hub.ts, confirm.ts, folder-suggest.ts, settings_walker.ts, help-setting.ts, share-export.ts, safe-file-name.ts, inline-images.ts, status-indicator.ts, clock.ts, plugin-api.ts, setting-body-host.ts, render-note.ts, export-output.ts, export-progress.ts, replace-file-safely.ts, resolve-link.ts, open-note.ts, plugin-language.ts, sidebar-view.ts, path-reservation.ts, render-note-strings.ts, inline-media.ts, cli-actions.ts, write-ports.ts, attachment-path.ts, obsidian-themes.ts, output-destination-setting.ts, setting-status.ts, settings-overview.ts, shared-settings.ts, theme-export.ts, theme-probe.ts, theme-scan.ts, theme-settings.ts, theme-source-store.ts, watch-folder.ts",
   "license": "AGPL-3.0-or-later"
 }

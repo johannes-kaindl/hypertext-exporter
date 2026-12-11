@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.144.0, src/apps/hypertext-exporter/core/result-file.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/hypertext-exporter/core/result-file.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Ergebnisdatei `<basis>.export.json` (Bauplan Task 12): ein Text, den ein Aufrufer (Kommandozeile, Skript) liest, um zu wissen, ob der Export geklappt hat.
 // Schlüssel und Befunde stehen in fester Reihenfolge, der Text endet mit `\n`; zweimal derselbe Lauf ergibt dieselben Bytes.
 // Die Befundliste steht hier und nicht in einer Notiz: Eine Notiz neben der Ausgabe gehörte beim nächsten Lauf zur Menge (Bauplan, Änderungen gegenüber der Spec).

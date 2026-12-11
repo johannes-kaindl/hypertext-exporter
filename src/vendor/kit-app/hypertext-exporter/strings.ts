@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.144.0, src/apps/hypertext-exporter/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/hypertext-exporter/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { RENDER_NOTE_STRINGS_DE, RENDER_NOTE_STRINGS_EN } from "../../kit-obsidian/render-note-strings";
 import { EXPORT_THEME_STRINGS_DE, EXPORT_THEME_STRINGS_EN, type ExportThemeStrings } from "../../kit-obsidian/theme-export";
 
@@ -34,6 +34,7 @@ export const HYPERTEXT_EXPORTER_STRINGS_EN: Record<string, string> = {
   "cmd.openExport": "Open HTML export",
   "menu.exportFolder": "Export folder as HTML page…",
   "menu.exportNote": "Export note as HTML page",
+  "notice.busy": "An export is already running. Wait for it to finish.",
   "notice.noRun": "The export is not available yet.",
   "notice.noExport": "No export yet. Export the note or its folder first.",
   "check.same": "The export is the same as a fresh run.",
@@ -203,6 +204,7 @@ export const HYPERTEXT_EXPORTER_STRINGS_DE: Record<string, string> = {
   "cmd.openExport": "HTML-Export öffnen",
   "menu.exportFolder": "Ordner als HTML-Seite exportieren…",
   "menu.exportNote": "Notiz als HTML-Seite exportieren",
+  "notice.busy": "Es läuft schon ein Export. Warte, bis er fertig ist.",
   "notice.noRun": "Der Export ist noch nicht verfügbar.",
   "notice.noExport": "Noch kein Export. Exportiere zuerst die Notiz oder ihren Ordner.",
   "check.same": "Der Export ist gleich einem neuen Lauf.",

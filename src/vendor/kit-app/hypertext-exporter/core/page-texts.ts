@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.144.0, src/apps/hypertext-exporter/core/page-texts.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/hypertext-exporter/core/page-texts.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Feste Tabelle der Texte, die die Seite selbst setzt, je `lang` der Bauanleitung (Bauplan Global Constraints, Spec 10.10).
 // Nie aus der Obsidian-Sprache: gleiche Dateien ergeben dieselbe Seite, egal wie Obsidian eingestellt ist.
 import type { Recipe } from './types';

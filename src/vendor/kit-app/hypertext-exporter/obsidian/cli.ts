@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.144.0, src/apps/hypertext-exporter/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/hypertext-exporter/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // The plugin's actions at the Obsidian CLI (`hypertext-exporter:<name>`), under the contract of the kit (`cli-actions`).
 // Each action translates parameters into the call the commands make (`runExport`, `writeExport`, `checkExport`, `planRecipe`, `writeRecipe`)
 // and the result into an answer. The answers are English and do not go through the interface language; the result file keeps it.
@@ -11,7 +11,7 @@ import { isInFolder } from "../../../kit/folder-scope";
 import { CliActionError, cliNumberParam, cliStateText, type CliOutcome } from "../../../kit/cli-contract";
 import { errorMessage } from "../../../kit/error-message";
 import { getLang, setLang, t } from "../../../kit/i18n";
-import { createRunSlot } from "../../../kit/run-slot";
+import { createRunSlot, type RunSlot } from "../../../kit/run-slot";
 import { createMacrotaskPause } from "../../../kit/macrotask-pause";
 import { withTimeout, type TimeoutResult, type TimeoutTimers } from "../../../kit/timeout";
 import { cliMarkdownFile, cliTargetNote, type CliAction, type CliCall } from "../../../kit-obsidian/cli-actions";
@@ -30,6 +30,8 @@ const BLOCK_LIMIT = 40;
 /** What the actions need from the plugin; `api` only for the status. */
 export interface CliHost extends PipelineHost {
   api: unknown;
+  /** The one export lock of the app, shared with the view and the commands (`ActionsHost.exporting`); without it the command line only locks against itself. */
+  exporting?: RunSlot;
   /** Brings the findings panel of an open view up to date after a run of the command line; opens nothing. */
   updateFindings?(findings: ResultFinding[]): void;
 }
@@ -339,7 +341,7 @@ export function hypertextCliActions(plugin: CliHost, deps: CliDeps = {}): CliAct
   // A call works on one reading of the settings: a destination changed while the notes are drawn does not redirect the run.
   const host = (): CliHost => ({ app: plugin.app, settings: { ...plugin.settings }, manifest: plugin.manifest, api: plugin.api, updateFindings: (f) => plugin.updateFindings?.(f) });
   // The CLI runs calls side by side; two exports would draw and write over each other, so the second one is turned away.
-  const exporting = createRunSlot();
+  const exporting = plugin.exporting ?? createRunSlot();
   const oneAtATime = async (call: CliCall): Promise<CliOutcome> => {
     const slot = exporting.begin();
     if (slot === null) throw new CliActionError("refused", "an export is already running; nothing was written", "Wait for its answer and run it again.", { effect: "unchanged" });

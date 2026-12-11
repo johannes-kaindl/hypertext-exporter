@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.144.0, src/apps/hypertext-exporter/core/default-theme.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/hypertext-exporter/core/default-theme.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Standard-Thema der erzeugten Seite (Spec 10.13): neutral, Systemschriften, keine eingebettete Schrift.
  * Es setzt nur Tokens (`--ht-*`); alle Regeln stehen in der Grundgestaltung (`base-css.ts`).

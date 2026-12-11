@@ -1,4 +1,4 @@
-// vendored from code-kit@0.119.0, src/ts/pure/screen-document.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.123.0, src/ts/pure/screen-document.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Origin: new in code-kit (Welle 36, h1c, order 9 of the hypertext-exporter plan, spec 10.8 and 12 layer 3). Measured 2026-11-19 before building:
 //   * `print-document` (`buildPrintDocument`) is a PRINT document: no viewport, no `<title>`, no script, and its CSP is the caller's string. A screen page needs the
 //     opposite on all three, and its CSP is derived from the page, so it is a second builder and not an option of the first (they share `html-escape`, nothing else).
@@ -50,6 +50,8 @@ export interface ScreenDocumentInput {
   bodyClass?: string;
   /** Where images and media may come from, see `cspStandalonePage`. Default `"data"`. */
   media?: "data" | "relative";
+  /** Whether `css` carries its fonts as `data:` URLs, see `cspStandalonePage`. Default `"none"`. */
+  fonts?: "none" | "data";
   /** Extra `<meta name content>` lines for the head, in this order, after `<title>`. Omitted or empty writes none. */
   headMeta?: readonly HeadMeta[];
 }
@@ -106,6 +108,7 @@ export function buildScreenDocument(input: ScreenDocumentInput): ScreenDocumentR
     styleDigests: styleDigest === null ? [] : [styleDigest],
     scriptDigests: scriptDigest === null ? [] : [scriptDigest],
     ...(input.media === undefined ? {} : { media: input.media }),
+    ...(input.fonts === undefined ? {} : { fonts: input.fonts }),
   });
 
   const htmlClass = input.htmlClass === undefined || input.htmlClass === "" ? "" : ` class="${escapeHtmlAttr(input.htmlClass)}"`;

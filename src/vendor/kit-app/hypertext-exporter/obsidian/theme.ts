@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.144.0, src/apps/hypertext-exporter/obsidian/theme.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/hypertext-exporter/obsidian/theme.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Die Theme-Quelle der Seite (Runde C): eingebaut ist das Standard-Thema, dazu der Themen-Ordner und die Obsidian-Themes. Es wählt die Bauanleitung (`theme`), sonst die
 // Eigenschaft `webpage-theme` der Einstiegsnotiz, sonst `theme`, sonst die Einstellung. Gelesen wird nur beim Export und in den Einstellungen, nie beim Start.
 import type { App } from 'obsidian';

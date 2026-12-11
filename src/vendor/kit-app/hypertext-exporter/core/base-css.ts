@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.144.0, src/apps/hypertext-exporter/core/base-css.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/hypertext-exporter/core/base-css.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Grundgestaltung der erzeugten Seite (Spec 10.13): Aufbau der Seite und Obsidians gerenderte Elemente.
  * Sie benutzt ausschließlich Tokens (`--ht-*`) und keine Farbe als Literal; nur der Druckblock am Ende

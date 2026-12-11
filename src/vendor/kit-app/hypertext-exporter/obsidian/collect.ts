@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.144.0, src/apps/hypertext-exporter/obsidian/collect.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/hypertext-exporter/obsidian/collect.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Vault → Eingabe für src/core/set.ts (Bauplan Task 5, Spec 10.1): die Notizen der Menge mit Frontmatter (typisiert, aus dem metadataCache), Körper und aufgelösten Links.
 // Liest nur; schreibt nichts. Die Auswahl hier ist grob (Ordner, Quellen, gewählter Einstieg), die Menge im Einzelnen entscheidet `buildSet`.
 import type { App, TFile } from 'obsidian';
