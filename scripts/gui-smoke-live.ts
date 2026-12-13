@@ -20,6 +20,8 @@ import { Cdp, pollUntil, type CdpTarget } from "../../tools/obsidian-cdp/cdp.js"
 import { Vorbedingung } from "../../tools/obsidian-cdp/bilanz.js";
 
 export const CHROME_PORT_STANDARD = 9844;
+/** Frist fuer das Ende nach `Browser.close`: gemessen 2026-12-13 unter Chrome 159 0,8 bis 11,6 s (10 Starts, der erste am laengsten), deshalb nicht 10 s. */
+const CLOSE_FRIST_MS = 60_000;
 const CHROME_PFAD = process.env.HT_CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 
 export interface ChromeSeite {
@@ -52,10 +54,10 @@ export async function oeffneSeiteInChrome(htmlPfad: string, port: number): Promi
     cdp = null;
     if (laeuft()) {
       const zugestellt = await sendeBrowserClose(port);
-      const sauber = zugestellt && (await Promise.race([beendet.then(() => true), warte(10_000).then(() => false)]));
+      const sauber = zugestellt && (await Promise.race([beendet.then(() => true), warte(CLOSE_FRIST_MS).then(() => false)]));
       if (!sauber) {
         process.stderr.write(
-          `WARNUNG: Chrome (Port ${port}, PID ${proc.pid ?? "?"}) ${zugestellt ? "endete nicht binnen 10 s nach Browser.close" : "war fuer Browser.close nicht erreichbar"};` +
+          `WARNUNG: Chrome (Port ${port}, PID ${proc.pid ?? "?"}) ${zugestellt ? `endete nicht binnen ${CLOSE_FRIST_MS / 1000} s nach Browser.close` : "war fuer Browser.close nicht erreichbar"};` +
             " Rueckfall SIGTERM/SIGKILL, unter /var/folders/…/X/com.google.Chrome.code_sign_clone bleibt ein Klon liegen\n",
         );
         proc.kill("SIGTERM");
