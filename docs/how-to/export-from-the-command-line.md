@@ -19,6 +19,8 @@ obsidian eval code="await app.plugins.plugins['hypertext-exporter'].api.exportAn
 
 The argument is the vault path of the entry note. The call waits until the export has finished and writes the page and the result file exactly as the command **Export current note as HTML page** does, to the destination set in the settings. If the note has a `hypertext:` block, the set is its folder; otherwise it is the note alone.
 
+Only one export runs at a time. While another one is running, from the view, a command or the command line, the call answers at once with `"ok":false` and the finding `export.busy`, and writes nothing.
+
 Use `eval`, not `obsidian command id=…`: a command returns before it has finished, `eval` waits for the result.
 
 ## The answer

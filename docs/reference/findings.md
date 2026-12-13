@@ -77,3 +77,4 @@ The result file is `<note name>.export.json`. It holds `ok`, `path` (the page, o
 | `output.over-limit` | warning | The page is larger than `output_limit_mb`. |
 | `output.write-failed` | error, warning | The page or the result file could not be written. |
 | `export.failed` | error | The run failed with an unexpected error; the message names it. |
+| `export.busy` | error | `exportAndWait` was called while another export was running. Nothing was written, not even a result file. |

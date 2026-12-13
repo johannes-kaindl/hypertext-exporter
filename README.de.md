@@ -100,7 +100,7 @@ Jeder Schlüssel hat einen deutschen Alias (`sections` heißt auch `bereiche`). 
 - **Das Teilen-Verzeichnis ist kein Ablageort.** Beim Ziel „Teilen / in anderer App öffnen“ geht die Seite in einen versteckten Ordner im Vault, und der nächste Export löscht dort ältere Dateien gleicher Art ohne Rückfrage.
 - **Der Exit-Code der Kommandozeile ist immer 0.** Lies `ok` in der Antwort.
 - **Minimiere das Obsidian-Fenster nicht während eines Exports.** Obsidian drosselt ein verdecktes Fenster so stark, dass der Export nicht fertig würde; das Plugin hält dann mit `render.hidden-window` an.
-- **Mathe-Schriften sind nicht eingebettet.** Formeln zeigen eine Ersatzschrift (`math.font-url`).
+- **Mathe-Schriften machen die Seite größer.** Die MathJax-Schriften, die die Formeln brauchen, stehen in der Seite (bis etwa 400 kB). Eine Schrift, die sich nicht aus der App laden lässt, bleibt draußen, und Formeln zeigen eine Ersatzschrift (`math.font-url`).
 - **Ein roher Rahmen in einer Notiz wird durch Text ersetzt.** Ein `<iframe>`, `<object>`, `<embed>` oder `<webview>` im Notiztext wird vor dem Zeichnen zu `[iframe]` und so weiter (`prepare.frame-replaced`).
 - **PDF und andere Anhänge sind noch nicht eingebettet.** Die Seite zeigt den Dateinamen (`media.later`). Bilder (auch SVG), Ton und Film stecken in der einen Datei und machen sie groß; ein einzelnes Medium über `output_limit_mb` (20 MB) bleibt mit Name und Größe draußen (`media.not-embedded`).
 - **Die Suche hebt höchstens 5000 Treffer hervor.** Ein Wort über zwei Textknoten wird gefunden, aber nicht hervorgehoben.

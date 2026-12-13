@@ -96,7 +96,7 @@ Every key has a German alias (`sections` is also `bereiche`). A misspelled key i
 - **The share folder is not a place to keep files.** With the destination "Share / open in another app", the page goes to a hidden folder in the vault, and the next export deletes older files of the same kind there without asking.
 - **The exit code of the command line is always 0.** Read `ok` in the answer.
 - **Do not minimise the Obsidian window during an export.** Obsidian slows a hidden window down so much that the export would not finish; the plugin stops with `render.hidden-window` instead.
-- **Maths fonts are not embedded.** Formulas show a fallback font (`math.font-url`).
+- **Maths fonts make the page larger.** The MathJax fonts that the formulas need are put into the page (up to about 400 kB). A font that cannot be loaded from the app is left out and formulas use a fallback font (`math.font-url`).
 - **A raw frame in a note is replaced by text.** An `<iframe>`, `<object>`, `<embed>` or `<webview>` in the note text becomes `[iframe]` and so on before drawing (`prepare.frame-replaced`).
 - **PDF and other attachments are not embedded yet.** The page shows the file name (`media.later`). Images (including SVG), audio and video are embedded as part of the one file, so they make it large; a single medium above `output_limit_mb` (20 MB) is left out with its name and size (`media.not-embedded`).
 - **Search highlights at most 5000 matches.** A word that straddles two text nodes is found but not highlighted.
