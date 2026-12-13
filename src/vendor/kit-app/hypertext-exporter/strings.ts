@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.149.0, src/apps/hypertext-exporter/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/apps/hypertext-exporter/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { RENDER_NOTE_STRINGS_DE, RENDER_NOTE_STRINGS_EN } from "../../kit-obsidian/render-note-strings";
 import { EXPORT_THEME_STRINGS_DE, EXPORT_THEME_STRINGS_EN, type ExportThemeStrings } from "../../kit-obsidian/theme-export";
 
@@ -79,7 +79,13 @@ export const HYPERTEXT_EXPORTER_STRINGS_EN: Record<string, string> = {
 
   "findings.empty": "No findings",
   "findings.empty.help": "Run an export or a check, and its findings appear here.",
-  "findings.summary": "{0} errors, {1} warnings, {2} notices",
+  "findings.summary": "{0}, {1}, {2}",
+  "findings.count.error.one": "{0} error",
+  "findings.count.error.many": "{0} errors",
+  "findings.count.warning.one": "{0} warning",
+  "findings.count.warning.many": "{0} warnings",
+  "findings.count.info.one": "{0} notice",
+  "findings.count.info.many": "{0} notices",
   "findings.severity.error": "Error",
   "findings.severity.warning": "Warning",
   "findings.severity.info": "Notice",
@@ -190,6 +196,7 @@ export const HYPERTEXT_EXPORTER_STRINGS_EN: Record<string, string> = {
   "finding.heading.capped": "{0} heading(s) lay deeper than h6 and stay at h6.",
   "finding.heading.capped.one": "The heading “{0}” would be at h{1} and stays at h6.",
   "finding.export.failed": "The export failed: {0}",
+  "finding.export.busy": "Another export is already running; nothing was written. Wait for it to finish and call again.",
 };
 
 export const HYPERTEXT_EXPORTER_STRINGS_DE: Record<string, string> = {
@@ -249,7 +256,13 @@ export const HYPERTEXT_EXPORTER_STRINGS_DE: Record<string, string> = {
 
   "findings.empty": "Keine Befunde",
   "findings.empty.help": "Starte einen Export oder eine Prüfung, dann erscheinen die Befunde hier.",
-  "findings.summary": "{0} Fehler, {1} Warnungen, {2} Hinweise",
+  "findings.summary": "{0}, {1}, {2}",
+  "findings.count.error.one": "{0} Fehler",
+  "findings.count.error.many": "{0} Fehler",
+  "findings.count.warning.one": "{0} Warnung",
+  "findings.count.warning.many": "{0} Warnungen",
+  "findings.count.info.one": "{0} Hinweis",
+  "findings.count.info.many": "{0} Hinweise",
   "findings.severity.error": "Fehler",
   "findings.severity.warning": "Warnung",
   "findings.severity.info": "Hinweis",
@@ -360,4 +373,5 @@ export const HYPERTEXT_EXPORTER_STRINGS_DE: Record<string, string> = {
   "finding.heading.capped": "{0} Überschrift(en) lagen tiefer als h6 und bleiben bei h6.",
   "finding.heading.capped.one": "Die Überschrift „{0}“ läge bei h{1} und bleibt bei h6.",
   "finding.export.failed": "Der Export ist gescheitert: {0}",
+  "finding.export.busy": "Es läuft schon ein anderer Export; es wurde nichts geschrieben. Warte, bis er fertig ist, und rufe erneut auf.",
 };

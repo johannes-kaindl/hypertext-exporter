@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.149.0, src/apps/hypertext-exporter/obsidian/output.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/apps/hypertext-exporter/obsidian/output.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Ausgabe schreiben (Bauplan Task 12, Etappe 0 Zusatzmessung 6): die Seite und die Ergebnisdatei `<basis>.export.json` neben ihr.
 // Ziel und Ersetzen trägt das Kit (`writeExportOutput`, Bestellung 13): Zwischendatei `<ziel>.tmp`, Zurücklesen, alte Fassung als `.prev` beiseite, `.tmp` wird das Ziel.
 // Ein Abbruch lässt nie eine halbe Datei zurück; eine liegengebliebene `.tmp` oder `.prev` überschreibt oder räumt der nächste Lauf. Beide Endungen sind keine Markdown-Dateien
@@ -17,7 +17,7 @@ import { peekAttachmentPath } from '../../../kit-obsidian/attachment-path';
 import { writeExportOutput } from '../../../kit-obsidian/export-output';
 import { readOutputTarget, type OutputTarget } from '../../../kit-obsidian/output-destination-setting';
 import { replaceFileSafely } from '../../../kit-obsidian/replace-file-safely';
-import { SHARE_EXPORT_STRINGS_DE, SHARE_EXPORT_STRINGS_EN } from '../../../kit-obsidian/share-export';
+import { shareExportStrings } from '../../../kit-obsidian/share-export';
 import type { HtSettings } from './settings';
 
 /** Was das Schreiben vom Plugin braucht; `HypertextExporterPlugin` erfüllt es, ein Test gibt eine Fake-Platte hinein. */
@@ -129,7 +129,7 @@ async function write(plugin: OutputHost, result: ExportResult, entryPath: string
 
   if (destination === 'share') {
     if (html === undefined) return resultJson(failed(result), null, t);
-    const strings = getLang() === 'de' ? SHARE_EXPORT_STRINGS_DE : SHARE_EXPORT_STRINGS_EN;
+    const strings = shareExportStrings(getLang());
     const shared = await writeExportOutput(plugin.app, new TextEncoder().encode(html), { ...common, mime: MIME_HTML, destination, share: { dir: SHARE_DIR, strings } });
     if (!shared.ok) return resultJson(failed(result, writeFailure(shared.message)), null, t);
     return resultJson(result, null, t);

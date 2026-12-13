@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- MathJax fonts are embedded in the exported page.
+
+### Fixed
+
+- The plugin API's export respects a running export (`export.busy`), the findings summary uses the singular, and links to notes with decomposed (NFD) names resolve.
+
 ## [0.6.1] — 2026-12-11
 
 ### Added

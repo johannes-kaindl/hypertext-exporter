@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.149.0, src/apps/hypertext-exporter/obsidian/pipeline.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/apps/hypertext-exporter/obsidian/pipeline.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Der Ablauf (Bauplan Task 12, Spec 10.2): die feste Folge der Schritte, vom Sammeln der Menge bis zur fertigen Seite, dazu der Prüfbefehl und die Schnittstelle für die Kommandozeile.
 // Hier wird nur verdrahtet; jeder Baustein steht in seiner Datei (Menge `core/set`, Zeichnen `obsidian/render`, Medien `obsidian/media`, Marken und Aufklappen `core/structure`,
 // Übersichten `core/overview`, Seite `core/page`, Endprüfung `core/final-check`). Geschrieben wird nicht hier, sondern von `writeExport` (`output.ts`).
@@ -28,19 +28,22 @@ import { PAGE_BASE_STYLE } from '../core/base-css';
 import { DEFAULT_THEME_KEY } from '../core/default-theme';
 import { themedPageCss } from '../core/page-theme';
 import { themeFindings } from '../core/theme-findings';
+import { bytesToBase64 } from '../../../kit/data-url';
 import { errorMessage } from '../../../kit/error-message';
 import { formatBytes } from '../../../kit/format-bytes';
 import { t } from '../../../kit/i18n';
 import { createMacrotaskPause } from '../../../kit/macrotask-pause';
 import { baseName, splitFileName } from '../../../kit/rel-path';
+import { createRunSlot, type RunSlot } from '../../../kit/run-slot';
 import { sha256HexUtf8 } from '../../../kit/sha256';
 import { vaultDirname } from '../../../kit/vault-path';
 import type { InlineMediaPorts } from '../../../kit-obsidian/inline-media';
 import { readObsidianLanguage } from '../../../kit-obsidian/plugin-language';
+import { resolveLinkTarget } from '../../../kit-obsidian/resolve-link';
 import { collectInputs } from './collect';
 import { RECIPE_KEY } from './insert-recipe';
 import { embedMedia } from './media';
-import { outputPaths, outputTarget, writeExport, type OutputHost } from './output';
+import { outputPaths, outputTarget, writeCrashedRun, writeExport, type OutputHost } from './output';
 import { assertWindowVisible, renderNote, type RenderDeps } from './render';
 import type { HtSettings } from './settings';
 import { readWebpageTheme } from './theme';
@@ -66,6 +69,8 @@ export interface PipelineDeps {
   visibility?: Pick<Document, 'visibilityState'>;
   /** Inhalte der MathJax-`<style>`-Elemente; Vorgabe die des aktiven Dokuments. */
   mathStyles?: () => string[];
+  /** Bytes einer MathJax-Schrift zu einer Adresse der App (ohne Schema); `null`, wenn es sie nicht gibt. Vorgabe `fetch` des aktiven Fensters. */
+  loadFont?: (url: string) => Promise<Uint8Array | null>;
   obsidianVersion?: string;
   obsidianLang?: string;
   /** Basispfad des Vaults (Desktop) für die Endprüfung; `null` heißt: es gibt keinen. */
@@ -195,16 +200,42 @@ export function windowMathStyles(): string[] {
   });
 }
 
-/** Benutzte MathJax-Zeichen und -Elemente im gezeichneten Baum und die Stile des Fensters, gefiltert (Spec 4b); ohne Formel nichts. */
-function mathCss(roots: Iterable<HTMLElement>, deps: PipelineDeps): { css: string; findings: Finding[] } {
+async function fetchFont(url: string): Promise<Uint8Array | null> {
+  const res = await activeWindow.fetch(url);
+  return res.ok ? new Uint8Array(await res.arrayBuffer()) : null;
+}
+
+/**
+ * Lädt die Schriften, die MathJax aus der App selbst nimmt, als `data:`. Nur Adressen ohne Schema, ohne `//`, ohne Rückstrich und ohne Steuer- oder Leerzeichen (der URL-Leser streicht Tab und Umbruch und liest `\\` wie `/`): ein fremdes Ziel wird nie angefragt.
+ * Was nicht kommt oder keine WOFF-Datei ist, fehlt in der Tabelle; sein Befund `math.font-url` bleibt stehen.
+ */
+async function embeddableFonts(urls: readonly string[], load: (url: string) => Promise<Uint8Array | null>): Promise<Map<string, string>> {
+  const fonts = new Map<string, string>();
+  for (const url of urls) {
+    // eslint-disable-next-line no-control-regex -- Steuerzeichen sind genau der Gegenstand der Sperre
+    if (/[\u0000-\u0020\\]|^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(url)) continue;
+    let bytes: Uint8Array | null = null;
+    try { bytes = await load(url); } catch { /* der Befund nennt die Adresse */ }
+    if (bytes === null) continue;
+    const magic = String.fromCharCode(...bytes.subarray(0, 4));
+    if (magic === 'wOF2') fonts.set(url, `data:font/woff2;base64,${bytesToBase64(bytes)}`);
+    else if (magic === 'wOFF') fonts.set(url, `data:font/woff;base64,${bytesToBase64(bytes)}`);
+  }
+  return fonts;
+}
+
+/** Benutzte MathJax-Zeichen und -Elemente im gezeichneten Baum und die Stile des Fensters, gefiltert (Spec 4b), mit eingebetteten Schriften; ohne Formel nichts. */
+async function mathCss(roots: Iterable<HTMLElement>, deps: PipelineDeps): Promise<{ css: string; findings: Finding[]; embeddedFonts: boolean }> {
   const used = new Set<string>();
   const elements = new Set<string>();
+  const classes = new Set<string>();
   let formulas = false;
   for (const root of roots) {
     if (root.querySelector('mjx-container') !== null) formulas = true;
     for (const el of Array.from(root.querySelectorAll('*'))) {
       const name = el.tagName.toLowerCase();
       if (name.startsWith('mjx-')) elements.add(name);
+      for (const cls of Array.from(el.classList)) classes.add(cls);
     }
     for (const el of Array.from(root.querySelectorAll('mjx-c'))) {
       for (const cls of Array.from(el.classList)) {
@@ -213,9 +244,13 @@ function mathCss(roots: Iterable<HTMLElement>, deps: PipelineDeps): { css: strin
       }
     }
   }
-  if (!formulas) return { css: '', findings: [] };
+  if (!formulas) return { css: '', findings: [], embeddedFonts: false };
   const styles = deps.mathStyles !== undefined ? deps.mathStyles() : windowMathStyles();
-  return filterMathCss(styles, used, elements);
+  const bare = filterMathCss(styles, used, elements, { classes });
+  const fonts = await embeddableFonts(bare.missingFonts, deps.loadFont ?? fetchFont);
+  if (fonts.size === 0) return { css: bare.css, findings: bare.findings, embeddedFonts: false };
+  const full = filterMathCss(styles, used, elements, { classes, fonts });
+  return { css: full.css, findings: full.findings, embeddedFonts: true };
 }
 
 function readBasePath(app: App): string | null {
@@ -286,12 +321,16 @@ export async function runExport(host: PipelineHost, req: ExportRequest, run: Run
     if (await stop()) return result(false);
   }
   run.progress(total, total, '');
-  const math = mathCss(roots.values(), deps);
+  const math = await mathCss(roots.values(), deps);
   findings.addAll(math.findings);
 
   // 6 bis 9: Marken, Links, Aufklappen, Übersichten
   const { extras, findings: extraFindings } = makeExtras(set, recipe, ELEMENTS);
-  const resolve = (link: string, from: string): string | null => app.metadataCache.getFirstLinkpathDest(link, from)?.path ?? null;
+  // Wie Zeichner (`render`) und Erwähnungen (`collect`): eine Auflösung im Kit, damit dieselbe Schreibweise überall dieselbe Datei trifft.
+  const resolve = (link: string, from: string): string | null => {
+    const found = resolveLinkTarget(app, link, from);
+    return found.ok ? found.file.path : null;
+  };
   const structured = structure(set, roots, recipe, resolve, extras, prepared.scope.kind === 'folder' ? prepared.scope.folder : undefined);
   findings.addAll(structured.findings);
   findings.addAll(extraFindings());
@@ -315,7 +354,7 @@ export async function runExport(host: PipelineHost, req: ExportRequest, run: Run
     ...(recipe.stamp === 'full' ? { plugins: enabledPlugins(app) } : {}),
   });
   const toc = buildToc(set, structured.anchors, structured.groupAnchors);
-  const html = buildPage({ title: set.title, lang: recipe.lang, toc, body: structured.body, css: `${PAGE_BASE_STYLE}\n${themeCss}`, mathCss: math.css, ports: ELEMENTS, stamp });
+  const html = buildPage({ title: set.title, lang: recipe.lang, toc, body: structured.body, css: `${PAGE_BASE_STYLE}\n${themeCss}`, mathCss: math.css, embeddedFonts: math.embeddedFonts, ports: ELEMENTS, stamp });
   if (await stop()) return result(false);
 
   // Harte Endprüfung am fertigen Text
@@ -377,24 +416,41 @@ export interface ExportApi {
   /**
    * Exportiert die Notiz (ihr Ordner, wenn sie eine Bauanleitung trägt, sonst sie allein), schreibt Seite und Ergebnisdatei nach dem Ziel der Einstellungen und liefert
    * erst nach dem Schreiben genau den Text der Ergebnisdatei (`resultJson`). Wirft nie: jeder Fehler steht als Befund im Text. Der Exit-Code von `obsidian eval` ist immer 0.
+   * Läuft schon ein Export (Ansicht, Befehl, Dateimenü, CLI oder diese Schnittstelle), kommt `ok:false` mit dem Befund `export.busy` und es wird nichts geschrieben,
+   * auch keine Ergebnisdatei. Endet der Lauf mit einer Ausnahme, wird die Ergebnisdatei mit `ok:false` ersetzt, damit keine alte `ok:true` liegen bleibt.
    */
   exportAndWait(entryPath: string): Promise<string>;
 }
 
-export function exportApi(host: PipelineHost, deps: PipelineDeps = {}): ExportApi {
+/** `exporting` ist die eine Export-Sperre der App (`ActionsHost.exporting`, `CliHost.exporting`); ohne sie sperrt die Schnittstelle nur gegen sich selbst. */
+export function exportApi(host: PipelineHost & { exporting?: RunSlot }, deps: PipelineDeps = {}): ExportApi {
+  const exporting = host.exporting ?? createRunSlot();
+  const drawAndWrite = async (entryPath: string): Promise<string> => {
+    const pause = createMacrotaskPause();
+    const run: RunControl = { aborted: false, pause: () => pause.pause(), progress: () => {} };
+    let result: ExportResult = { ok: false, fileName: `${stemOf(entryPath)}${OUTPUT_EXTENSION}`, findings: [], stats: { notes: 0, bytes: 0, mediaBytes: {} } };
+    try {
+      result = await runExport(host, scopeForEntry(host.app, entryPath), run, deps);
+      return await writeExport(host, result, result.entryPath ?? entryPath);
+    } catch (e) {
+      // `writeExport` wirft nie, hier ist also der Lauf selbst gescheitert: wie Ansicht und CLI die Ergebnisdatei mit ok:false ersetzen.
+      if (entryPath !== '') return await writeCrashedRun(host, entryPath, errorMessage(e));
+      return resultJson({ ...result, findings: [{ severity: 'error', code: CODES.exportFailed, args: [errorMessage(e)] }] }, null, t);
+    } finally {
+      pause.close();
+    }
+  };
   return {
     async exportAndWait(entryPath) {
-      const pause = createMacrotaskPause();
-      const run: RunControl = { aborted: false, pause: () => pause.pause(), progress: () => {} };
-      let result: ExportResult = { ok: false, fileName: `${stemOf(entryPath)}${OUTPUT_EXTENSION}`, findings: [], stats: { notes: 0, bytes: 0, mediaBytes: {} } };
+      const slot = exporting.begin();
+      if (slot === null) {
+        const busy: ExportResult = { ok: false, fileName: `${stemOf(entryPath)}${OUTPUT_EXTENSION}`, entryPath, findings: [{ severity: 'error', code: CODES.exportBusy, args: [] }], stats: { notes: 0, bytes: 0, mediaBytes: {} } };
+        return resultJson(busy, null, t);
+      }
       try {
-        result = await runExport(host, scopeForEntry(host.app, entryPath), run, deps);
-        return await writeExport(host, result, result.entryPath ?? entryPath);
-      } catch (e) {
-        const failed: ExportResult = { ok: false, fileName: result.fileName, findings: [...result.findings, { severity: 'error', code: CODES.exportFailed, args: [errorMessage(e)] }], stats: result.stats };
-        return resultJson(failed, null, t);
+        return await drawAndWrite(entryPath);
       } finally {
-        pause.close();
+        slot.finish();
       }
     },
   };

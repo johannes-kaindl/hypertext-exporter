@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.149.0, src/apps/hypertext-exporter/core/page.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/apps/hypertext-exporter/core/page.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Seitenaufbau (Bauplan Task 10, Spec 10.2 und 12): setzt Navigation, Inhalt, Stile und Stempel zusammen.
 // Das vollständige Dokument (Kopf, CSP mit der Prüfsumme genau des ausgegebenen `<style>`-Inhalts, Zeilenenden) baut das Kit (`buildScreenDocument`, Bestellung 9).
 import { escapeHtmlAttr, escapeHtmlText } from '../../../kit/html-escape';
@@ -42,6 +42,8 @@ export interface PageInput {
   css: string;
   /** MathJax-Stile nach `filterMathCss`; "" wenn die Seite keine Formel trägt. */
   mathCss: string;
+  /** `mathCss` trägt Schriften als `data:`; nur dann bekommt die CSP `font-src data:`. */
+  embeddedFonts?: boolean;
   /** Erzeuger des Behälters `div.ht-table` um eine lose Tabelle (Obsidians `createEl`, siehe `CreateElPort`). */
   ports: CreateElPort;
   /** `stampMeta(...)`: `<meta>`-Zeilen für den Kopf; eine leere Liste schreibt nichts. */
@@ -130,7 +132,7 @@ function contentHtml(body: HTMLElement, ports: CreateElPort): string {
 export function buildPage(input: PageInput): string {
   const css = input.mathCss === '' ? input.css : `${input.css}\n${input.mathCss}`;
   const bodyHtml = `${tools(input.lang)}${navigation(input)}\n<main id="inhalt">\n${contentHtml(input.body, input.ports)}\n</main>`;
-  const result = buildScreenDocument({ title: input.title, lang: input.lang, css, script: pageScript(input.lang), bodyHtml, headMeta: input.stamp });
+  const result = buildScreenDocument({ title: input.title, lang: input.lang, css, script: pageScript(input.lang), bodyHtml, headMeta: input.stamp, ...(input.embeddedFonts === true ? { fonts: 'data' as const } : {}) });
   if (!result.ok) throw new Error(`buildPage: Kit-Dokument abgelehnt (${result.error})`);
   return result.html;
 }

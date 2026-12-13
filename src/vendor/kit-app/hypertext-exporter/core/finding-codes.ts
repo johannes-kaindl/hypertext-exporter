@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.149.0, src/apps/hypertext-exporter/core/finding-codes.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/apps/hypertext-exporter/core/finding-codes.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Feste Befund-Codes (Bauplan Task 4). Tests prüfen Codes, nicht Texte. Der Satz zu einem Befund steht in `../strings.ts` unter `finding.<code>` (und `finding.<code>.<variant>`).
 export const CODES = {
   recipeUnknownKey: 'recipe.unknown-key',
@@ -50,6 +50,7 @@ export const CODES = {
   outputWriteFailed: 'output.write-failed',
   headingCapped: 'heading.capped',
   exportFailed: 'export.failed',
+  exportBusy: 'export.busy',
 } as const;
 
 export type FindingCode = (typeof CODES)[keyof typeof CODES];

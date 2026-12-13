@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.149.0, src/apps/hypertext-exporter/css.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/apps/hypertext-exporter/css.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Der Stil der App (Welle 42, aus hypertext-exporter@0.2.0 `styles.css` gehoben): die eigenen Regeln (Präfix ht-) und wortgleich HUB_CSS, STATUS_INDICATOR_CSS, SETTINGS_OVERVIEW_CSS, THEME_SETTINGS_CSS, RENDER_NOTE_CSS und SETTING_STATUS_CSS. Das Kit injiziert kein CSS:
 // `styles.css` im Plugin ist die Kopie dieser Konstante (Verdrahtungstest dort). Reines Literal; nicht über den Index exportiert (sonst läge es doppelt in main.js).
 export const HYPERTEXT_EXPORTER_CSS = `/* Hub-Tab-Leiste: HUB_CSS aus obsidian-kit, wortgleich (Kit-Vertrag). */
@@ -94,6 +94,14 @@ button.okit-hub-more.is-hidden { display: none; }
 
 /* Einstellungsseite aus Bereichen: Warnzeile unter der Schwelle, SETTINGS_OVERVIEW_CSS aus obsidian-kit, wortgleich. */
 .okit-overview-warning .okit-status { font-size: var(--font-ui-medium); color: var(--text-normal); }
+.okit-overview-jump { cursor: var(--cursor-link); }
+.okit-overview-jump:focus-visible { box-shadow: 0 0 0 2px var(--background-modifier-border-focus); border-radius: var(--radius-s); }
+.okit-overview-jump .setting-item-control { flex: 0 0 auto; gap: var(--size-4-2); }
+.okit-overview-value { color: var(--text-muted); font-size: var(--font-ui-small); max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.okit-overview-chevron { display: flex; color: var(--text-muted); }
+.is-phone .setting-item.okit-overview-jump { flex-direction: row; align-items: center; }
+.is-phone .setting-item.okit-overview-jump .setting-item-info { flex: 1 1 0; min-width: 0; }
+.is-phone .setting-item.okit-overview-jump .setting-item-control { width: auto; justify-content: flex-end; }
 
 /* Theme-Einstellungen: THEME_SETTINGS_CSS aus obsidian-kit, wortgleich. */
 .okit-theme-setting, .okit-theme-css-setting { flex-wrap: wrap; }

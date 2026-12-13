@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.149.0, src/apps/hypertext-exporter/obsidian/hub-view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/apps/hypertext-exporter/obsidian/hub-view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Die eine Ansicht des Plugins (UI-STANDARD §1, §4): Hub mit den Panels „Export“ und „Befunde“.
 // Vorbild für die Ansicht: epub-exporter/src/obsidian/hub-view.ts (ItemView, schmale Brücke zum Plugin);
 // für die Panels: slide-deck/src/hub-view.ts (`buildHubInto`, mount-once). Die Ansicht kennt das Plugin nicht, nur `HubHost`.
@@ -210,7 +210,10 @@ export class FindingsPanel implements HubPanel<HubTabId> {
       empty.createEl("p", { cls: "ht-info", text: t("findings.empty.help") });
       return;
     }
-    const count = (sev: ResultFinding["severity"]): number => this.findings.filter((f) => f.severity === sev).length;
+    const count = (sev: ResultFinding["severity"]): string => {
+      const n = this.findings.filter((f) => f.severity === sev).length;
+      return t(`findings.count.${sev}.${n === 1 ? "one" : "many"}`, n);
+    };
     root.createDiv({ cls: "ht-findings-summary", text: t("findings.summary", count("error"), count("warning"), count("info")) });
     const list = root.createEl("ul", { cls: "ht-findings" });
     for (const f of this.findings) this.renderItem(list, f);

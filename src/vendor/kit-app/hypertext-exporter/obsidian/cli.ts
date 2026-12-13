@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.149.0, src/apps/hypertext-exporter/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/apps/hypertext-exporter/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // The plugin's actions at the Obsidian CLI (`hypertext-exporter:<name>`), under the contract of the kit (`cli-actions`).
 // Each action translates parameters into the call the commands make (`runExport`, `writeExport`, `checkExport`, `planRecipe`, `writeRecipe`)
 // and the result into an answer. The answers are English and do not go through the interface language; the result file keeps it.
@@ -15,6 +15,7 @@ import { createRunSlot, type RunSlot } from "../../../kit/run-slot";
 import { createMacrotaskPause } from "../../../kit/macrotask-pause";
 import { withTimeout, type TimeoutResult, type TimeoutTimers } from "../../../kit/timeout";
 import { cliMarkdownFile, cliTargetNote, type CliAction, type CliCall } from "../../../kit-obsidian/cli-actions";
+import { cliHiddenWindowRefusal, cliShareRefusal } from "../../../kit-obsidian/cli-export";
 import { realClock } from "../../../kit-obsidian/clock";
 import { readObsidianLanguage } from "../../../kit-obsidian/plugin-language";
 import { planRecipe, writeRecipe, type RecipePlan } from "./insert-recipe";
@@ -109,9 +110,7 @@ async function withinDeadline<T>(deps: CliDeps, work: (run: RunControl) => Promi
 
 const seconds = (deps: CliDeps): number => Math.round((deps.deadlineMs ?? CLI_DEADLINE_MS) / 1000);
 
-const HIDDEN = (): CliActionError => new CliActionError(
-  "refused", "the Obsidian window is hidden, so the notes would not be drawn", "Bring the window to the front and run it again.",
-);
+const HIDDEN = (): CliActionError => cliHiddenWindowRefusal("notes");
 
 const drewHidden = (findings: Finding[]): boolean => findings.some((f) => f.code === CODES.renderHiddenWindow);
 
@@ -146,7 +145,7 @@ function exportScopeOf(app: App, call: CliCall): ExportScope {
 /** What both halves of `export` check before anything is drawn. */
 function refuseUnrunnableExport(host: CliHost, deps: CliDeps): void {
   if (outputTarget(host).destination === "share") {
-    throw new CliActionError("refused", 'the output destination is "Share / open in another app", which opens a dialog of the system', 'Change "Output destination" in the settings of the plugin to a place in the vault.');
+    throw cliShareRefusal();
   }
   if (assertWindowVisible(deps.pipeline?.visibility) !== null) throw HIDDEN();
 }
