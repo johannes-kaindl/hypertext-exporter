@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.151.0, src/apps/hypertext-exporter/obsidian/pipeline.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.153.1, src/apps/hypertext-exporter/obsidian/pipeline.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Der Ablauf (Bauplan Task 12, Spec 10.2): die feste Folge der Schritte, vom Sammeln der Menge bis zur fertigen Seite, dazu der Prüfbefehl und die Schnittstelle für die Kommandozeile.
 // Hier wird nur verdrahtet; jeder Baustein steht in seiner Datei (Menge `core/set`, Zeichnen `obsidian/render`, Medien `obsidian/media`, Marken und Aufklappen `core/structure`,
 // Übersichten `core/overview`, Seite `core/page`, Endprüfung `core/final-check`). Geschrieben wird nicht hier, sondern von `writeExport` (`output.ts`).
@@ -212,8 +212,8 @@ async function fetchFont(url: string): Promise<Uint8Array | null> {
 async function embeddableFonts(urls: readonly string[], load: (url: string) => Promise<Uint8Array | null>): Promise<Map<string, string>> {
   const fonts = new Map<string, string>();
   for (const url of urls) {
-    // eslint-disable-next-line no-control-regex -- Steuerzeichen sind genau der Gegenstand der Sperre
-    if (/[\u0000-\u0020\\]|^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(url)) continue;
+    // Zuerst: alles unterhalb von „!“ (Steuerzeichen und Leerzeichen) und der Rückstrich; als Verneinung geschrieben, ohne Steuerzeichen im Muster.
+    if (/[^!-\u{10FFFF}]|\\/u.test(url) || /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(url)) continue;
     let bytes: Uint8Array | null = null;
     try { bytes = await load(url); } catch { /* der Befund nennt die Adresse */ }
     if (bytes === null) continue;
