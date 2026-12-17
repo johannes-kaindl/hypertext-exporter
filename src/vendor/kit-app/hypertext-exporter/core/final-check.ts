@@ -1,8 +1,10 @@
-// vendored from obsidian-kit@0.153.1, src/apps/hypertext-exporter/core/final-check.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.158.0, src/apps/hypertext-exporter/core/final-check.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Harte Endprüfung (Bauplan Task 10, Spec 10.4 und 10.8): sieht nur den fertigen Text der Seite.
 // Die Marken-Prüfung über die ganze Seite (`mark.duplicate`, `mark.missing-target`) macht allein die Kit-Funktion `checkAnchors` (Bestellung 6).
 import { checkAnchors } from '../../../kit/anchor-check';
+import { linkScheme } from '../../../kit/link-guard';
 import { dataUrlToBytes } from '../../../kit/data-url';
+import { decodeEntities } from '../../../kit/decode-entities';
 import { guardExportTree } from '../../../kit/export-guard';
 import { escapeHtmlAttr, escapeHtmlText } from '../../../kit/html-escape';
 import { checkSvg } from '../../../kit/svg-guard';
@@ -18,26 +20,6 @@ const FORBIDDEN: Array<{ needle: string; scheme: string }> = [
   { needle: 'file:\\', scheme: 'file://' },
 ];
 
-/** Benannte Entities, die ein Zeichen aus dem Ascii-Bereich ergeben (Adressen bestehen daraus); die Zahlenform löst `decodeEntities` ohne Tabelle. */
-const NAMED_ENTITIES: Readonly<Record<string, string>> = {
-  tab: '\t', newline: '\n', excl: '!', quot: '"', num: '#', dollar: '$', percnt: '%', amp: '&', apos: "'", lpar: '(', rpar: ')', ast: '*', plus: '+', comma: ',',
-  period: '.', sol: '/', colon: ':', semi: ';', lt: '<', equals: '=', gt: '>', quest: '?', commat: '@', lsqb: '[', lbrack: '[', bsol: '\\', rsqb: ']', rbrack: ']',
-  hat: '^', lowbar: '_', grave: '`', lcub: '{', lbrace: '{', verbar: '|', vert: '|', rcub: '}', rbrace: '}',
-};
-
-function codePointText(code: number): string {
-  return code > 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff) ? String.fromCodePoint(code) : '';
-}
-
-/** Löst Zahlen-Entities (mit und ohne Semikolon, wie der Browser) und die benannten aus der Tabelle auf; was nicht lesbar ist, bleibt stehen. */
-function decodeEntities(text: string): string {
-  return text.replace(/&(?:#x([0-9a-f]+);?|#([0-9]+);?|([a-z]+);)/gi, (whole, hex: string | undefined, dec: string | undefined, name: string | undefined) => {
-    if (hex !== undefined) return codePointText(parseInt(hex, 16)) || whole;
-    if (dec !== undefined) return codePointText(parseInt(dec, 10)) || whole;
-    return NAMED_ENTITIES[(name ?? '').toLowerCase()] ?? whole;
-  });
-}
-
 /** Löst Prozentkodierung auf; eine Folge, die kein gültiges UTF-8 ist, wird nur in ihren Ascii-Bytes aufgelöst, damit sie nichts verbirgt. */
 function decodePercent(text: string): string {
   return text.replace(/(?:%[0-9a-f]{2})+/gi, (run) => {
@@ -49,11 +31,37 @@ function decodePercent(text: string): string {
 function readAsBrowser(html: string): string {
   let text = html;
   for (let i = 0; i < 3; i++) {
-    const next = decodePercent(decodeEntities(text));
+    // `&#0;` und Co. liefert der Kit-Leser wie ein Browser als U+FFFD; die Prüfung liest strenger und lässt das Zeichen weg (`fi&#0;le:` zählt als `file:`).
+    const next = decodePercent(decodeEntities(text, 'html').replaceAll('\uFFFD', ''));
     if (next === text) break;
     text = next;
   }
   return text.toLowerCase();
+}
+
+/** Attribute, die eine Adresse tragen (srcset und imagesrcset tragen mehrere durch Komma getrennt, ping mehrere durch Leerraum; je Eintrag gelesen). */
+const URL_ATTRS: readonly string[] = ['href', 'src', 'srcset', 'action', 'formaction', 'poster', 'data', 'xlink:href', 'background', 'cite', 'ping', 'imagesrcset'];
+/** Schemata, die eine fertige Seite nie tragen darf: `file:etc/passwd` und `app:x` (ohne Schrägstriche) liest Chromium trotzdem als Datei bzw. App-Adresse. */
+const FORBIDDEN_SCHEMES: ReadonlyMap<string, string> = new Map([['file', 'file://'], ['app', 'app://'], ['capacitor', 'capacitor://']]);
+
+/** Die verbotenen Schemata, die ein URL-Attribut der geparsten Seite trägt (Schema über `linkScheme`, auch nach Prozent- und Entity-Auflösung des Werts). */
+function forbiddenSchemesInTree(page: ParentNode): string[] {
+  const found = new Set<string>();
+  for (const el of Array.from(page.querySelectorAll('*'))) {
+    for (const name of URL_ATTRS) {
+      const value = el.getAttribute(name);
+      if (value === null) continue;
+      const parts = name === 'srcset' || name === 'imagesrcset' ? value.split(',').map((p) => p.trim().split(/\s+/)[0] ?? '') : name === 'ping' ? value.split(/\s+/) : [value];
+      for (const part of parts) {
+        for (const v of [part, decodePercent(decodeEntities(part, 'html').replaceAll('\uFFFD', ''))]) {
+          const scheme = linkScheme(v);
+          const label = scheme === null ? undefined : FORBIDDEN_SCHEMES.get(scheme);
+          if (label !== undefined) found.add(label);
+        }
+      }
+    }
+  }
+  return Array.from(found);
 }
 
 const USER_PATHS: readonly string[] = ['/Users/', '/home/', 'C:\\Users'];
@@ -73,6 +81,10 @@ export function finalCheck(html: string, page: HTMLElement, basePath: string | n
   const noBreaks = decoded.replace(/[\t\n\r]/g, '');
   for (const { needle, scheme } of FORBIDDEN) {
     if (raw.includes(needle) || decoded.includes(needle) || noBreaks.includes(needle)) findings.push({ severity: 'error', code: CODES.finalForbidden, args: [scheme] });
+  }
+  // Zusätzlich über den Parser: Adressen ohne Schrägstriche (`file:etc/passwd`, `app:x`) trägt keine Textsuche oben.
+  for (const scheme of forbiddenSchemesInTree(page)) {
+    if (!findings.some((f) => f.code === CODES.finalForbidden && f.args?.[0] === scheme)) findings.push({ severity: 'error', code: CODES.finalForbidden, args: [scheme] });
   }
   if (basePath !== null && basePath !== '') {
     const needles = new Set<string>();

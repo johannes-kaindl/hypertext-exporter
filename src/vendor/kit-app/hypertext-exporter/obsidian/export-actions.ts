@@ -1,16 +1,15 @@
-// vendored from obsidian-kit@0.153.1, src/apps/hypertext-exporter/obsidian/export-actions.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.158.0, src/apps/hypertext-exporter/obsidian/export-actions.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Die Implementierung von `ExportActions` (Vertrag in `actions.ts`): verbindet Oberfläche und Ablauf. Wirft nie; bedient Notices, Fortschritt und das Panel „Befunde“.
 // Folge je Export: `startRunProgress` → `runExport` → bei Abbruch `ok:false` → `beginWriting` → `writeExport` → `end` im `finally` → Notice → Befunde zeigen.
-import { Notice, Platform, type App } from 'obsidian';
+import { Notice, type App } from 'obsidian';
 import { CODES } from '../core/finding-codes';
 import { countFindings } from '../core/findings';
 import { toResultFinding, type ResultFinding } from '../core/result-file';
 import type { ExportResult, ExportScope, Finding } from '../core/types';
 import { errorMessage } from '../../../kit/error-message';
-import { t } from '../../../kit/i18n';
-import { baseName } from '../../../kit/rel-path';
+import { getLang, t } from '../../../kit/i18n';
 import { createRunSlot, type RunSlot } from '../../../kit/run-slot';
-import { shareFile } from '../../../kit-obsidian/share-export';
+import { openOrShareFile, shareExportStrings } from '../../../kit-obsidian/share-export';
 import type { ExportActions } from './actions';
 import { outputPaths, outputTarget, writeCrashedRun, writeExport } from './output';
 import { checkExport, runExport, scopeForCheck, scopeForEntry, type PipelineDeps, type PipelineHost } from './pipeline';
@@ -41,8 +40,6 @@ function cancelled(result: ExportResult): ExportResult {
   const { html: _dropped, ...rest } = result;
   return { ...rest, ok: false };
 }
-
-interface AppWithDefaultApp { openWithDefaultApp?: (path: string) => Promise<void> }
 
 export function createExportActions(host: ActionsHost, deps: ActionsDeps = {}): ExportActions {
   const startProgress = deps.startProgress ?? ((): ExportProgressRun => startRunProgress());
@@ -151,13 +148,8 @@ export function createExportActions(host: ActionsHost, deps: ActionsDeps = {}): 
   };
 }
 
-/** Am Desktop die Standard-App, am Handy das Teilen-Blatt (beides Kit `share-export`). */
+/** Am Desktop die Standard-App, am Handy das Teilen-Blatt (Kit `share-export`). Ging nichts auf, nennt die Meldung des Kits den Pfad. */
 async function openFile(app: App, path: string): Promise<void> {
-  if (Platform.isMobile) {
-    const bytes = new Uint8Array(await app.vault.adapter.readBinary(path));
-    await shareFile(app, bytes, baseName(path), 'text/html', path);
-    return;
-  }
-  const open = (app as unknown as AppWithDefaultApp).openWithDefaultApp;
-  if (typeof open === 'function') await open.call(app, path);
+  if ((await openOrShareFile(app, path, 'text/html')) !== 'stored') return;
+  new Notice(shareExportStrings(getLang() === 'de' ? 'de' : 'en').stored(path));
 }

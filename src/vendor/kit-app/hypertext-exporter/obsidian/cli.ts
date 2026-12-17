@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.153.1, src/apps/hypertext-exporter/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.158.0, src/apps/hypertext-exporter/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // The plugin's actions at the Obsidian CLI (`hypertext-exporter:<name>`), under the contract of the kit (`cli-actions`).
 // Each action translates parameters into the call the commands make (`runExport`, `writeExport`, `checkExport`, `planRecipe`, `writeRecipe`)
 // and the result into an answer. The answers are English and do not go through the interface language; the result file keeps it.
@@ -8,12 +8,12 @@ import { countFindings, sortFindings } from "../core/findings";
 import { exportOk, toResultFinding, type ResultFinding } from "../core/result-file";
 import type { ExportResult, ExportScope, Finding, RunControl } from "../core/types";
 import { isInFolder } from "../../../kit/folder-scope";
-import { CliActionError, cliNumberParam, cliStateText, type CliOutcome } from "../../../kit/cli-contract";
+import { CliActionError, CLI_DEADLINE_MS, cliCount, cliLimit, cliShown, cliStateText, cliWithDeadline, type CliErrorExtra, type CliOutcome } from "../../../kit/cli-contract";
 import { errorMessage } from "../../../kit/error-message";
 import { getLang, setLang, t } from "../../../kit/i18n";
 import { createRunSlot, type RunSlot } from "../../../kit/run-slot";
 import { createMacrotaskPause } from "../../../kit/macrotask-pause";
-import { withTimeout, type TimeoutResult, type TimeoutTimers } from "../../../kit/timeout";
+import type { TimeoutTimers } from "../../../kit/timeout";
 import { cliMarkdownFile, cliTargetNote, type CliAction, type CliCall } from "../../../kit-obsidian/cli-actions";
 import { cliHiddenWindowRefusal, cliShareRefusal } from "../../../kit-obsidian/cli-export";
 import { realClock } from "../../../kit-obsidian/clock";
@@ -23,10 +23,8 @@ import { outputPaths, outputTarget, writeCrashedRun, writeExport } from "./outpu
 import { checkExport, runExport, scopeForCheck, scopeForEntry, type PipelineDeps, type PipelineHost } from "./pipeline";
 import { assertWindowVisible } from "./render";
 
-/** How long `export` and `check-export` wait for the drawing before they end with an error. */
-export const CLI_DEADLINE_MS = 240_000;
-const FINDINGS_LIMIT = 20;
-const BLOCK_LIMIT = 40;
+const FINDINGS = cliLimit("findings", { fallback: 20, max: 500 });
+const BLOCK = cliLimit("lines of the block", { fallback: 40, max: 500 });
 
 /** What the actions need from the plugin; `api` only for the status. */
 export interface CliHost extends PipelineHost {
@@ -57,8 +55,6 @@ export function cliState(host: CliHost, deps: CliDeps = {}): Record<string, unkn
   };
 }
 
-const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? "" : "s"}`;
-
 /** The sentences of the findings in English. Synchronous, so no other code sees the switched language. */
 function inEnglish<T>(work: () => T): T {
   const before = getLang();
@@ -75,9 +71,10 @@ interface FindingsAnswer { errors: number; lines: string[]; data: Record<string,
 function findingsAnswer(findings: Finding[], limit: number): FindingsAnswer {
   const sorted = sortFindings(findings);
   const counts = countFindings(sorted);
-  const shown: ResultFinding[] = inEnglish(() => sorted.slice(0, limit).map((f) => toResultFinding(f, t)));
+  const cut = cliShown(sorted, limit, { max: 500 });
+  const shown: ResultFinding[] = inEnglish(() => cut.shown.map((f) => toResultFinding(f, t)));
   const lines = shown.map((f) => `${f.severity} ${f.code}${f.notePath === undefined ? "" : ` in ${f.notePath}`}: ${f.message}`);
-  if (sorted.length > shown.length) lines.push(`${sorted.length - shown.length} more findings (limit=${limit})`);
+  lines.push(...cut.more);
   return {
     errors: counts.errors,
     lines,
@@ -92,23 +89,14 @@ function findingsAnswer(findings: Finding[], limit: number): FindingsAnswer {
   };
 }
 
-const findingsLimit = (call: CliCall): number => cliNumberParam(call.values, "limit", { fallback: FINDINGS_LIMIT, min: 1, max: 500, whole: true });
-
-/** Runs a drawing with a deadline. At the deadline the run is told to abort and its result is dropped; drawing alone writes nothing. */
-async function withinDeadline<T>(deps: CliDeps, work: (run: RunControl) => Promise<T>): Promise<TimeoutResult<T>> {
-  const pause = createMacrotaskPause();
-  let late = false;
-  const run: RunControl = { get aborted() { return late; }, pause: () => pause.pause(), progress: () => {} };
-  const running = work(run).finally(() => pause.close());
-  const result = await withTimeout(running, deps.deadlineMs ?? CLI_DEADLINE_MS, deps.timers ?? realClock);
-  if (result.timedOut) {
-    late = true;
-    running.catch(() => {});
-  }
-  return result;
+/** Runs a drawing with a deadline (kit `cliWithDeadline`). At the deadline the run is told to abort and its result is dropped; drawing alone writes nothing. */
+function withinDeadline<T>(deps: CliDeps, what: { what: string; note?: string; hint: string; extra?: CliErrorExtra }, work: (run: RunControl) => Promise<T>): Promise<T> {
+  return cliWithDeadline((signal) => {
+    const pause = createMacrotaskPause();
+    const run: RunControl = { get aborted() { return signal.aborted; }, pause: () => pause.pause(), progress: () => {} };
+    return work(run).finally(() => pause.close());
+  }, { ...what, timers: deps.timers ?? realClock, ms: deps.deadlineMs ?? CLI_DEADLINE_MS });
 }
-
-const seconds = (deps: CliDeps): number => Math.round((deps.deadlineMs ?? CLI_DEADLINE_MS) / 1000);
 
 const HIDDEN = (): CliActionError => cliHiddenWindowRefusal("notes");
 
@@ -150,9 +138,9 @@ function refuseUnrunnableExport(host: CliHost, deps: CliDeps): void {
   if (assertWindowVisible(deps.pipeline?.visibility) !== null) throw HIDDEN();
 }
 
-const deadlinePassed = (deps: CliDeps, label: string): CliActionError => new CliActionError(
-  "failed", `the export of ${label} did not finish within ${seconds(deps)} s; nothing was written`, "Export it in the app, which has no deadline.", { effect: "unchanged" },
-);
+const exportDeadline = (label: string): Parameters<typeof withinDeadline>[1] => ({
+  what: `the export of ${label}`, note: "nothing was written", hint: "Export it in the app, which has no deadline.", extra: { effect: "unchanged" },
+});
 
 /** A set without any note to start from: there is no place for a page or a result file. */
 function nothingToExport(label: string, result: ExportResult, limit: number): CliActionError {
@@ -177,13 +165,11 @@ function setData(scope: ExportScope, result: ExportResult, entryPath: string): R
 }
 
 async function previewExport(host: CliHost, deps: CliDeps, call: CliCall): Promise<CliOutcome> {
-  const limit = findingsLimit(call);
+  const limit = FINDINGS.read(call.values);
   const scope = exportScopeOf(host.app, call);
   const label = scopeLabel(scope);
   refuseUnrunnableExport(host, deps);
-  const drawn = await withinDeadline(deps, (run) => runExport(host, scope, run, deps.pipeline));
-  if (drawn.timedOut) throw deadlinePassed(deps, label);
-  const result = drawn.value;
+  const result = await withinDeadline(deps, exportDeadline(label), (run) => runExport(host, scope, run, deps.pipeline));
   if (drewHidden(result.findings)) throw HIDDEN();
   const entry = result.entryPath;
   if (entry === undefined) throw nothingToExport(label, result, limit);
@@ -192,14 +178,14 @@ async function previewExport(host: CliHost, deps: CliDeps, call: CliCall): Promi
     // The findings are the news here; an unusable destination must not hide them.
     const failedPaths = await pathsOf(host, entry).catch(() => null);
     throw new CliActionError(
-      "failed", `the export of ${label} would stop with ${plural(found.errors, "error")}; no page would be written (a real run only writes ${failedPaths?.json ?? "the result file"} with ok:false)`,
+      "failed", `the export of ${label} would stop with ${cliCount(found.errors, "error")}; no page would be written (a real run only writes ${failedPaths?.json ?? "the result file"} with ok:false)`,
       found.lines[0], { data: { ...setData(scope, result, entry), ...found.data } },
     );
   }
   const paths = await pathsOf(host, entry);
   const replaces = (await host.app.vault.adapter.exists(paths.html)) || (await host.app.vault.adapter.exists(paths.json));
   return {
-    summary: `Would export ${label} to ${paths.html} (${plural(result.stats.notes, "note")}, ${result.stats.bytes} bytes${replaces ? ", replacing the files there" : ""}).`,
+    summary: `Would export ${label} to ${paths.html} (${cliCount(result.stats.notes, "note")}, ${result.stats.bytes} bytes${replaces ? ", replacing the files there" : ""}).`,
     details: found.lines,
     effect: replaces ? "changed" : "created",
     paths: [paths.html, paths.json],
@@ -210,21 +196,21 @@ async function previewExport(host: CliHost, deps: CliDeps, call: CliCall): Promi
 interface Written { ok: boolean; path: string | null; findings: ResultFinding[] }
 
 async function doExport(host: CliHost, deps: CliDeps, call: CliCall): Promise<CliOutcome> {
-  const limit = findingsLimit(call);
+  const limit = FINDINGS.read(call.values);
   const scope = exportScopeOf(host.app, call);
   const label = scopeLabel(scope);
   refuseUnrunnableExport(host, deps);
   const adapter = host.app.vault.adapter;
-  let drawn: TimeoutResult<ExportResult>;
+  let result: ExportResult;
   try {
-    drawn = await withinDeadline(deps, (run) => runExport(host, scope, run, deps.pipeline));
+    result = await withinDeadline(deps, exportDeadline(label), (run) => runExport(host, scope, run, deps.pipeline));
   } catch (e) {
+    // The deadline: the result is dropped and nothing is written, not even the result file of a broken run.
+    if (e instanceof CliActionError) throw e;
     // As the command does: an old result file with ok:true must not survive a run that broke.
     if (scope.entryPath !== "") await writeCrashedRun(host, scope.entryPath, errorMessage(e));
     throw new CliActionError("failed", `the export of ${label} broke off: ${errorMessage(e)}`, scope.entryPath === "" ? "No page was written." : "No page was written; the result file next to the entry note says ok:false.");
   }
-  if (drawn.timedOut) throw deadlinePassed(deps, label);
-  const result = drawn.value;
   const entry = result.entryPath;
   if (entry === undefined) throw nothingToExport(label, result, limit);
   // A run that writes a page may let Obsidian create the attachment folder; a run that stops before the page does not ask Obsidian for it.
@@ -237,7 +223,7 @@ async function doExport(host: CliHost, deps: CliDeps, call: CliCall): Promise<Cl
     // A run that stopped reports its findings, not the unusable destination.
     const stopped = findingsAnswer(result.findings, limit);
     throw new CliActionError(
-      "failed", `the export of ${label} failed with ${plural(stopped.errors, "error")}; no page was written`,
+      "failed", `the export of ${label} failed with ${cliCount(stopped.errors, "error")}; no page was written`,
       stopped.lines[0], { data: { ...setData(scope, result, entry), ...stopped.data } },
     );
   }
@@ -254,14 +240,14 @@ async function doExport(host: CliHost, deps: CliDeps, call: CliCall): Promise<Cl
   if (!written.ok) {
     const stored = await adapter.exists(paths.json);
     throw new CliActionError(
-      "failed", `the export of ${label} failed with ${plural(found.errors, "error")}; no page was written${stored ? ` (${paths.json} says ok:false)` : ""}`,
+      "failed", `the export of ${label} failed with ${cliCount(found.errors, "error")}; no page was written${stored ? ` (${paths.json} says ok:false)` : ""}`,
       found.lines[0], { effect: stored ? (hadResult ? "changed" : "created") : "unknown", ...(stored ? { paths: [paths.json] } : {}), data },
     );
   }
   const page = written.path ?? paths.html;
   const replaced = hadPage || hadResult;
   return {
-    summary: `Exported ${label} to ${page} (${plural(result.stats.notes, "note")}, ${result.stats.bytes} bytes${replaced ? ", replacing the files there" : ""}).`,
+    summary: `Exported ${label} to ${page} (${cliCount(result.stats.notes, "note")}, ${result.stats.bytes} bytes${replaced ? ", replacing the files there" : ""}).`,
     details: found.lines,
     effect: replaced ? "changed" : "created",
     paths: writeFailed ? [page] : [page, paths.json],
@@ -270,15 +256,13 @@ async function doExport(host: CliHost, deps: CliDeps, call: CliCall): Promise<Cl
 }
 
 async function runCheck(host: CliHost, deps: CliDeps, call: CliCall): Promise<CliOutcome> {
-  const limit = findingsLimit(call);
+  const limit = FINDINGS.read(call.values);
   const note = cliTargetNote(call);
   const nothingKept = (): CliActionError => new CliActionError("refused", 'the output destination is "Share / open in another app": there is no page in the vault to compare with', 'Change "Output destination" in the settings of the plugin to a place in the vault.');
   if (outputTarget(host).destination === "share") throw nothingKept();
   const scope = await scopeForCheck(host, note.path);
-  const drawn = await withinDeadline(deps, (run) => checkExport(host, scope, run, deps.pipeline));
-  const late = (): CliActionError => new CliActionError("failed", `the check of ${note.path} did not finish within ${seconds(deps)} s`, "Run Check HTML export in the app, which has no deadline.");
-  if (drawn.timedOut) throw late();
-  const check = drawn.value;
+  const deadline = { what: `the check of ${note.path}`, hint: "Run Check HTML export in the app, which has no deadline." };
+  const check = await withinDeadline(deps, deadline, (run) => checkExport(host, scope, run, deps.pipeline));
   if (!drewHidden(check.findings) && (check.status === "same" || check.status === "differs" || check.status === "failed")) {
     host.updateFindings?.(check.findings.map((f) => toResultFinding(f, t)));
   }
@@ -297,10 +281,10 @@ async function runCheck(host: CliHost, deps: CliDeps, call: CliCall): Promise<Cl
     case "nothing-to-compare":
       throw nothingKept();
     case "cancelled":
-      throw late();
+      throw new CliActionError("failed", `${deadline.what} did not finish within ${(deps.deadlineMs ?? CLI_DEADLINE_MS) / 1000} s`, deadline.hint);
     case "failed":
       if (drewHidden(check.findings)) throw HIDDEN();
-      throw new CliActionError("failed", `a fresh export of ${scopeLabel(scope)} stops with ${plural(found.errors, "error")}, so ${check.path} was not compared`, found.lines[0], { data });
+      throw new CliActionError("failed", `a fresh export of ${scopeLabel(scope)} stops with ${cliCount(found.errors, "error")}, so ${check.path} was not compared`, found.lines[0], { data });
   }
 }
 
@@ -312,18 +296,18 @@ const kept = (path: string): CliOutcome => ({ summary: `${path} already has a hy
 
 function recipeOutcome(path: string, plan: Exclude<RecipePlan, { state: "exists" }>, preview: boolean, limit: number): CliOutcome {
   const lines = ["hypertext:", ...plan.block.split("\n")];
-  const shown = lines.slice(0, limit);
+  const cut = cliShown(lines, limit, { max: 500 });
   return {
     summary: preview ? `Would add this recipe to the front matter of ${path}.` : `Added the export recipe to the front matter of ${path}.`,
-    details: [...shown, ...(lines.length > shown.length ? [`${lines.length - shown.length} more lines (limit=${limit})`] : [])],
+    details: [...cut.shown, ...cut.more],
     effect: "changed",
     paths: [path],
-    data: { note: path, block: shown.join("\n"), block_lines: lines.length },
+    data: { note: path, block: cut.shown.join("\n"), block_lines: cut.total },
   };
 }
 
 async function recipeStep(app: App, call: CliCall, write: boolean): Promise<CliOutcome> {
-  const limit = cliNumberParam(call.values, "limit", { fallback: BLOCK_LIMIT, min: 1, max: 500, whole: true });
+  const limit = BLOCK.read(call.values);
   const note = cliTargetNote(call);
   const plan = await planRecipe(app, note, readObsidianLanguage() ?? "en");
   if (plan.state === "exists") return kept(note.path);
@@ -350,7 +334,6 @@ export function hypertextCliActions(plugin: CliHost, deps: CliDeps = {}): CliAct
       slot.finish();
     }
   };
-  const limit = { name: "limit", value: "<n>", description: `How many findings to list (default ${FINDINGS_LIMIT}).` };
   const waits = `The answer comes when the notes are drawn; after ${CLI_DEADLINE_MS / 1000} s the command ends with an error.`;
   return [
     {
@@ -358,7 +341,7 @@ export function hypertextCliActions(plugin: CliHost, deps: CliDeps = {}): CliAct
       description: `Draw the export of a note again and compare it byte for byte with the page at the destination; writes nothing. ${waits}`,
       writes: false,
       scope: ["path", "file"],
-      params: [limit],
+      params: [FINDINGS.param],
       run: (call) => runCheck(host(), deps, call),
     },
     {
@@ -368,7 +351,7 @@ export function hypertextCliActions(plugin: CliHost, deps: CliDeps = {}): CliAct
       writes: true,
       dryRun: true,
       scope: ["path", "file", "folder"],
-      params: [{ name: "entry", value: "<vault-path>", description: "With folder=: the entry note; without it the folder note, else the first note." }, limit],
+      params: [{ name: "entry", value: "<vault-path>", description: "With folder=: the entry note; without it the folder note, else the first note." }, FINDINGS.param],
       writesTo: { description: "The destination of the settings (beside the entry note, or the export folder): <name>.html and <name>.export.json.", state: "export_destination" },
       preview: (call) => previewExport(host(), deps, call),
       run: oneAtATime,
@@ -380,7 +363,7 @@ export function hypertextCliActions(plugin: CliHost, deps: CliDeps = {}): CliAct
       dryRun: true,
       confirm: "overwrite",
       scope: ["path", "file"],
-      params: [{ name: "limit", value: "<n>", description: `How many lines of the block to show (default ${BLOCK_LIMIT}).` }],
+      params: [BLOCK.param],
       preview: (call) => recipeStep(call.app, call, false),
       run: (call) => recipeStep(call.app, call, true),
     },

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.153.1, src/apps/hypertext-exporter/core/base-css.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.158.0, src/apps/hypertext-exporter/core/base-css.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Grundgestaltung der erzeugten Seite (Spec 10.13): Aufbau der Seite und Obsidians gerenderte Elemente.
  * Sie benutzt ausschließlich Tokens (`--ht-*`) und keine Farbe als Literal; nur der Druckblock am Ende
@@ -469,6 +469,15 @@ th {
 .mermaid {
   max-width: 100%;
   overflow-x: auto;
+  /* Obsidians Zeichner (pele) färbt über --pele-* mit festem dunkelgrauem Rückfall; ohne diese Abbildung verschwinden Kanten und Pfeilspitzen im dunklen Schema. */
+  --pele-bg: var(--ht-ground);
+  --pele-fg: var(--ht-text);
+  --pele-muted: var(--ht-text-dim);
+  --pele-line: var(--ht-text-dim);
+  --pele-surface: var(--ht-surface);
+  --pele-surface-alt: var(--ht-highlight);
+  --pele-border: var(--ht-border);
+  --pele-accent: var(--ht-accent);
 }
 
 .mermaid svg {

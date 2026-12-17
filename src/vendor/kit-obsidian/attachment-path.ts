@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.153.1, src/obsidian/attachment-path.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.158.0, src/obsidian/attachment-path.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** attachment-path — the path Obsidian would give a new attachment, asked without the side effect of asking Obsidian.
  *
  *  `fileManager.getAvailablePathForAttachment(name, sourcePath)` is the one honest source for that path, but it CREATES the attachment
@@ -68,15 +68,28 @@ function plainAttachmentName(fileName: string): string | null {
 }
 
 /**
+ * Obsidian's setting "default location for new attachments" (`attachmentFolderPath`) as stored: `/` the vault root, `./` the folder of the
+ * note, `./x` a subfolder below it, anything else a fixed folder. `null`: it cannot be read (`vault.getConfig` is not public API, it throws
+ * or answers no text). Never throws.
+ */
+export function readAttachmentFolderSetting(app: App): string | null {
+  try {
+    const vault = app.vault as unknown as VaultInternals;
+    const setting = typeof vault.getConfig === "function" ? vault.getConfig("attachmentFolderPath") : undefined;
+    return typeof setting === "string" ? setting : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * The vault path a new attachment named `fileName` (with its extension) would get for the note at `sourcePath`, without creating the
  * attachment folder. `null`: it cannot be said without the app creating it (see the module head). Rejects only if the app's own call does.
  */
 export async function peekAttachmentPath(app: App, fileName: string, sourcePath: string): Promise<string | null> {
-  const vault = app.vault as unknown as VaultInternals;
   const fileManager = app.fileManager as unknown as FileManagerInternals;
-  if (typeof vault.getConfig !== "function" || typeof fileManager.getAvailablePathForAttachment !== "function") return null;
-  const setting = vault.getConfig("attachmentFolderPath");
-  if (typeof setting !== "string") return null;
+  const setting = readAttachmentFolderSetting(app);
+  if (setting === null || typeof fileManager.getAvailablePathForAttachment !== "function") return null;
   const folder = attachmentFolderFor(app, setting, sourcePath);
   if (isRoot(folder) || entryAt(app, folder) !== null) return normalizePath(await fileManager.getAvailablePathForAttachment(fileName, sourcePath));
   const name = plainAttachmentName(fileName);

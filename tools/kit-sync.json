@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.153.1"
+      "ref": "0.158.0"
     },
     "code-kit": {
-      "ref": "0.124.0"
+      "ref": "0.127.2"
     }
   },
   "targets": [
@@ -144,7 +144,8 @@
         "theme-roles",
         "theme-vars",
         "decode-entities",
-        "iso-date"
+        "iso-date",
+        "list-summary"
       ]
     },
     {
@@ -231,7 +232,8 @@
         "theme-settings",
         "theme-source-store",
         "watch-folder",
-        "cli-export"
+        "cli-export",
+        "plugin-host"
       ],
       "rewrite": [
         [

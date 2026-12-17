@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.153.1, src/apps/hypertext-exporter/obsidian/pipeline.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.158.0, src/apps/hypertext-exporter/obsidian/pipeline.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Der Ablauf (Bauplan Task 12, Spec 10.2): die feste Folge der Schritte, vom Sammeln der Menge bis zur fertigen Seite, dazu der Prüfbefehl und die Schnittstelle für die Kommandozeile.
 // Hier wird nur verdrahtet; jeder Baustein steht in seiner Datei (Menge `core/set`, Zeichnen `obsidian/render`, Medien `obsidian/media`, Marken und Aufklappen `core/structure`,
 // Übersichten `core/overview`, Seite `core/page`, Endprüfung `core/final-check`). Geschrieben wird nicht hier, sondern von `writeExport` (`output.ts`).
@@ -37,6 +37,7 @@ import { baseName, splitFileName } from '../../../kit/rel-path';
 import { createRunSlot, type RunSlot } from '../../../kit/run-slot';
 import { sha256HexUtf8 } from '../../../kit/sha256';
 import { vaultDirname } from '../../../kit/vault-path';
+import { enabledPluginIds, installedPlugins } from '../../../kit-obsidian/plugin-host';
 import type { InlineMediaPorts } from '../../../kit-obsidian/inline-media';
 import { readObsidianLanguage } from '../../../kit-obsidian/plugin-language';
 import { resolveLinkTarget } from '../../../kit-obsidian/resolve-link';
@@ -258,12 +259,10 @@ function readBasePath(app: App): string | null {
   return typeof adapter.getBasePath === 'function' ? adapter.getBasePath() : null;
 }
 
-/** Die aktivierten Community-Plugins für den vollen Stempel; die Liste führt Obsidian nicht in der öffentlichen Schnittstelle, deshalb nur lesend und defensiv. */
+/** Die aktivierten Community-Plugins für den vollen Stempel (Kit `plugin-host`, nur lesend). */
 function enabledPlugins(app: App): Array<{ id: string; version: string }> {
-  const registry = (app as unknown as { plugins?: { enabledPlugins?: Set<string>; manifests?: Record<string, { version?: string } | undefined> } }).plugins;
-  const enabled = registry?.enabledPlugins;
-  if (enabled === undefined) return [];
-  return Array.from(enabled).map((id) => ({ id, version: registry?.manifests?.[id]?.version ?? '' }));
+  const versions = new Map(installedPlugins(app).map((p) => [p.id, p.version]));
+  return enabledPluginIds(app).map((id) => ({ id, version: versions.get(id) ?? '' }));
 }
 
 /**
