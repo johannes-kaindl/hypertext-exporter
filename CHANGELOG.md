@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Security
+
+- The final check also reads URL attributes of the parsed page and rejects file:, app: and capacitor: targets written without slashes (e.g. file:etc/passwd, in srcset, cite, background, ping).
+
+### Fixed
+
+- Mermaid edges and arrowheads are visible on the exported page in the dark scheme.
+
 ## [0.7.0] — 2026-12-13
 
 ### Changed
