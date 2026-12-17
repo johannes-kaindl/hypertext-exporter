@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.7.1] — 2026-12-17
+
 ### Security
 
 - The final check also reads URL attributes of the parsed page and rejects file:, app: and capacitor: targets written without slashes (e.g. file:etc/passwd, in srcset, cite, background, ping).
