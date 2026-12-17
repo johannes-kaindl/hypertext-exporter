@@ -77,7 +77,7 @@ const VAULT_NAME = `${REPO_NAME}-smoke`;
 let PORT = 0;
 
 /** Soll-Liste (Nenner der Bilanz). */
-const PUNKTE = ["P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9", "P10", "P11", "P12", "P13"] as const;
+const PUNKTE = ["P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9", "P10", "P11", "P12", "P13", "P14"] as const;
 
 /** Alle Befehle des Plugins (UI-STANDARD §11, Bauplan Task 13 Step 2). */
 const BEFEHLE = ["export-folder", "export-current-note", "check-export", "open-export", "insert-recipe", "open-view"] as const;
@@ -140,6 +140,7 @@ function zeigeVertrag(): void {
   console.log("  P10  Kaskade: dieselben Regeln aus dem Stylesheet von Obsidian, durch filterMathCss geordnet (ein Blatt, zwei Blaetter vertauscht), in die Seite gelegt: berechnete Stile gleich");
   console.log("  P11  Druck: rohes details der Seite unter print: ::details-content sichtbar, Text im PDF (printToPDF, pdftotext), Gegenprobe mit versteckender Regel; Range.getBoundingClientRect nur mitgeschrieben");
   console.log(`  P13  Theme: je ein Export mit webpage-theme ${THEME_PROBEN.map((p) => `${p.wahl} (${p.art})`).join(", ")}: Grund und Text der Seite in headless Chrome hell und dunkel gleich den Farben der Probe; Gegenprobe: ohne webpage-theme keine der Farben`);
+  console.log("  P14  Mermaid: Kanten und Pfeilspitzen des Flussdiagramms der Seite haben in headless Chrome hell und dunkel einen sichtbaren Strich (berechnete Farbe weicht vom Grund ab, Breite > 0); die Meldung nennt je Modus Zahl der Kanten, Strichfarbe, Breite und Pfeilspitzen");
   console.log("  P12  Suche: die Seite traegt genau ein <script>, dessen SHA-256 in der CSP steht; als file:// in headless Chrome ohne CSP-Verletzung, der Werkzeug-Block erscheint; ein Wort aus dem Beispiel (Eingabe per Protokoll) blendet Bereiche ohne Treffer aus, hebt hervor und zaehlt, Escape stellt den Stand davor her; Gegenprobe: ein Byte im Skript geaendert, dann bleibt der Block verborgen und die CSP meldet eine Verletzung");
 }
 
@@ -732,6 +733,37 @@ async function lauf(gegenprobe: boolean): Promise<void> {
       } finally {
         await chrome.stoppe();
         for (const ordner of aufraeumen) rmSync(ordner, { recursive: true, force: true });
+      }
+    });
+
+    await bilanz.punkt("P14", async () => {
+      const chrome = await oeffneSeiteInChrome(seiteImVault, CHROME_PORT);
+      try {
+        const MESSE = `
+          const svg = document.querySelector(".mermaid svg");
+          if (!svg) return { svg: false };
+          const kanten = [...svg.querySelectorAll("path.flowchart-link, .edgePaths path, path[class*='link'], path[class*='edge']")];
+          const cs = kanten.map((k) => getComputedStyle(k));
+          return {
+            svg: true, kanten: kanten.length,
+            stroke: [...new Set(cs.map((c) => c.stroke))], breite: [...new Set(cs.map((c) => c.strokeWidth))],
+            spitzen: svg.querySelectorAll("marker").length, stylesImSvg: svg.querySelectorAll("style").length,
+            grund: getComputedStyle(document.body).backgroundColor,
+          };
+        `;
+        interface Kanten { svg: boolean; kanten?: number; stroke?: string[]; breite?: string[]; spitzen?: number; stylesImSvg?: number; grund?: string }
+        const ergebnis: Record<string, Kanten> = {};
+        for (const modus of ["light", "dark"]) {
+          await chrome.cdp.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: modus }] });
+          await new Promise((r) => setTimeout(r, 400));
+          ergebnis[modus] = await chrome.cdp.evaluate<Kanten>(MESSE);
+        }
+        const sichtbar = (k: Kanten): boolean =>
+          k.svg && (k.kanten ?? 0) > 0 && (k.stroke ?? []).some((c) => c !== "none" && c !== k.grund) && (k.breite ?? []).some((b) => parseFloat(b) > 0);
+        const zeile = (m: string, k: Kanten): string => (k.svg ? `${m}: ${k.kanten} Kanten, Strich ${k.stroke?.join("|")}, Breite ${k.breite?.join("|")}, ${k.spitzen} Spitzen, ${k.stylesImSvg} style im SVG, Grund ${k.grund}` : `${m}: kein Mermaid-SVG auf der Seite`);
+        bilanz.record("P14", sichtbar(ergebnis.light) && sichtbar(ergebnis.dark), `${chrome.version}; ${zeile("hell", ergebnis.light)}; ${zeile("dunkel", ergebnis.dark)}`);
+      } finally {
+        await chrome.stoppe();
       }
     });
 
