@@ -742,7 +742,7 @@ async function lauf(gegenprobe: boolean): Promise<void> {
         const MESSE = `
           const svg = document.querySelector(".mermaid svg");
           if (!svg) return { svg: false };
-          const kanten = [...svg.querySelectorAll("path.flowchart-link, .edgePaths path, path[class*='link'], path[class*='edge']")];
+          const kanten = [...svg.querySelectorAll(".pele-edges path, path.flowchart-link, .edgePaths path")];
           const cs = kanten.map((k) => getComputedStyle(k));
           return {
             svg: true, kanten: kanten.length,
