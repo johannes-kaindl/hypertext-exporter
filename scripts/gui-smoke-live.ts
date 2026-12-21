@@ -16,8 +16,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { Cdp, pollUntil, type CdpTarget } from "../../../tools/obsidian-cdp/cdp.js";
-import { Vorbedingung } from "../../../tools/obsidian-cdp/bilanz.js";
+import { Cdp, pollUntil, type CdpTarget } from "../../tools/obsidian-cdp/cdp.js";
+import { Vorbedingung } from "../../tools/obsidian-cdp/bilanz.js";
 
 export const CHROME_PORT_STANDARD = 9844;
 /** Frist fuer das Ende nach `Browser.close`: gemessen 2026-12-13 unter Chrome 159 0,8 bis 11,6 s (10 Starts, der erste am laengsten), deshalb nicht 10 s. */

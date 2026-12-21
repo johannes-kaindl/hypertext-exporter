@@ -15,7 +15,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { argv, cwd } from "node:process";
 
-import { parseArgs, runDriver, Vorbedingung } from "../../../tools/obsidian-cdp/bilanz.js";
+import { parseArgs, runDriver, Vorbedingung } from "../../tools/obsidian-cdp/bilanz.js";
 import { oeffneSeiteInChrome } from "./gui-smoke-live.js";
 
 const REPO_ROOT = cwd();

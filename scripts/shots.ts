@@ -8,7 +8,7 @@
  * Lauf (eine Befehlszeile, Staging-Vault `hypertext-exporter-smoke`, Zweitinstanz 9845, headless Chrome 9844; beide Locks vorher, `--exclusive focus`):
  *   export REPO=hypertext-exporter VAULT=hypertext-exporter-smoke PORT=9845 RUNNER=shots SETUP_BEFEHL='npm run shots -- --setup' \
  *     && python3 ~/.claude/hooks/obsidian-cdp-lock.py acquire --label hypertext-exporter --intent "README-Bilder" --exclusive focus --port 9845 --ttl 600 --warten 540 \
- *     && ../../tools/obsidian-cdp/messlauf.sh
+ *     && ../tools/obsidian-cdp/messlauf.sh
  * Der Treiber startet Chrome selbst (eigenes Profil, Port 9844, `--chrome-port` aendert ihn; nie 9222, nie der Port der Zweitinstanz) und beendet es am Ende.
  *
  * Schalter:
@@ -39,10 +39,10 @@ import {
   requireVisible,
   setAppConfig,
   type Cdp,
-} from "../../../tools/obsidian-cdp/cdp.js";
-import { createBilanz, parseArgs, runDriver, Vorbedingung, type Bilanz } from "../../../tools/obsidian-cdp/bilanz.js";
-import { boxOf, capture, setWindowSize, writeShot, type Rect } from "../../../tools/obsidian-cdp/shot.js";
-import { buildVault, stagingVaultDir } from "../../../tools/obsidian-cdp/vault.js";
+} from "../../tools/obsidian-cdp/cdp.js";
+import { createBilanz, parseArgs, runDriver, Vorbedingung, type Bilanz } from "../../tools/obsidian-cdp/bilanz.js";
+import { boxOf, capture, setWindowSize, writeShot, type Rect } from "../../tools/obsidian-cdp/shot.js";
+import { buildVault, stagingVaultDir } from "../../tools/obsidian-cdp/vault.js";
 import { CHROME_PORT_STANDARD, oeffneSeiteInChrome, type ChromeSeite } from "./gui-smoke-live.js";
 
 const REPO_NAME = "hypertext-exporter";

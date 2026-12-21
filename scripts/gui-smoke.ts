@@ -54,10 +54,10 @@ import {
   reopenNote,
   requireVisible,
   type Cdp,
-} from "../../../tools/obsidian-cdp/cdp.js";
+} from "../../tools/obsidian-cdp/cdp.js";
 import { filterMathCss } from "../src/vendor/kit-app/hypertext-exporter/core/math-css.js";
-import { createBilanz, parseArgs, runDriver, Vorbedingung } from "../../../tools/obsidian-cdp/bilanz.js";
-import { buildVault, stagingVaultDir } from "../../../tools/obsidian-cdp/vault.js";
+import { createBilanz, parseArgs, runDriver, Vorbedingung } from "../../tools/obsidian-cdp/bilanz.js";
+import { buildVault, stagingVaultDir } from "../../tools/obsidian-cdp/vault.js";
 import {
   CHROME_PORT_STANDARD,
   DRUCK_MESSUNG,
