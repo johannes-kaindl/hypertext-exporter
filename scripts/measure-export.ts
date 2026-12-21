@@ -36,9 +36,9 @@ import {
   pollUntil,
   requireVisible,
   type Cdp,
-} from "../../tools/obsidian-cdp/cdp.js";
-import { createBilanz, parseArgs, runDriver, Vorbedingung } from "../../tools/obsidian-cdp/bilanz.js";
-import { buildVault, stagingVaultDir } from "../../tools/obsidian-cdp/vault.js";
+} from "../../../tools/obsidian-cdp/cdp.js";
+import { createBilanz, parseArgs, runDriver, Vorbedingung } from "../../../tools/obsidian-cdp/bilanz.js";
+import { buildVault, stagingVaultDir } from "../../../tools/obsidian-cdp/vault.js";
 
 const PLUGIN_ID = "hypertext-exporter";
 const REPO_ROOT = cwd();
