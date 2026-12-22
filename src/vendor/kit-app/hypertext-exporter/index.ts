@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.158.0, src/apps/hypertext-exporter/index.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.160.0, src/apps/hypertext-exporter/index.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Hypertext Exporter als App im Kit (Welle 42): ein Ordner (oder eine Notiz) Markdown-Notizen mit Frontmatter wird deterministisch zu einer eigenständigen, aufklappbaren HTML-Seite.
  *  Das Plugin im Repo trägt nur Manifest, `main.ts` (Klasse `extends Plugin`, ruft `mountHypertextExporter`), `styles.css` (Kopie von `HYPERTEXT_EXPORTER_CSS` aus `./css`) und Doku.
  *  Kein Export über das Haupt-Barrel; vendort wird `src/apps/hypertext-exporter/` nach `src/vendor/kit-app/hypertext-exporter/`. */
@@ -11,6 +11,7 @@ import type { ExportApi } from "./obsidian/pipeline";
 import type { HtHubView } from "./obsidian/hub-view";
 import type { HtSettings } from "./obsidian/settings";
 import { HYPERTEXT_EXPORTER_STRINGS_DE, HYPERTEXT_EXPORTER_STRINGS_EN } from "./strings";
+import { watchExternalSettings } from "../../kit-obsidian/external-settings";
 
 /** Was `mountHypertextExporter` am Plugin-Objekt bereitstellt (die Naht für Kommandozeile, GUI-Smoke, Messtreiber und Tests). */
 export interface HypertextExporterSeam {
@@ -37,7 +38,10 @@ export async function mountHypertextExporter(plugin: Plugin): Promise<HypertextE
     showFindings: { value: (findings: ResultFinding[]) => app.showFindings(findings), configurable: true },
     openView: { value: () => app.openView(), configurable: true },
   });
+  // Vor dem ersten loadData: Sync vom anderen Gerät neu einlesen (Kit `external-settings`).
+  const external = watchExternalSettings(plugin, () => app.settings, (data) => { app.reloadSettings(data); });
   await app.load();
+  external.ready();
   return app;
 }
 

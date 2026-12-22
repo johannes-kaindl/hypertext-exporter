@@ -1,8 +1,8 @@
-// vendored from obsidian-kit@0.158.0, src/apps/hypertext-exporter/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.160.0, src/apps/hypertext-exporter/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // The plugin's actions at the Obsidian CLI (`hypertext-exporter:<name>`), under the contract of the kit (`cli-actions`).
 // Each action translates parameters into the call the commands make (`runExport`, `writeExport`, `checkExport`, `planRecipe`, `writeRecipe`)
 // and the result into an answer. The answers are English and do not go through the interface language; the result file keeps it.
-import { normalizePath, TFile, type App } from "obsidian";
+import { normalizePath, type App } from "obsidian";
 import { CODES } from "../core/finding-codes";
 import { countFindings, sortFindings } from "../core/findings";
 import { exportOk, toResultFinding, type ResultFinding } from "../core/result-file";
@@ -10,7 +10,7 @@ import type { ExportResult, ExportScope, Finding, RunControl } from "../core/typ
 import { isInFolder } from "../../../kit/folder-scope";
 import { CliActionError, CLI_DEADLINE_MS, cliCount, cliLimit, cliShown, cliStateText, cliWithDeadline, type CliErrorExtra, type CliOutcome } from "../../../kit/cli-contract";
 import { errorMessage } from "../../../kit/error-message";
-import { getLang, setLang, t } from "../../../kit/i18n";
+import { t, withLang } from "../../../kit/i18n";
 import { createRunSlot, type RunSlot } from "../../../kit/run-slot";
 import { createMacrotaskPause } from "../../../kit/macrotask-pause";
 import type { TimeoutTimers } from "../../../kit/timeout";
@@ -55,24 +55,13 @@ export function cliState(host: CliHost, deps: CliDeps = {}): Record<string, unkn
   };
 }
 
-/** The sentences of the findings in English. Synchronous, so no other code sees the switched language. */
-function inEnglish<T>(work: () => T): T {
-  const before = getLang();
-  setLang("en");
-  try {
-    return work();
-  } finally {
-    setLang(before);
-  }
-}
-
 interface FindingsAnswer { errors: number; lines: string[]; data: Record<string, unknown> }
 
 function findingsAnswer(findings: Finding[], limit: number): FindingsAnswer {
   const sorted = sortFindings(findings);
   const counts = countFindings(sorted);
   const cut = cliShown(sorted, limit, { max: 500 });
-  const shown: ResultFinding[] = inEnglish(() => cut.shown.map((f) => toResultFinding(f, t)));
+  const shown: ResultFinding[] = withLang("en", () => cut.shown.map((f) => toResultFinding(f, t)));
   const lines = shown.map((f) => `${f.severity} ${f.code}${f.notePath === undefined ? "" : ` in ${f.notePath}`}: ${f.message}`);
   lines.push(...cut.more);
   return {
@@ -121,8 +110,8 @@ function exportScopeOf(app: App, call: CliCall): ExportScope {
   if (target?.kind !== "folder") throw new CliActionError("usage", "export needs a target", "Give path=, file= or folder=.");
   const folder = target.folder.isRoot() ? "" : target.folder.path;
   if (entry === undefined) return { kind: "folder", folder, entryPath: "" };
-  const file = app.vault.getAbstractFileByPath(normalizePath(entry));
-  if (!(file instanceof TFile)) throw new CliActionError("not-found", `no note at "${entry}"`, "entry= takes the exact path of a note from the vault root.");
+  const file = app.vault.getFileByPath(normalizePath(entry));
+  if (!file) throw new CliActionError("not-found", `no note at "${entry}"`, "entry= takes the exact path of a note from the vault root.");
   const note = cliMarkdownFile(file);
   if (!isInFolder(note.path, folder, { root: true })) {
     throw new CliActionError("usage", `${note.path} is not in folder ${folder}`, "The entry note has to be a note of the folder, as in the panel.");

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.158.0, src/apps/hypertext-exporter/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.160.0, src/apps/hypertext-exporter/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Plugin-Klasse als App (Welle 42, aus hypertext-exporter@0.2.0 `src/main.ts` gehoben): Einstellungen, Ansicht, Befehle, Ribbon, Befehle am Obsidian-CLI. Erfüllt die Hosts von Ablauf, Aktionen und CLI. */
 import { createRunSlot } from "../../../kit/run-slot";
 import type { App, Plugin, PluginManifest, WorkspaceLeaf } from "obsidian";
@@ -29,6 +29,8 @@ export class HypertextExporterApp {
   /** Ein Export zur Zeit, über Ansicht, Befehle, Dateimenü und CLI. */
   readonly exporting = createRunSlot();
 
+  private settingTab: HtSettingTab | null = null;
+
   constructor(readonly plugin: Plugin) {}
 
   get app(): App {
@@ -55,12 +57,20 @@ export class HypertextExporterApp {
     // Die Theme-Liste der Einstellungsseite; gelesen wird sie beim Zeichnen der Seite und bei jedem Export, nie beim Start.
     const tab = new HtSettingTab(this.app, plugin, this, webpageThemeStore(this.app, () => this.settings));
     plugin.addSettingTab(tab);
+    this.settingTab = tab;
     // Ausgabeziel und Themen-Ordner können beim Settings Assistant wechseln, während die Seite offen ist: Zeilen und Ansicht zeigen den Wert, der gilt.
     const followShared = (): void => { refreshSettingsTab(tab); this.refreshViews(); };
     watchOutputTarget(this.app, plugin, followShared);
     watchSharedSetting(this.app, plugin, "themesFolder", () => { refreshSettingsTab(tab); });
     // Die Befehle am Obsidian-CLI (`hypertext-exporter:status` und die Aktionen aus `./cli`); ohne die Schnittstelle passiert nichts.
     registerCliActions(plugin, hypertextCliActions(this), { state: () => cliState(this) });
+  }
+
+  /** data.json kam von außen (Sync): derselbe Prüfweg wie beim Start, ohne zu speichern. */
+  reloadSettings(data: Record<string, unknown>): void {
+    this.settings = loadSettings(data);
+    if (this.settingTab) refreshSettingsTab(this.settingTab);
+    this.refreshViews();
   }
 
   async saveSettings(): Promise<void> {

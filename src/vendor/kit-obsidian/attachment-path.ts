@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.158.0, src/obsidian/attachment-path.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.160.0, src/obsidian/attachment-path.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** attachment-path — the path Obsidian would give a new attachment, asked without the side effect of asking Obsidian.
  *
  *  `fileManager.getAvailablePathForAttachment(name, sourcePath)` is the one honest source for that path, but it CREATES the attachment
@@ -40,9 +40,11 @@ const NAME_MAX = 250;
 const isRoot = (folder: string): boolean => folder === "" || folder === "/";
 
 /** The folder the setting names for this source, normalised; the vault root is `""` or `/`, whichever `normalizePath` gives. */
-function attachmentFolderFor(app: App, setting: string, sourcePath: string): string {
+function attachmentFolderFor(app: App, setting: string, sourcePath: string, newNote = false): string {
   const source = sourcePath === "" ? app.workspace.getActiveFile() : app.vault.getAbstractFileByPath(sourcePath);
-  const noteDir = source instanceof TFile && source.path.includes("/") ? source.path.slice(0, source.path.lastIndexOf("/")) : "";
+  // `newNote`: the note is not there yet, its folder is the one named in the path (the app itself would read a missing source as the vault root).
+  const notePath = newNote && sourcePath !== "" ? sourcePath : source instanceof TFile ? source.path : "";
+  const noteDir = notePath.includes("/") ? notePath.slice(0, notePath.lastIndexOf("/")) : "";
   if (setting === "." || setting === "./") return normalizePath(noteDir);
   if (setting.startsWith("./")) return normalizePath(`${noteDir === "" ? "" : `${noteDir}/`}${setting.slice(2)}`);
   return normalizePath(setting);
@@ -94,4 +96,16 @@ export async function peekAttachmentPath(app: App, fileName: string, sourcePath:
   if (isRoot(folder) || entryAt(app, folder) !== null) return normalizePath(await fileManager.getAvailablePathForAttachment(fileName, sourcePath));
   const name = plainAttachmentName(fileName);
   return name === null ? null : `${folder}/${name}`;
+}
+
+/**
+ * The attachment folder a note that is not there yet would get, if it were created at `notePath` (`<folder>/<name>.md`): the setting read like
+ * `peekAttachmentPath` reads it, but the folder of the note is taken from the path, since the app reads a missing source as the vault root
+ * (`./x` would land in `x` at the root, measured at yijing-oracle on 1.15.1, Welle 48). Creates nothing. `null`: the setting cannot be read.
+ */
+export function peekAttachmentFolderForNewNote(app: App, notePath: string): string | null {
+  const setting = readAttachmentFolderSetting(app);
+  if (setting === null) return null;
+  const folder = attachmentFolderFor(app, setting, notePath, true);
+  return isRoot(folder) ? "" : folder;
 }

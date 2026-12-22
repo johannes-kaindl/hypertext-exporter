@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.158.0, src/apps/hypertext-exporter/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.160.0, src/apps/hypertext-exporter/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { RENDER_NOTE_STRINGS_DE, RENDER_NOTE_STRINGS_EN } from "../../kit-obsidian/render-note-strings";
 import { EXPORT_THEME_STRINGS_DE, EXPORT_THEME_STRINGS_EN, type ExportThemeStrings } from "../../kit-obsidian/theme-export";
 
@@ -26,8 +26,8 @@ export const HYPERTEXT_EXPORTER_STRINGS_EN: Record<string, string> = {
   ...themeFindingStrings(EXPORT_THEME_STRINGS_EN),
   "plugin.name": "Hypertext Exporter",
 
-  "view.title": "Hypertext Exporter",
-  "cmd.openView": "Open Hypertext Exporter",
+  "view.title": "Export sidebar",
+  "cmd.openView": "Open export sidebar",
   "cmd.exportFolder": "Export folder as HTML page…",
   "cmd.exportNote": "Export current note as HTML page",
   "cmd.checkExport": "Check HTML export",
@@ -203,8 +203,8 @@ export const HYPERTEXT_EXPORTER_STRINGS_DE: Record<string, string> = {
   ...themeFindingStrings(EXPORT_THEME_STRINGS_DE),
   "plugin.name": "Hypertext Exporter",
 
-  "view.title": "Hypertext Exporter",
-  "cmd.openView": "Hypertext Exporter öffnen",
+  "view.title": "Export-Seitenleiste",
+  "cmd.openView": "Export-Seitenleiste öffnen",
   "cmd.exportFolder": "Ordner als HTML-Seite exportieren…",
   "cmd.exportNote": "Aktuelle Notiz als HTML-Seite exportieren",
   "cmd.checkExport": "HTML-Export prüfen",
