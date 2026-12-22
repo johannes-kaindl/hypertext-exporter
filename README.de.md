@@ -31,7 +31,7 @@ Exportiert einen Ordner mit Markdown-Notizen als eine eigenständige HTML-Seite:
 
 ## Installation
 
-**Community-Plugin-Liste (empfohlen, sobald veröffentlicht):** *Einstellungen* → *Community-Plugins* → *Durchsuchen* → nach **„Hypertext Exporter“** suchen → installieren und aktivieren. Das Plugin steht noch nicht in der Liste.
+**Community-Plugin-Liste (empfohlen):** *Einstellungen* → *Community-Plugins* → *Durchsuchen* → nach **„Hypertext Exporter“** suchen → installieren und aktivieren.
 
 **Manuell:** `main.js`, `manifest.json` und `styles.css` aus einem [Release](https://github.com/johannes-kaindl/hypertext-exporter/releases) nach `<vault>/.obsidian/plugins/hypertext-exporter/` kopieren und unter *Community-Plugins* aktivieren.
 

@@ -29,7 +29,7 @@ Export a folder of Markdown notes as one self-contained HTML page: foldable, sea
 
 ## Install
 
-**Community plugin list (recommended, once published):** *Settings* → *Community plugins* → *Browse* → search for **"Hypertext Exporter"** → install and enable. The plugin is not in the list yet.
+**Community plugin list (recommended):** *Settings* → *Community plugins* → *Browse* → search for **"Hypertext Exporter"** → install and enable.
 
 **Manual install:** copy `main.js`, `manifest.json` and `styles.css` from a [release](https://github.com/johannes-kaindl/hypertext-exporter/releases) into `<vault>/.obsidian/plugins/hypertext-exporter/`, then enable it under *Community plugins*.
 

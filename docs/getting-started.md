@@ -4,7 +4,7 @@ This walks you from the install to your first page: a folder of three notes, exp
 
 ## 1. Install
 
-*Settings* → *Community plugins* → *Browse* → search for **Hypertext Exporter** → *Install* → *Enable*. Until the plugin is listed there, see the [README](https://github.com/johannes-kaindl/hypertext-exporter/blob/main/README.md#install) for the manual and BRAT routes.
+*Settings* → *Community plugins* → *Browse* → search for **Hypertext Exporter** → *Install* → *Enable*. For the manual and BRAT routes see the [README](https://github.com/johannes-kaindl/hypertext-exporter/blob/main/README.md#install).
 
 ## 2. Write a few notes
 
