@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.8.0] — 2026-12-22
+
 ### Added
 
 - State grids (`grids`) and package output (`output: package`, and `auto` above `output_limit_mb`): index.html plus media files, shared as a ZIP; existing files that the plugin did not write are never overwritten; large media go into the package without being turned into data: URLs first.
