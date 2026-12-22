@@ -78,7 +78,7 @@ The Findings tab shows `media.later` or `media.not-embedded`, and the page shows
 
 **Cause:** this version embeds images (PNG, JPEG, GIF, WebP, AVIF and SVG), audio and video. PDF files and other attachments are not embedded yet (`media.later`). A single medium larger than `output_limit_mb` (20 MB unless the recipe says otherwise) is left out (`media.not-embedded`, with its size).
 
-**Fix:** for a large file, raise `output_limit_mb` in the recipe or use a smaller file. For a PDF there is none yet; the file name stays on the page so the reader knows what was there.
+**Fix:** use `output: package` (the medium becomes a file beside the page), raise `output_limit_mb`, or use a smaller file. For a PDF there is none yet; the file name stays on the page so the reader knows what was there.
 
 ## An image with a web address is missing
 
@@ -100,9 +100,9 @@ The Findings tab shows `link.outside` or `link.unresolved`.
 
 The Findings tab shows `math.font-url`.
 
-**Cause:** the maths fonts are not embedded in this version, so formulas use a fallback font.
+**Cause:** a maths font could not be loaded from the app, so formulas use a fallback font.
 
-**Fix:** none; the formulas are correct, only their letter shapes differ.
+**Fix:** restart Obsidian and export again; the formulas are correct, only their letter shapes differ.
 
 ## The search field is missing
 
@@ -113,3 +113,17 @@ The Findings tab shows `math.font-url`.
 ## Getting help
 
 Still stuck? [Open an issue](https://github.com/johannes-kaindl/hypertext-exporter/issues) with your Obsidian version, the plugin version (*Settings* → *Community plugins*) and what you expected to happen.
+
+## Nothing was written: the package folder holds other files
+
+The Findings tab shows `output.package-foreign`.
+
+**Cause:** the folder `<name>-package/` (or a file in it) exists and this plugin did not write it, or you edited the exported page.
+
+**Fix:** move or rename the folder, or rename the entry note, and export again.
+
+## The export stops with `final.forbidden` although the note has no such link
+
+**Cause:** the finished page is checked as text. A note that only mentions an address such as `file:///x` (also written as an entity or percent encoded, and also inside a code block) counts, so that no local address can reach the page.
+
+**Fix:** write the address differently, for example with a space after the colon.

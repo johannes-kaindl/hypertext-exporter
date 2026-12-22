@@ -77,7 +77,7 @@ const VAULT_NAME = `${REPO_NAME}-smoke`;
 let PORT = 0;
 
 /** Soll-Liste (Nenner der Bilanz). */
-const PUNKTE = ["P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9", "P10", "P11", "P12", "P13", "P14"] as const;
+const PUNKTE = ["P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9", "P10", "P11", "P12", "P13", "P14", "P15", "P16"] as const;
 
 /** Alle Befehle des Plugins (UI-STANDARD §11, Bauplan Task 13 Step 2). */
 const BEFEHLE = ["export-folder", "export-current-note", "check-export", "open-export", "insert-recipe", "open-view"] as const;
@@ -128,6 +128,8 @@ function erwarteteVersion(): string {
 
 function zeigeVertrag(): void {
   console.log(`Pruefpunkte — ${PUNKTE.length}\n`);
+  console.log(`  P15  Zustandsraster (grids): SVG mit Flaechen und Schraffur, Tabelle eingeklappt; dazu fi&#0;le im Code-Block und eine Entity-Probe`);
+  console.log(`  P16  output: package: index.html und media/ als file:// in Chrome, zweiter Lauf ok, fremde index.html bleibt`);
   console.log(`  P1   Plugin ${PLUGIN_ID} geladen, Version laut manifest.json (heute ${erwarteteVersion()})`);
   console.log(`  P2   alle sechs Befehle registriert (${BEFEHLE.join(", ")})`);
   console.log(`  P3   Befehl export-current-note auf ${EINSTIEG}: ${AUSGABE_HTML} und ${AUSGABE_JSON} da, Ergebnisdatei ok:true, jedes href="#…" der Seite hat ein Ziel`);
@@ -238,6 +240,29 @@ async function warteAufNeuere(cdp: Cdp, pfad: string, seit: number | null, was: 
     return Boolean(st) && st.mtime > ${seit ?? 0};
   `, 60_000, 200);
   if (!da) throw new Vorbedingung(`${was}: ${pfad} wurde nicht neu geschrieben (60 s)`);
+}
+
+async function schreibeNotiz(cdp: Cdp, pfad: string, text: string): Promise<void> {
+  await cdp.evaluate(`
+    const a = app.vault.adapter;
+    const ordner = ${JSON.stringify(pfad)}.split("/").slice(0, -1).join("/");
+    if (!(await a.exists(ordner))) await app.vault.createFolder(ordner);
+    const alt = app.vault.getAbstractFileByPath(${JSON.stringify(pfad)});
+    if (alt) await app.vault.modify(alt, ${JSON.stringify(text)}); else await app.vault.create(${JSON.stringify(pfad)}, ${JSON.stringify(text)});
+    await new Promise((r) => setTimeout(r, 1200));
+    return true;
+  `);
+}
+
+/** Notiz oeffnen, Befehl export-current-note, auf die neue Ergebnisdatei warten und sie lesen. */
+async function exportiere(cdp: Cdp, notiz: string, json: string): Promise<ErgebnisDatei> {
+  const vorher = await mtime(cdp, json);
+  await oeffne(cdp, notiz);
+  if (!(await fuehreAus(cdp, "export-current-note"))) throw new Vorbedingung("export-current-note war nicht verfuegbar");
+  await warteAufNeuere(cdp, json, vorher, `Export ${notiz}`);
+  const stand = await liesJson(cdp, json);
+  if (stand === null) throw new Vorbedingung(`${json} unlesbar`);
+  return stand;
 }
 
 interface LinkStand { anker: number; ohneZiel: string[] }
@@ -839,6 +864,74 @@ async function lauf(gegenprobe: boolean): Promise<void> {
         `);
       }
     });
+
+    await bilanz.punkt("P15", async () => {
+      const tabelle = "| Persona | Model A 1 | Model A 2 |\n| --- | --- | --- |\n| Ada (young) | yes | no |\n| Bo | skipped | n/a |\n";
+      const kopf = "---\nhypertext:\n  version: 1\n  grids:\n    states: { full: [yes], empty: [no], hatched: [skipped], dash: [n/a] }\n    group_columns: header-prefix\n    row_note: parentheses\n---\n\n";
+      await schreibeNotiz(cdp, "raster/raster.md", `${kopf}# Raster\n\nProbe Tom &copy 2026.\n\n${tabelle}`);
+      await schreibeNotiz(cdp, "nul/nul.md", "# Nul\n\n```\nfi&#0;le:///x\n```\n");
+      const raster = await exportiere(cdp, "raster/raster.md", "raster/raster.export.json");
+      const nul = await exportiere(cdp, "nul/nul.md", "nul/nul.export.json");
+      const chrome = await oeffneSeiteInChrome(join(stagingVaultDir(VAULT_NAME), "raster/raster.html"), CHROME_PORT);
+      try {
+        const m = await chrome.cdp.evaluate<{ svg: boolean; fill: string; hatch: number; breite: number; zu: boolean; text: string; summary: string | null }>(`
+          const svg = document.querySelector(".ht-grid svg");
+          const full = svg?.querySelector("rect.ht-grid-full");
+          const d = document.querySelector("details.ht-grid-table");
+          return { svg: !!svg, fill: full ? getComputedStyle(full).fill : "", hatch: svg?.querySelectorAll("line.ht-grid-hatched").length ?? 0,
+            breite: svg?.getBoundingClientRect().width ?? 0, zu: d ? !d.open : false, summary: d?.querySelector("summary")?.textContent ?? null,
+            text: [...document.querySelectorAll("p")].map((p) => p.textContent).join(" | ") };
+        `);
+        await chrome.cdp.evaluate(`document.querySelectorAll("details").forEach((d) => { if (!d.classList.contains("ht-grid-table")) d.open = true; }); return true;`);
+        const bild = await chrome.cdp.send("Page.captureScreenshot", { format: "png" });
+        writeFileSync(join(env.HT_BILDER ?? tmpdir(), "raster.png"), Buffer.from((bild.result as { data: string }).data, "base64"));
+        const ok = raster.ok && m.svg && m.fill !== "none" && m.fill !== "" && m.hatch > 0 && m.breite > 100 && m.zu;
+        console.log(`MESSUNG fi&#0;le im Code-Block: ok=${nul.ok}, Befunde ${(nul.findings ?? []).map((f) => f.code).join(",")}`);
+        console.log(`MESSUNG decodeEntities: Seitentext ${JSON.stringify(m.text)}, Befunde ${(raster.findings ?? []).map((f) => f.code).join(",")}`);
+        bilanz.record("P15", ok, `Export ok=${raster.ok}; SVG ${m.svg}, Breite ${m.breite}, Fläche ${m.fill}, Schraffurlinien ${m.hatch}, Tabelle zu ${m.zu} (${m.summary})`);
+      } finally {
+        await chrome.stoppe();
+      }
+    });
+
+    await bilanz.punkt("P16", async () => {
+      await cdp.evaluate(`
+        const a = app.vault.adapter;
+        if (!(await a.exists("paket"))) await a.mkdir("paket");
+        return true;
+      `);
+      for (const name of ["bild.png", "bild.svg", "ton.mp3"]) {
+        const bytes = readFileSync(join(FIXTURES_DIR, "beispiel", "medien", name)).toString("base64");
+        await cdp.evaluate(`
+          const bytes = Uint8Array.from(atob(${JSON.stringify(bytes)}), (c) => c.charCodeAt(0));
+          await app.vault.adapter.writeBinary("paket/p-" + ${JSON.stringify(name)}, bytes.buffer);
+          await new Promise((r) => setTimeout(r, 500));
+          return true;
+        `);
+      }
+      await schreibeNotiz(cdp, "paket/paket.md", "---\nhypertext:\n  version: 1\n  output: package\n---\n\n# Paket\n\n![[p-bild.png]]\n\n![[p-bild.svg]]\n\n![[p-ton.mp3]]\n");
+      const erster = await exportiere(cdp, "paket/paket.md", "paket/paket.export.json");
+      const liste = await cdp.evaluate<string[]>(`const l = await app.vault.adapter.list("paket/paket-package"); const m = await app.vault.adapter.list("paket/paket-package/media"); return [...l.files, ...m.files];`);
+      const chrome = await oeffneSeiteInChrome(join(stagingVaultDir(VAULT_NAME), "paket/paket-package/index.html"), CHROME_PORT);
+      let seite: { bilder: number[]; audio: number; srcs: string[] };
+      try {
+        await chrome.cdp.evaluate(`document.querySelectorAll("details").forEach((d) => { d.open = true; }); return true;`);
+        await new Promise((r) => setTimeout(r, 1500));
+        seite = await chrome.cdp.evaluate(`return { bilder: [...document.querySelectorAll("main img")].map((i) => i.naturalWidth), audio: document.querySelector("audio")?.readyState ?? -1, srcs: [...document.querySelectorAll("main img, main audio")].map((e) => e.getAttribute("src")) };`);
+        const bild = await chrome.cdp.send("Page.captureScreenshot", { format: "png" });
+        writeFileSync(join(env.HT_BILDER ?? tmpdir(), "paket.png"), Buffer.from((bild.result as { data: string }).data, "base64"));
+      } finally {
+        await chrome.stoppe();
+      }
+      const zweiter = await exportiere(cdp, "paket/paket.md", "paket/paket.export.json");
+      await cdp.evaluate(`await app.vault.adapter.write("paket/paket-package/index.html", "meins"); return true;`);
+      const fremd = await exportiere(cdp, "paket/paket.md", "paket/paket.export.json");
+      const bleibt = await cdp.evaluate<string>(`return await app.vault.adapter.read("paket/paket-package/index.html");`);
+      const ok = erster.ok && zweiter.ok && !fremd.ok && bleibt === "meins" && seite.bilder.length === 2 && seite.bilder.every((w) => w > 0) && seite.audio >= 1 && seite.srcs.every((s) => s.startsWith("media/"));
+      bilanz.record("P16", ok, `erster ok=${erster.ok}, Dateien ${liste.join(" ")}; Bilder ${seite.bilder.join("/")}, audio readyState ${seite.audio}, src ${seite.srcs.join(" ")}; zweiter ok=${zweiter.ok}; fremde index.html: ok=${fremd.ok} (${(fremd.findings ?? []).filter((f) => f.severity === "error").map((f) => f.code).join(",")}), Inhalt "${bleibt}"`);
+      await cdp.evaluate(`await app.vault.adapter.rmdir("paket/paket-package", true); return true;`);
+    });
+
   } finally {
     await zustand.schliesse();
     if (istAbgebrochen()) return;

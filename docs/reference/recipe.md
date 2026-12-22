@@ -18,13 +18,28 @@ Keys are English; every key also has a German alias. Case, `_` and `-` do not ma
 | `blocks` (`bloecke`) | `none`, `core`, `all` | `core` | Works. See [Security and determinism](../explanation/security-and-determinism.md). |
 | `remote_images` (`fernbilder`) | `skip`, `embed` | `skip` | `skip` works. `embed` is accepted and reported as not yet built (`recipe.not-yet`); the image is still skipped. |
 | `stamp` (`stempel`) | `minimal`, `full` | `minimal` | Works. `full` also lists the enabled community plugins with their version in the head of the page. |
-| `output` (`ausgabe`) | `auto`, `file`, `package` | `auto` | One HTML file is always written. `package` is reported as not yet built. |
-| `output_limit_mb` | number above 0 | `20` | Above this size in MB (1 MB = 1,000,000 bytes, as in the finding `output.size`) the run adds a warning (`output.over-limit`); it still writes the file. A single image, audio or video file larger than this is left out of the page with its name and size (`media.not-embedded`). |
+| `output` (`ausgabe`) | `auto`, `file`, `package` | `auto` | `file` writes one HTML file. `package` writes `<name>-package/index.html` with the media as files under `media/` (shared as a ZIP). `auto` writes the file and switches to the package when it is larger than `output_limit_mb`. |
+| `output_limit_mb` | number above 0 | `20` | Size in MB (1 MB = 1,000,000 bytes, as in the finding `output.size`). `auto` builds a package above it; `file` adds a warning (`output.over-limit`) and leaves a single medium larger than this out of the page (`media.not-embedded`). |
 | `embeds` (`einbettungen`) | `static` | `static` | `live` is an error with the sentence that it applies from a later version (`recipe.value-later`). |
 | `theme` (`thema`) | text | the setting | `default`, `obsidian` (the active theme), `obsidian:<Name>` (an installed theme) or the name of a `.css` file in the themes folder without the extension. Without it the `webpage-theme` property of the entry note counts, then `theme`, then the setting. An unknown name gives the default theme and a warning (`theme.problem`). |
-| `grids` (`raster`) | map | none | Accepted, checked, and reported as not yet built. |
+| `grids` (`raster`) | map | none | `states` maps a state name to its words; `group_columns: header-prefix` groups columns whose header differs only in the last word; `row_note: parentheses` puts a bracketed note of the first cell on a second line. See below. |
 
 Keys marked "not yet built" give one warning each, `recipe.not-yet`, naming the key. Nothing is silently ignored.
+
+## grids
+
+```yaml
+grids:
+  states:
+    full: [yes]
+    empty: [no]
+    hatched: [skipped]
+    dash: [no interview]
+  group_columns: header-prefix
+  row_note: parentheses
+```
+
+A table is drawn as a grid when it has a header row and every cell outside the first column is one of these words (case does not matter). The table stays, folded under the grid. At most four states: they differ by shape (filled, outline, hatched, dash) as well as colour; the names `full`, `empty`, `hatched`, `dash` (German `voll`, `leer`, `schraffiert`, `strich`) pick a shape, other names take the next free one.
 
 ## sections
 
