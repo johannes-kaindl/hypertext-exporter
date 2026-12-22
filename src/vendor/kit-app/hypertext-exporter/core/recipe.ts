@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.160.0, src/apps/hypertext-exporter/core/recipe.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.1, src/apps/hypertext-exporter/core/recipe.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Bauanleitung (Spec 10.10): Standardwerte, Lesen mit deutschen Aliasen und Befunden, Hinweise auf Noch-nicht-Gebautes, Block für „Insert export recipe“.
 // Das Lesen benutzt zwei Kit-Bausteine: `inputIssues` (Schemaprüfung, verschachtelt, Aliase, `unknownFields: 'warn'`) und `readField` (Wert unter Name oder Alias).
 import { foldCase } from '../../../kit/fold-case';
@@ -9,6 +9,7 @@ import { normalizeRelPath } from '../../../kit/rel-path';
 import { slugify } from '../../../kit/slug';
 import { inputIssues, type FieldSchema, type NestedObjectSchema, type ObjectSchema, type ValidationIssue } from '../../../kit/validate-input';
 import { CODES } from './finding-codes';
+import { MAX_GRID_STATES } from './grid';
 import type { Column, Finding, FindingArg, GridRule, NoteInput, OrderRule, Recipe, SectionSpec, SourceSpec } from './types';
 import { isRecord } from '../../../kit/is-record';
 
@@ -41,8 +42,6 @@ export function notYetFindings(recipe: Recipe): Finding[] {
     recipePath: key,
   });
   const out: Finding[] = [];
-  if (recipe.grids !== null) out.push(notYet('grids'));
-  if (recipe.output === 'package') out.push(notYet('output'));
   if (recipe.remoteImages === 'embed') out.push(notYet('remote_images'));
   return out;
 }
@@ -314,7 +313,8 @@ function readGrids(value: unknown, problems: Finding[]): GridRule | null {
   const states: Record<string, string[]> = {};
   if (!isRecord(rawStates)) bad('grids.states', rawStates === undefined ? 'grids-states-missing' : 'grids-states-shape');
   else {
-    for (const state of Object.keys(rawStates)) {
+    if (Object.keys(rawStates).length > MAX_GRID_STATES) bad('grids.states', 'grids-states-many', [MAX_GRID_STATES]);
+    for (const state of Object.keys(rawStates).slice(0, MAX_GRID_STATES)) {
       const words = rawStates[state];
       const list = typeof words === 'string' ? [words] : Array.isArray(words) && words.every((w): w is string => typeof w === 'string') ? words : null;
       if (list === null) bad(`grids.states.${state}`, 'grids-state-words');

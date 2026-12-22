@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.160.0, src/apps/hypertext-exporter/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.1, src/apps/hypertext-exporter/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { RENDER_NOTE_STRINGS_DE, RENDER_NOTE_STRINGS_EN } from "../../kit-obsidian/render-note-strings";
 import { EXPORT_THEME_STRINGS_DE, EXPORT_THEME_STRINGS_EN, type ExportThemeStrings } from "../../kit-obsidian/theme-export";
 
@@ -114,6 +114,7 @@ export const HYPERTEXT_EXPORTER_STRINGS_EN: Record<string, string> = {
   "finding.recipe.invalid.grids-states-missing": "{0}: missing.",
   "finding.recipe.invalid.grids-states-shape": "{0}: must be a map of state to words.",
   "finding.recipe.invalid.grids-state-words": "{0}: must be a word or a list of words.",
+  "finding.recipe.invalid.grids-states-many": "{0}: at most {1} states can be told apart by shape.",
   "finding.recipe.invalid.grids-choice": "{0}: allowed are {1} or off.",
   "finding.recipe.invalid.source-path": "{0}: The path “{1}” lies outside the vault or is unusable ({2}).",
   "finding.recipe.invalid.source-key": "{0}: The key “{1}” is already used by an earlier source.",
@@ -189,7 +190,9 @@ export const HYPERTEXT_EXPORTER_STRINGS_EN: Record<string, string> = {
   "finding.final.user-path": "The page contains text that looks like a user folder ({0}).",
   "finding.final.guard": "The guard pass found {0} spot(s) with active content in the finished page ({1}); the page is not written.",
   "finding.output.size": "Size of the page: {0} bytes ({1})",
-  "finding.output.over-limit": "The page is larger than {0} MB (output_limit_mb); from a later version a package is built instead.",
+  "finding.output.over-limit": "The page is larger than {0} MB (output_limit_mb). With output: auto or output: package the media are written as separate files.",
+  "finding.output.package": "Written as a package: index.html and {0} media files ({1} in total).",
+  "finding.output.package-foreign": "Nothing was written: {0} already exists and was not written by this plugin. Move or rename it, or rename the entry note.",
   "finding.output.write-failed": "The page could not be written: {0}",
   "finding.output.write-failed.no-path": "The page could not be written: there is no output path.",
   "finding.output.write-failed.result-file": "The result file was not written: {0}",
@@ -291,6 +294,7 @@ export const HYPERTEXT_EXPORTER_STRINGS_DE: Record<string, string> = {
   "finding.recipe.invalid.grids-states-missing": "{0}: fehlt",
   "finding.recipe.invalid.grids-states-shape": "{0}: muss eine Abbildung Zustand → Wörter sein",
   "finding.recipe.invalid.grids-state-words": "{0}: muss ein Wort oder eine Liste von Wörtern sein",
+  "finding.recipe.invalid.grids-states-many": "{0}: höchstens {1} Zustände lassen sich an der Form unterscheiden.",
   "finding.recipe.invalid.grids-choice": "{0}: erlaubt sind {1} oder aus",
   "finding.recipe.invalid.source-path": "{0}: Der Pfad „{1}“ liegt außerhalb des Vaults oder ist unbrauchbar ({2})",
   "finding.recipe.invalid.source-key": "{0}: Der Schlüssel „{1}“ steht schon bei einer früheren Quelle",
@@ -366,7 +370,9 @@ export const HYPERTEXT_EXPORTER_STRINGS_DE: Record<string, string> = {
   "finding.final.user-path": "Die Seite enthält Text, der wie ein Benutzerordner aussieht ({0}).",
   "finding.final.guard": "Der Schutzdurchgang fand in der fertigen Seite noch {0} Stelle(n) mit aktivem Inhalt ({1}); die Seite wird nicht geschrieben.",
   "finding.output.size": "Größe der Seite: {0} Byte ({1})",
-  "finding.output.over-limit": "Die Seite ist größer als {0} MB (output_limit_mb); ab einer späteren Fassung entsteht dann ein Paket",
+  "finding.output.over-limit": "Die Seite ist größer als {0} MB (output_limit_mb). Mit output: auto oder output: package werden die Medien als eigene Dateien geschrieben.",
+  "finding.output.package": "Als Paket geschrieben: index.html und {0} Mediendateien ({1} zusammen).",
+  "finding.output.package-foreign": "Nichts geschrieben: {0} gibt es schon und stammt nicht von diesem Plugin. Verschiebe oder benenne es um, oder benenne die Einstiegsnotiz um.",
   "finding.output.write-failed": "Die Seite ließ sich nicht schreiben: {0}",
   "finding.output.write-failed.no-path": "Die Seite ließ sich nicht schreiben: Es gibt keinen Ausgabepfad.",
   "finding.output.write-failed.result-file": "Ergebnisdatei nicht geschrieben: {0}",

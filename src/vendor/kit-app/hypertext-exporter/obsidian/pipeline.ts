@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.160.0, src/apps/hypertext-exporter/obsidian/pipeline.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.1, src/apps/hypertext-exporter/obsidian/pipeline.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Der Ablauf (Bauplan Task 12, Spec 10.2): die feste Folge der Schritte, vom Sammeln der Menge bis zur fertigen Seite, dazu der Prüfbefehl und die Schnittstelle für die Kommandozeile.
 // Hier wird nur verdrahtet; jeder Baustein steht in seiner Datei (Menge `core/set`, Zeichnen `obsidian/render`, Medien `obsidian/media`, Marken und Aufklappen `core/structure`,
 // Übersichten `core/overview`, Seite `core/page`, Endprüfung `core/final-check`). Geschrieben wird nicht hier, sondern von `writeExport` (`output.ts`).
@@ -23,8 +23,9 @@ import { resultJson } from '../core/result-file';
 import { buildSet } from '../core/set';
 import { stampMeta } from '../core/stamp';
 import { structure } from '../core/structure';
-import type { Column, CreateElPort, ExportResult, ExportScope, ExportSet, Finding, Recipe, RunControl, SetGroup, SetNode, SetNote } from '../core/types';
+import type { Column, CreateElPort, ExportResult, ExportScope, ExportSet, Finding, PackageFile, Recipe, RunControl, SetGroup, SetNode, SetNote } from '../core/types';
 import { PAGE_BASE_STYLE } from '../core/base-css';
+import { applyGrids, GRID_STYLE } from '../core/grid';
 import { DEFAULT_THEME_KEY } from '../core/default-theme';
 import { themedPageCss } from '../core/page-theme';
 import { themeFindings } from '../core/theme-findings';
@@ -36,15 +37,16 @@ import { createMacrotaskPause } from '../../../kit/macrotask-pause';
 import { baseName, splitFileName } from '../../../kit/rel-path';
 import { createRunSlot, type RunSlot } from '../../../kit/run-slot';
 import { sha256HexUtf8 } from '../../../kit/sha256';
-import { vaultDirname } from '../../../kit/vault-path';
+import { joinVaultPath, vaultDirname } from '../../../kit/vault-path';
 import { enabledPluginIds, installedPlugins } from '../../../kit-obsidian/plugin-host';
 import type { InlineMediaPorts } from '../../../kit-obsidian/inline-media';
 import { readObsidianLanguage } from '../../../kit-obsidian/plugin-language';
+import { readBytesOrPrev } from '../../../kit-obsidian/replace-file-safely';
 import { resolveLinkTarget } from '../../../kit-obsidian/resolve-link';
 import { collectInputs } from './collect';
 import { RECIPE_KEY } from './insert-recipe';
-import { embedMedia } from './media';
-import { outputPaths, outputTarget, writeCrashedRun, writeExport, type OutputHost } from './output';
+import { createMediaPack, embedMedia, externalizeMedia, inlineGrowth, inlinePackMedia } from './media';
+import { existingPage, outputPaths, outputTarget, writeCrashedRun, writeExport, type OutputHost } from './output';
 import { assertWindowVisible, renderNote, type RenderDeps } from './render';
 import type { HtSettings } from './settings';
 import { readWebpageTheme } from './theme';
@@ -82,6 +84,8 @@ export interface PipelineDeps {
 const ELEMENTS: CreateElPort = { createEl: (tag) => createEl(tag as keyof HTMLElementTagNameMap), createDiv: () => createDiv() };
 const OUTPUT_EXTENSION = '.html';
 const FALLBACK_STEM = 'export';
+/** Obergrenze der Ein-Datei-Form bei `auto`, auch wenn `output_limit_mb` höher steht: darüber sprengt die Zeichenkette die Grenze von V8 (rund 384 MB an Medien). */
+const MAX_INLINE_BYTES = 256 * MB;
 
 function stemOf(entryPath: string): string {
   const stem = splitFileName(baseName(entryPath)).stem;
@@ -275,8 +279,9 @@ export async function runExport(host: PipelineHost, req: ExportRequest, run: Run
   let entryPath = req.entryPath;
   const stats: ExportResult['stats'] = { notes: 0, bytes: 0, mediaBytes: {} };
   let themeLabel: string | undefined;
-  const result = (ok: boolean, html?: string): ExportResult => ({
+  const result = (ok: boolean, html?: string, media?: PackageFile[]): ExportResult => ({
     ok,
+    ...(media !== undefined ? { package: { media } } : {}),
     ...(themeLabel !== undefined ? { theme: themeLabel } : {}),
     ...(html !== undefined ? { html } : {}),
     fileName: `${stemOf(entryPath)}${OUTPUT_EXTENSION}`,
@@ -305,6 +310,8 @@ export async function runExport(host: PipelineHost, req: ExportRequest, run: Run
   // 2b bis 5 und 10: jede Notiz zeichnen, dann ihre Medien einsetzen
   const inSet = new Set(set.notesInOrder.map((n) => n.path));
   const roots = new Map<string, HTMLElement>();
+  let grids = 0;
+  const pack = recipe.output === 'file' ? undefined : createMediaPack();
   const total = set.notesInOrder.length;
   for (const [index, note] of set.notesInOrder.entries()) {
     run.progress(index, total, note.title);
@@ -313,9 +320,11 @@ export async function runExport(host: PipelineHost, req: ExportRequest, run: Run
     findings.addAll(rendered.findings);
     // Ein verdecktes Fenster gilt für alle weiteren Notizen ebenso: weiterzeichnen hieße nur warten.
     if (rendered.findings.some((f) => f.code === CODES.renderHiddenWindow)) return result(false);
-    const media = await embedMedia(app, rendered.root, note, recipe, deps.media);
+    const media = await embedMedia(app, rendered.root, note, recipe, deps.media, pack);
     findings.addAll(media.findings);
     for (const [mime, bytes] of Object.entries(media.mediaBytes)) stats.mediaBytes[mime] = (stats.mediaBytes[mime] ?? 0) + bytes;
+    // Zustandsraster (Spec 10.12) je Notiz, vor den Übersichten: deren Tabellen sind keine Notiz-Tabellen.
+    if (recipe.grids !== null) grids += applyGrids(rendered.root, recipe.grids, recipe.lang);
     roots.set(note.path, rendered.root);
     if (await stop()) return result(false);
   }
@@ -353,7 +362,24 @@ export async function runExport(host: PipelineHost, req: ExportRequest, run: Run
     ...(recipe.stamp === 'full' ? { plugins: enabledPlugins(app) } : {}),
   });
   const toc = buildToc(set, structured.anchors, structured.groupAnchors);
-  const html = buildPage({ title: set.title, lang: recipe.lang, toc, body: structured.body, css: `${PAGE_BASE_STYLE}\n${themeCss}`, mathCss: math.css, embeddedFonts: math.embeddedFonts, ports: ELEMENTS, stamp });
+  const css = `${PAGE_BASE_STYLE}\n${themeCss}${grids > 0 ? `\n${GRID_STYLE}` : ''}`;
+  const page = (body: HTMLElement, relativeMedia: boolean): string =>
+    buildPage({ title: set.title, lang: recipe.lang, toc, body, css, mathCss: math.css, embeddedFonts: math.embeddedFonts, relativeMedia, ports: ELEMENTS, stamp });
+  const sizeOf = (text: string): number => new TextEncoder().encode(text).length;
+  // 12 (Form): `file` ist eine Datei; `package` legt die Medien als eigene Dateien neben die Seite, `auto` über der Grenze auch. Entschieden wird nach den Bytes, bevor eine `data:`-Zeichenkette entsteht.
+  const body = structured.body;
+  let html = '';
+  let media: PackageFile[] | undefined;
+  let asPackage = recipe.output === 'package';
+  if (pack !== undefined && !asPackage) asPackage = sizeOf(page(body, false)) + inlineGrowth(body, pack) > Math.min(recipe.outputLimitMb * MB, MAX_INLINE_BYTES);
+  if (asPackage && pack !== undefined) {
+    const copy = body.cloneNode(true) as HTMLElement;
+    media = externalizeMedia(copy, pack);
+    html = page(copy, true);
+  } else {
+    if (pack !== undefined) inlinePackMedia(body, pack);
+    html = page(body, false);
+  }
   if (await stop()) return result(false);
 
   // Harte Endprüfung am fertigen Text
@@ -363,13 +389,16 @@ export async function runExport(host: PipelineHost, req: ExportRequest, run: Run
   findings.addAll(finalGuard(parsed, pageScript(recipe.lang)));
   if (findings.hasError()) return result(false);
 
-  // 12 (Form): `auto` wählt in Etappe 5 immer `file`; das Paket kommt in Etappe 6. Die Größe steht als Hinweis, über der Grenze zusätzlich als Warnung.
-  stats.bytes = new TextEncoder().encode(html).length;
+  // Die Größe steht als Hinweis, über der Grenze (nur bei `file`) zusätzlich als Warnung.
+  stats.bytes = sizeOf(html);
   findings.add({ severity: 'info', code: CODES.outputSize, args: [stats.bytes, formatBytes(stats.bytes)] });
-  if (stats.bytes > recipe.outputLimitMb * MB) {
+  if (media !== undefined) {
+    const total = stats.bytes + media.reduce((sum, f) => sum + f.data.length, 0);
+    findings.add({ severity: 'info', code: CODES.outputPackage, args: [media.length, formatBytes(total)] });
+  } else if (stats.bytes > recipe.outputLimitMb * MB) {
     findings.add({ severity: 'warning', code: CODES.outputOverLimit, args: [recipe.outputLimitMb] });
   }
-  return result(true, html);
+  return result(true, html, media);
 }
 
 export type CheckStatus = 'same' | 'differs' | 'no-export' | 'nothing-to-compare' | 'failed' | 'cancelled';
@@ -399,15 +428,25 @@ export async function checkExport(host: PipelineHost, req: ExportRequest, run: R
   if (outputTarget(host).destination === 'share') return { status: 'nothing-to-compare', same: false, path: '', findings: [] };
   const paths = req.entryPath === '' ? null : await outputPaths(host, req.entryPath);
   const adapter = host.app.vault.adapter;
-  if (paths === null || !(await adapter.exists(paths.html))) return { status: 'no-export', same: false, path: paths?.html ?? '', findings: [] };
+  const stored = paths === null ? null : await existingPage(adapter, paths);
+  if (paths === null || stored === null) return { status: 'no-export', same: false, path: paths?.html ?? '', findings: [] };
   const fresh = await runExport(host, req, run, deps);
-  if (run.aborted) return { status: 'cancelled', same: false, path: paths.html, findings: fresh.findings };
-  if (!fresh.ok || fresh.html === undefined) return { status: 'failed', same: false, path: paths.html, findings: fresh.findings };
-  const existing = new Uint8Array(await adapter.readBinary(paths.html));
-  const at = firstDifference(new TextEncoder().encode(fresh.html), existing);
-  return at < 0
-    ? { status: 'same', same: true, path: paths.html, findings: fresh.findings }
-    : { status: 'differs', same: false, firstDiff: at, path: paths.html, findings: fresh.findings };
+  if (run.aborted) return { status: 'cancelled', same: false, path: stored, findings: fresh.findings };
+  if (!fresh.ok || fresh.html === undefined) return { status: 'failed', same: false, path: stored, findings: fresh.findings };
+  // Verglichen wird die Seite der Form, die der neue Lauf wählt; die Mediendateien eines Pakets ebenso.
+  const page = fresh.package === undefined ? paths.html : paths.packagePage;
+  const expected: Array<[string, Uint8Array]> = [
+    [page, new TextEncoder().encode(fresh.html)],
+    ...(fresh.package?.media ?? []).map((m): [string, Uint8Array] => [joinVaultPath(vaultDirname(page), m.path), m.data]),
+  ];
+  for (const [path, bytes] of expected) {
+    // Nach einem Abbruch beim Ersetzen liegt die Fassung als `.prev` da.
+    const have = await readBytesOrPrev(adapter, path);
+    if (have === null) return { status: 'differs', same: false, firstDiff: 0, path, findings: fresh.findings };
+    const at = firstDifference(bytes, new Uint8Array(have));
+    if (at >= 0) return { status: 'differs', same: false, firstDiff: at, path, findings: fresh.findings };
+  }
+  return { status: 'same', same: true, path: page, findings: fresh.findings };
 }
 
 /** Öffentliche Schnittstelle (`plugin.api`) für Kommandozeile und andere Plugins. */

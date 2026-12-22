@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.160.0, src/apps/hypertext-exporter/obsidian/media.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.1, src/apps/hypertext-exporter/obsidian/media.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Medien (Spec 10.11): Bilder, Audio und Video werden über `inlineMedia` des Kits als `data:` eingebettet, andere Anhänge werden ein Hinweis mit Dateiname.
 // Nach einem Fehlschlag bleibt nie eine `app://`-Adresse oder ein Benutzerpfad im Baum (Spec 10.8, Review Focus). Hier steht, was dem Plugin gehört: `remote_images: skip`,
 // die Prüfung eingebetteter SVG (`checkSvg`), die Befunde und die übrigen Anhänge.
@@ -6,11 +6,12 @@ import type { App } from 'obsidian';
 import { CODES } from '../core/finding-codes';
 import { PAGE_TEXTS, type MediaTexts } from '../core/page-texts';
 import { MB } from '../core/recipe';
-import type { Finding, Recipe, SetNote } from '../core/types';
+import type { Finding, PackageFile, Recipe, SetNote } from '../core/types';
 import { bytesToBase64, dataUrlToBytes } from '../../../kit/data-url';
 import { formatBytes } from '../../../kit/format-bytes';
 import { imageSourceKind } from '../../../kit/image-source';
 import { baseName, splitFileName } from '../../../kit/rel-path';
+import { createMediaRegistry, sniffMediaType, type MediaEntry } from '../../../kit/media-registry';
 import { checkSvg } from '../../../kit/svg-guard';
 import { inlineMedia, type InlineMediaPorts } from '../../../kit-obsidian/inline-media';
 
@@ -87,6 +88,8 @@ export async function embedMedia(
   note: SetNote,
   recipe: Recipe,
   ports?: InlineMediaPorts,
+  /** Im Paket und bei `auto`: jedes Medium wird direkt eine Datei der Registry (keine `data:`-Zwischenstufe, keine Größengrenze je Medium); `output_limit_mb` entscheidet dann über die Form. */
+  pack?: MediaPack,
 ): Promise<{ findings: Finding[]; mediaBytes: Record<string, number> }> {
   void app; // Die Quellen kommen als app://-Adresse aus dem Zeichner; das Kit lädt sie selbst.
   const texts = PAGE_TEXTS[recipe.lang].media;
@@ -143,7 +146,7 @@ export async function embedMedia(
   // (2) Laden und einbetten.
   await inlineMedia(root, {
     ports,
-    maxBytes: recipe.outputLimitMb * MB,
+    ...(pack === undefined ? { maxBytes: recipe.outputLimitMb * MB } : { registry: pack }),
     onFail(failure) {
       if (failure.reason === 'too-large') add('warning', CODES.mediaNotEmbedded, [failure.name, formatBytes(failure.bytes ?? 0)], 'too-large');
       else add('warning', CODES.mediaNotEmbedded, [failure.name]);
@@ -179,6 +182,20 @@ export async function embedMedia(
     img.setAttribute('src', `data:image/svg+xml;base64,${bytesToBase64(bytes)}`);
   }
 
+  // Eine SVG, die die Registry abgelehnt hat (Paket-Form): derselbe Befund und Hinweis wie oben; ein `poster` entfällt.
+  if (pack !== undefined) {
+    for (const { el, attr } of mediaSlots(root)) {
+      const detail = pack.rejected.get(el.getAttribute(attr) ?? '');
+      if (detail === undefined || !root.contains(el)) continue;
+      if (attr === 'poster') { el.removeAttribute('poster'); continue; }
+      const embed = embedOf(el);
+      const name = fileNameFor(el, embed, texts);
+      if (detail === '') add('warning', CODES.mediaSvgRejected, [name]);
+      else add('warning', CODES.mediaSvgRejected, [name, detail], 'problems');
+      replace(el, embed, hint('ht-media-missing', texts.notEmbedded, name));
+    }
+  }
+
   // (4) Wiedergabe: Bedienelemente, nur Kopfdaten, nie von selbst.
   for (const el of Array.from(root.querySelectorAll('video, audio'))) {
     el.setAttribute('controls', '');
@@ -187,7 +204,9 @@ export async function embedMedia(
   }
   for (const { el, attr } of mediaSlots(root)) {
     if (alreadyData.get(el)?.has(attr) === true) continue;
-    const info = dataUrlInfo(el.getAttribute(attr) ?? '');
+    const value = el.getAttribute(attr) ?? '';
+    const file = pack?.entry(value);
+    const info = file === undefined ? dataUrlInfo(value) : { mime: file.mediaType, bytes: file.data.length };
     if (info !== null) mediaBytes[info.mime] = (mediaBytes[info.mime] ?? 0) + info.bytes;
   }
 
@@ -210,4 +229,93 @@ export async function embedMedia(
   }
 
   return { findings, mediaBytes };
+}
+
+const PACKAGE_TYPES = /^(image\/(png|jpeg|gif|webp|avif|svg\+xml)|audio\/[\w.+-]+|video\/[\w.+-]+)$/;
+const REJECTED_PREFIX = 'ht-rejected:';
+
+/** Die Mediendateien eines Laufs in der Paket-Form: die Registry für `inlineMedia` und `externalizeMedia`, jede SVG nur nach `checkSvg`. */
+export interface MediaPack {
+  add(input: { data: Uint8Array; mediaType?: string; name?: string }): { href: string; mediaType: string; duplicate: boolean };
+  /** Platzhalter-Adresse einer abgelehnten SVG → Probleme (leer, wenn ohne Angabe). */
+  rejected: ReadonlyMap<string, string>;
+  entry(href: string): MediaEntry | undefined;
+  entries(): MediaEntry[];
+}
+
+export function createMediaPack(): MediaPack {
+  const registry = createMediaRegistry();
+  const byHref = new Map<string, MediaEntry>();
+  const rejected = new Map<string, string>();
+  return {
+    rejected,
+    add(input) {
+      let { data } = input;
+      const declared = (input.mediaType ?? '').toLowerCase();
+      if (sniffMediaType(data) === 'image/svg+xml' || declared === 'image/svg+xml') {
+        // Eine Datei kann man direkt öffnen, dort liefe Skript: nur die geprüfte und neu serialisierte Fassung wird zur Datei.
+        const verdict = checkSvg(new TextDecoder().decode(data));
+        if (!verdict.ok) {
+          const href = `${REJECTED_PREFIX}${rejected.size}`;
+          rejected.set(href, verdict.problems.map((p) => p.code).join(', '));
+          return { href, mediaType: 'image/svg+xml', duplicate: false };
+        }
+        data = new TextEncoder().encode(new XMLSerializer().serializeToString(verdict.svg));
+      }
+      const ref = registry.add({ ...input, data });
+      if (!ref.duplicate) byHref.set(ref.href, { href: ref.href, hash: ref.hash, mediaType: ref.mediaType, data });
+      return ref;
+    },
+    entry: (href) => byHref.get(href),
+    entries: () => registry.entries(),
+  };
+}
+
+/** Länge der `data:`-Adresse einer Datei, ohne sie zu bilden. */
+const dataUrlLength = (entry: MediaEntry): number => `data:${entry.mediaType};base64,`.length + 4 * Math.ceil(entry.data.length / 3);
+
+/** Um wie viele Bytes die Seite unter `root` wüchse, stünde jede Datei des Pakets wieder als `data:` darin (jede Fundstelle zählt). */
+export function inlineGrowth(root: HTMLElement, pack: MediaPack): number {
+  let growth = 0;
+  for (const { el, attr } of mediaSlots(root)) {
+    const file = pack.entry(el.getAttribute(attr) ?? '');
+    if (file !== undefined) growth += dataUrlLength(file) - file.href.length;
+  }
+  return growth;
+}
+
+/** Ein-Datei-Form bei `auto`: die Dateien unter `root` werden `data:`-Adressen (je Datei einmal kodiert). Verändert `root`. */
+export function inlinePackMedia(root: HTMLElement, pack: MediaPack): void {
+  const urls = new Map<string, string>();
+  for (const { el, attr } of mediaSlots(root)) {
+    const file = pack.entry(el.getAttribute(attr) ?? '');
+    if (file === undefined) continue;
+    let url = urls.get(file.href);
+    if (url === undefined) {
+      url = `data:${file.mediaType};base64,${bytesToBase64(file.data)}`;
+      urls.set(file.href, url);
+    }
+    el.setAttribute(attr, url);
+  }
+}
+
+/**
+ * Paket-Form (Spec 10.11): was unter `root` noch als `data:` steht (in der Notiz selbst geschrieben), wird ebenfalls eine Datei `media/<hash>.<endung>`; geliefert werden die Dateien, die
+ * die Seite wirklich nennt. Verändert `root`; der Aufrufer gibt eine Kopie. Ein Typ außerhalb der Bilder, Töne und Filme bleibt `data:`; eine abgelehnte SVG bleibt `data:` im `<img>`, wo nichts läuft.
+ */
+export function externalizeMedia(root: HTMLElement, pack: MediaPack = createMediaPack()): PackageFile[] {
+  const used = new Set<string>();
+  for (const { el, attr } of mediaSlots(root)) {
+    const src = el.getAttribute(attr) ?? '';
+    const info = dataUrlInfo(src);
+    if (info === null) { used.add(src); continue; }
+    const data = dataUrlToBytes(src);
+    const type = sniffMediaType(data) ?? info.mime;
+    if (!PACKAGE_TYPES.test(type)) continue;
+    const ref = pack.add({ data, mediaType: info.mime === 'image/svg+xml' ? info.mime : type });
+    if (pack.rejected.has(ref.href)) continue;
+    el.setAttribute(attr, ref.href);
+    used.add(ref.href);
+  }
+  return pack.entries().filter((e) => used.has(e.href)).map((e) => ({ path: e.href, data: e.data }));
 }

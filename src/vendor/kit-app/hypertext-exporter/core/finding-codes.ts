@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.160.0, src/apps/hypertext-exporter/core/finding-codes.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.1, src/apps/hypertext-exporter/core/finding-codes.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Feste Befund-Codes (Bauplan Task 4). Tests prüfen Codes, nicht Texte. Der Satz zu einem Befund steht in `../strings.ts` unter `finding.<code>` (und `finding.<code>.<variant>`).
 export const CODES = {
   recipeUnknownKey: 'recipe.unknown-key',
@@ -47,6 +47,8 @@ export const CODES = {
   finalGuard: 'final.guard',
   outputSize: 'output.size',
   outputOverLimit: 'output.over-limit',
+  outputPackage: 'output.package',
+  outputPackageForeign: 'output.package-foreign',
   outputWriteFailed: 'output.write-failed',
   headingCapped: 'heading.capped',
   exportFailed: 'export.failed',
@@ -62,7 +64,7 @@ export type FindingCode = (typeof CODES)[keyof typeof CODES];
 export const VARIANTS: Readonly<Record<string, readonly string[]>> = {
   'recipe.invalid': [
     'not-object', 'one-of', 'missing', 'type', 'too-short', 'not-in-enum', 'below-minimum', 'above-maximum', 'duplicate-key', 'format',
-    'output-limit', 'column-header', 'grids-object', 'grids-states-missing', 'grids-states-shape', 'grids-state-words', 'grids-choice',
+    'output-limit', 'column-header', 'grids-object', 'grids-states-missing', 'grids-states-shape', 'grids-state-words', 'grids-states-many', 'grids-choice',
     'source-path', 'source-key', 'source-folder-empty', 'section-source', 'section-path', 'section-note-missing', 'section-note-placed', 'section-folder-empty', 'section-notes-placed',
     'section-source-placed', 'section-sources-empty', 'section-sources-title', 'title-from-extra',
   ],

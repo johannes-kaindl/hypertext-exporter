@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- State grids (`grids`) and package output (`output: package`, and `auto` above `output_limit_mb`): index.html plus media files, shared as a ZIP; existing files that the plugin did not write are never overwritten; large media go into the package without being turned into data: URLs first.
+
+### Changed
+
+- The plugin is built with obsidian-kit 0.161.1 and code-kit 0.131.1.
+
 ## [0.7.1] — 2026-12-17
 
 ### Security

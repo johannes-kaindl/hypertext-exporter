@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.160.0, src/apps/hypertext-exporter/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.1, src/apps/hypertext-exporter/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // The plugin's actions at the Obsidian CLI (`hypertext-exporter:<name>`), under the contract of the kit (`cli-actions`).
 // Each action translates parameters into the call the commands make (`runExport`, `writeExport`, `checkExport`, `planRecipe`, `writeRecipe`)
 // and the result into an answer. The answers are English and do not go through the interface language; the result file keeps it.
@@ -19,7 +19,7 @@ import { cliHiddenWindowRefusal, cliShareRefusal } from "../../../kit-obsidian/c
 import { realClock } from "../../../kit-obsidian/clock";
 import { readObsidianLanguage } from "../../../kit-obsidian/plugin-language";
 import { planRecipe, writeRecipe, type RecipePlan } from "./insert-recipe";
-import { outputPaths, outputTarget, writeCrashedRun, writeExport } from "./output";
+import { outputPaths, outputTarget, packageConflict, writeCrashedRun, writeExport } from "./output";
 import { checkExport, runExport, scopeForCheck, scopeForEntry, type PipelineDeps, type PipelineHost } from "./pipeline";
 import { assertWindowVisible } from "./render";
 
@@ -138,12 +138,12 @@ function nothingToExport(label: string, result: ExportResult, limit: number): Cl
 }
 
 /** Where the page and the result file go. Without `mayCreate` nothing is created to tell it (preview); with it, a path that cannot be told otherwise is asked of Obsidian, which creates the attachment folder. */
-async function pathsOf(host: CliHost, entryPath: string, mayCreate = false): Promise<{ html: string; json: string }> {
+async function pathsOf(host: CliHost, entryPath: string, mayCreate = false): Promise<{ html: string; packagePage: string; json: string }> {
   const paths = (await outputPaths(host, entryPath)) ?? (mayCreate ? await outputPaths(host, entryPath, "ask") : null);
   if (paths === null || paths.json === null) {
     throw new CliActionError("refused", "the output destination of the settings gives no usable path", 'Change "Output destination" in the settings of the plugin (the attachment folder cannot be told without Obsidian creating it).');
   }
-  return { html: paths.html, json: paths.json };
+  return { html: paths.html, packagePage: paths.packagePage, json: paths.json };
 }
 
 function setData(scope: ExportScope, result: ExportResult, entryPath: string): Record<string, unknown> {
@@ -172,12 +172,19 @@ async function previewExport(host: CliHost, deps: CliDeps, call: CliCall): Promi
     );
   }
   const paths = await pathsOf(host, entry);
-  const replaces = (await host.app.vault.adapter.exists(paths.html)) || (await host.app.vault.adapter.exists(paths.json));
+  const page = result.package === undefined ? paths.html : paths.packagePage;
+  if (result.package !== undefined) {
+    const conflict = await packageConflict(host.app.vault.adapter, page, new TextEncoder().encode(result.html), result.package.media);
+    if (conflict !== null) {
+      throw new CliActionError("refused", `the export of ${label} would write nothing: ${withLang("en", () => toResultFinding(conflict, t).message)}`, "Move or rename the folder, or rename the entry note.", { data: setData(scope, result, entry) });
+    }
+  }
+  const replaces = (await host.app.vault.adapter.exists(page)) || (await host.app.vault.adapter.exists(paths.json));
   return {
-    summary: `Would export ${label} to ${paths.html} (${cliCount(result.stats.notes, "note")}, ${result.stats.bytes} bytes${replaces ? ", replacing the files there" : ""}).`,
+    summary: `Would export ${label} to ${page} (${cliCount(result.stats.notes, "note")}, ${result.stats.bytes} bytes${replaces ? ", replacing the files there" : ""}).`,
     details: found.lines,
     effect: replaces ? "changed" : "created",
-    paths: [paths.html, paths.json],
+    paths: [page, paths.json],
     data: { ...setData(scope, result, entry), ...found.data },
   };
 }
@@ -204,7 +211,7 @@ async function doExport(host: CliHost, deps: CliDeps, call: CliCall): Promise<Cl
   if (entry === undefined) throw nothingToExport(label, result, limit);
   // A run that writes a page may let Obsidian create the attachment folder; a run that stops before the page does not ask Obsidian for it.
   const writes = exportOk(result) && result.html !== undefined;
-  let paths: { html: string; json: string };
+  let paths: { html: string; packagePage: string; json: string };
   try {
     paths = await pathsOf(host, entry, writes);
   } catch (e) {
@@ -216,7 +223,8 @@ async function doExport(host: CliHost, deps: CliDeps, call: CliCall): Promise<Cl
       stopped.lines[0], { data: { ...setData(scope, result, entry), ...stopped.data } },
     );
   }
-  const hadPage = await adapter.exists(paths.html);
+  const target = result.package === undefined ? paths.html : paths.packagePage;
+  const hadPage = await adapter.exists(target);
   const hadResult = await adapter.exists(paths.json);
   const written = JSON.parse(await writeExport(host, result, entry)) as Written;
   host.updateFindings?.(written.findings);
@@ -233,7 +241,7 @@ async function doExport(host: CliHost, deps: CliDeps, call: CliCall): Promise<Cl
       found.lines[0], { effect: stored ? (hadResult ? "changed" : "created") : "unknown", ...(stored ? { paths: [paths.json] } : {}), data },
     );
   }
-  const page = written.path ?? paths.html;
+  const page = written.path ?? target;
   const replaced = hadPage || hadResult;
   return {
     summary: `Exported ${label} to ${page} (${cliCount(result.stats.notes, "note")}, ${result.stats.bytes} bytes${replaced ? ", replacing the files there" : ""}).`,
@@ -341,7 +349,7 @@ export function hypertextCliActions(plugin: CliHost, deps: CliDeps = {}): CliAct
       dryRun: true,
       scope: ["path", "file", "folder"],
       params: [{ name: "entry", value: "<vault-path>", description: "With folder=: the entry note; without it the folder note, else the first note." }, FINDINGS.param],
-      writesTo: { description: "The destination of the settings (beside the entry note, or the export folder): <name>.html and <name>.export.json.", state: "export_destination" },
+      writesTo: { description: "The destination of the settings (beside the entry note, or the export folder): <name>.html (or the folder <name>-package/ for a package) and <name>.export.json.", state: "export_destination" },
       preview: (call) => previewExport(host(), deps, call),
       run: oneAtATime,
     },

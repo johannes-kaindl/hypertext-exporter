@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.160.0, src/apps/hypertext-exporter/core/page-texts.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.1, src/apps/hypertext-exporter/core/page-texts.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Feste Tabelle der Texte, die die Seite selbst setzt, je `lang` der Bauanleitung (Bauplan Global Constraints, Spec 10.10).
 // Nie aus der Obsidian-Sprache: gleiche Dateien ergeben dieselbe Seite, egal wie Obsidian eingestellt ist.
 import type { Recipe } from './types';
@@ -22,7 +22,14 @@ export interface SearchTexts {
   countMany: string;
 }
 
+/** Texte zum Zustandsraster (Spec 10.12): Klappe um die Tabelle und der Anfang der Beschreibung der Grafik. */
+export interface GridTexts {
+  asTable: string;
+  summary: (rows: number, columns: number) => string;
+}
+
 export interface PageTexts {
+  grid: GridTexts;
   /** Sprunglink am Seitenanfang, Ziel `#inhalt`. */
   skipLink: string;
   /** Überschrift des Inhaltsverzeichnisses in der Navigation. */
@@ -40,6 +47,7 @@ export const PAGE_TEXTS: Record<PageLang, PageTexts> = {
     skipLink: 'Skip to content',
     tocHeading: 'Contents',
     overviewTitle: 'Title',
+    grid: { asTable: 'As a table', summary: (rows, columns) => `State grid, ${rows} rows and ${columns} columns.` },
     search: { label: 'Search', clear: 'Clear', expandAll: 'Expand all', collapseAll: 'Collapse all', countNone: 'No matches', countOne: '1 match', countMany: '{n} matches' },
     media: {
       notEmbedded: 'Not embedded:',
@@ -53,6 +61,7 @@ export const PAGE_TEXTS: Record<PageLang, PageTexts> = {
     skipLink: 'Zum Inhalt',
     tocHeading: 'Inhalt',
     overviewTitle: 'Titel',
+    grid: { asTable: 'Als Tabelle', summary: (rows, columns) => `Zustandsraster, ${rows} Zeilen und ${columns} Spalten.` },
     search: { label: 'Suchen', clear: 'Leeren', expandAll: 'Alles aufklappen', collapseAll: 'Alles zuklappen', countNone: 'Keine Treffer', countOne: 'Ein Treffer', countMany: '{n} Treffer' },
     media: {
       notEmbedded: 'Nicht eingebettet:',
