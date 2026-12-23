@@ -151,7 +151,7 @@ Die Bauanleitung (`hypertext:` in der Einstiegsnotiz). Alle Schlüssel, Aliase u
 | `fields` | `title`, `order`, `exclude` | die festen Namen | Welches Feld deiner Notizen Titel, Reihenfolge und Ausschluss trägt. |
 | `fold` | `headings_from`, `linked_summary` | keine Faltung | Ab welcher Überschriftsebene die Einstiegsnotiz faltet; ob ein Block die Zusatzzeile der Notiz zeigt, auf die er verlinkt. |
 | `blocks` | `none`, `core`, `all` | `core` | Welche Codeblöcke gezeichnet werden dürfen: keine (Mermaid bleibt Quelltext), Mermaid und Mathe, oder die jedes Plugins. |
-| `remote_images` | `skip` | `skip` | Bilder mit Adresse im Netz werden nicht geladen und zu einem Hinweis mit Link. (`embed` ist noch nicht gebaut.) |
+| `remote_images` | `skip` | `skip` | Bilder mit Adresse im Netz werden nicht eingebettet und zu einem Hinweis mit Link; Obsidian kann sie beim Zeichnen der Notiz trotzdem laden, wie in der Leseansicht. (`embed` ist noch nicht gebaut.) |
 | `stamp` | `minimal`, `full` | `minimal` | `full` listet im Kopf der Seite auch die aktiven Community-Plugins. |
 | `output` / `output_limit_mb` | `auto`, `file`, `package` / Zahl | `auto` / `20` | `file` ist eine HTML-Datei, `package` ein Ordner mit `index.html` und `media/`. `auto` nimmt bis zur Grenze die Datei, darüber das Paket. |
 | `grids` | `states`, `group_columns`, `row_note` | keine | Tabellen, deren Zellen alle Zustandswörter sind, werden zusätzlich als Raster gezeichnet, siehe [Referenz der Bauanleitung](https://github.com/johannes-kaindl/hypertext-exporter/blob/main/docs/reference/recipe.md). |

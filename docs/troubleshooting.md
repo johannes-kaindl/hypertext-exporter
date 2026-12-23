@@ -90,7 +90,7 @@ The Findings tab shows `media.later` or `media.not-embedded`, and the page shows
 
 The Findings tab shows `media.remote-skipped`.
 
-**Cause:** the page loads nothing from the web, so a remote image is not fetched and stays a link with a note.
+**Cause:** the page loads nothing from the web, so a remote image is not embedded and stays a link with a note. Obsidian may still load it while it draws the note during the export, as it does in reading view.
 
 **Fix:** save the image into the vault and embed it from there.
 
