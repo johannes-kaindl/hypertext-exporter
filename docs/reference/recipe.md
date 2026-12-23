@@ -1,3 +1,9 @@
+---
+plugin: hypertext-exporter
+bereich: reference
+summary: "The recipe is the hypertext: block in the front matter of the entry note."
+---
+
 # Recipe reference
 
 The recipe is the `hypertext:` block in the front matter of the entry note. It is the only place that decides what the page looks like. A folder without a recipe still gives a valid page, with the default values below. How to write one: [Write a recipe](../how-to/write-a-recipe.md).

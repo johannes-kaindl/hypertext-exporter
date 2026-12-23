@@ -1,3 +1,9 @@
+---
+plugin: hypertext-exporter
+bereich: tutorial
+summary: "This walks you from the install to your first page: a folder of three notes, exported as one HTML file you can send to anyone."
+---
+
 # Getting started
 
 This walks you from the install to your first page: a folder of three notes, exported as one HTML file you can send to anyone. It takes about five minutes and needs nothing but Obsidian and a browser.

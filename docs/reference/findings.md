@@ -1,3 +1,9 @@
+---
+plugin: hypertext-exporter
+bereich: reference
+summary: "Every export ends with a list of findings, in the Findings tab of the panel and in the result file next to the page."
+---
+
 # Findings reference
 
 Every export ends with a list of findings, in the **Findings** tab of the panel and in the result file next to the page. Nothing is dropped silently: whatever the page lacks, a finding says so.

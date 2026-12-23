@@ -1,3 +1,9 @@
+---
+plugin: hypertext-exporter
+bereich: how-to
+summary: "A script can start an export through the Obsidian command line and read the result."
+---
+
 # Export from the command line
 
 A script can start an export through the Obsidian command line and read the result. This is for builds that run without you: the page is made by the plugin, in your running Obsidian.

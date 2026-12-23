@@ -1,3 +1,9 @@
+---
+plugin: hypertext-exporter
+bereich: how-to
+summary: "The recipe is a hypertext: block in the front matter of the entry note."
+---
+
 # Write a recipe
 
 The recipe is a `hypertext:` block in the front matter of the entry note. Without it the plugin still builds a page from the folder; with it you decide the groups, the order, the overview tables and what folds. This page shows the common tasks. Every key is listed in the [recipe reference](../reference/recipe.md).

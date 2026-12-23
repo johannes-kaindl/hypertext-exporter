@@ -1,3 +1,9 @@
+---
+plugin: hypertext-exporter
+bereich: explanation
+summary: "What the exported page can and cannot do, and why the same notes give the same page."
+---
+
 # Security and determinism
 
 The page is made from your notes by the plugin. It is not written by a model, it loads nothing when opened, and the same notes in the same environment give the same bytes. This page explains why those claims hold and where they stop.

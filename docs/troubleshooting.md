@@ -1,3 +1,9 @@
+---
+plugin: hypertext-exporter
+bereich: how-to
+summary: "Each entry starts with what you see, then the cause and what to do."
+---
+
 # Troubleshooting
 
 Each entry starts with what you see, then the cause and what to do. The notices and the text of every finding are in the language of the Obsidian interface, English or German. The code in the Findings tab is what to look up in the [findings reference](reference/findings.md).
