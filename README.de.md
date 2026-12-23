@@ -155,7 +155,7 @@ Die Bauanleitung (`hypertext:` in der Einstiegsnotiz). Alle Schlüssel, Aliase u
 | `stamp` | `minimal`, `full` | `minimal` | `full` listet im Kopf der Seite auch die aktiven Community-Plugins. |
 | `output` / `output_limit_mb` | `auto`, `file`, `package` / Zahl | `auto` / `20` | `file` ist eine HTML-Datei, `package` ein Ordner mit `index.html` und `media/`. `auto` nimmt bis zur Grenze die Datei, darüber das Paket. |
 | `grids` | `states`, `group_columns`, `row_note` | keine | Tabellen, deren Zellen alle Zustandswörter sind, werden zusätzlich als Raster gezeichnet, siehe [Referenz der Bauanleitung](https://github.com/johannes-kaindl/hypertext-exporter/blob/main/docs/reference/recipe.md). |
-| `embeds` | `static` | `static` | Nichts wird aus dem Netz geladen. |
+| `embeds` | `static` | `static` | Nichts aus dem Netz wird eingebettet. |
 | `theme` | `default`, `obsidian`, `obsidian:<Name>`, Name einer Datei im Themen-Ordner | die Einstellung | Aussehen der Seite. Ohne ihn gelten die Eigenschaft `webpage-theme` oder `theme` der Notiz, dann die Einstellung. |
 
 ## Funktionsweise

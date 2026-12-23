@@ -175,7 +175,7 @@ The recipe (`hypertext:` in the entry note). All keys, aliases and the rules of 
 | `stamp` | `minimal`, `full` | `minimal` | `full` also lists the enabled community plugins in the head of the page. |
 | `output` / `output_limit_mb` | `auto`, `file`, `package` / number | `auto` / `20` | `file` is one HTML file, `package` is a folder with `index.html` and `media/`. `auto` takes the file up to the limit and the package above it. |
 | `grids` | `states`, `group_columns`, `row_note` | none | Tables whose cells are all state words are also drawn as a grid, see the [recipe reference](https://github.com/johannes-kaindl/hypertext-exporter/blob/main/docs/reference/recipe.md). |
-| `embeds` | `static` | `static` | Nothing is loaded from the web. |
+| `embeds` | `static` | `static` | Nothing from the web is embedded. |
 | `theme` | `default`, `obsidian`, `obsidian:<Name>`, name of a file in the themes folder | the setting | Look of the page. Without it the note's `webpage-theme` or `theme` property counts, then the setting. |
 
 ## How it works
