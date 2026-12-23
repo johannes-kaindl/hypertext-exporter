@@ -90,7 +90,7 @@ The Findings tab shows `media.later` or `media.not-embedded`, and the page shows
 
 The Findings tab shows `media.remote-skipped`.
 
-**Cause:** the page loads nothing from the web, so a remote image is not embedded and stays a link with a note. The export does not load it either. Exception: raw HTML inside an embedded note that loads as soon as it exists (a `poster`, or a `url(...)` in a `style`) is still requested.
+**Cause:** the page loads nothing from the web, so a remote image is not embedded and stays a link with a note. The export does not load it either. Exception: content of an embedded note that loads as soon as it exists (raw HTML such as a `poster` or a `url(...)` in a `style`, a YouTube or tweet embed, a formula that loads) is still requested.
 
 **Fix:** save the image into the vault and embed it from there.
 
