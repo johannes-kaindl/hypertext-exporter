@@ -22,7 +22,7 @@ Keys are English; every key also has a German alias. Case, `_` and `-` do not ma
 | `fields` (`felder`) | `title`, `order`, `exclude` | the fixed names below | Works. |
 | `fold` (`aufklappen`) | `headings_from`, `linked_summary` | no folding, `false` | Works. |
 | `blocks` (`bloecke`) | `none`, `core`, `all` | `core` | Works. See [Security and determinism](../explanation/security-and-determinism.md). |
-| `remote_images` (`fernbilder`) | `skip`, `embed` | `skip` | `skip` works. `embed` is accepted and reported as not yet built (`recipe.not-yet`); the image is still skipped. |
+| `remote_images` (`fernbilder`) | `skip`, `embed` | `skip` | `skip` works: nothing with a web address is embedded or loaded. Exception: raw HTML inside an embedded note that loads as soon as it exists (a `poster`, or a `url(...)` in a `style`) is still requested. `embed` is accepted and reported as not yet built (`recipe.not-yet`); the image is still skipped. |
 | `stamp` (`stempel`) | `minimal`, `full` | `minimal` | Works. `full` also lists the enabled community plugins with their version in the head of the page. |
 | `output` (`ausgabe`) | `auto`, `file`, `package` | `auto` | `file` writes one HTML file. `package` writes `<name>-package/index.html` with the media as files under `media/` (shared as a ZIP). `auto` writes the file and switches to the package when it is larger than `output_limit_mb`. |
 | `output_limit_mb` | number above 0 | `20` | Size in MB (1 MB = 1,000,000 bytes, as in the finding `output.size`). `auto` builds a package above it; `file` adds a warning (`output.over-limit`) and leaves a single medium larger than this out of the page (`media.not-embedded`). |

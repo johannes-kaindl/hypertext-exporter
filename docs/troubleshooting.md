@@ -82,15 +82,15 @@ The Findings tab shows the error `render.hidden-window`, and no page is written.
 
 The Findings tab shows `media.later` or `media.not-embedded`, and the page shows the file name.
 
-**Cause:** this version embeds images (PNG, JPEG, GIF, WebP, AVIF and SVG), audio and video. PDF files and other attachments are not embedded yet (`media.later`). A single medium larger than `output_limit_mb` (20 MB unless the recipe says otherwise) is left out (`media.not-embedded`, with its size).
+**Cause:** this version embeds images (PNG, JPEG, GIF, WebP, AVIF and SVG), audio and video. With the package form a PDF becomes a file in `media/` with a link; in the one-file form, and for other attachments, the page shows the file name (`media.later`). A single medium larger than `output_limit_mb` (20 MB unless the recipe says otherwise) is left out (`media.not-embedded`, with its size).
 
-**Fix:** use `output: package` (the medium becomes a file beside the page), raise `output_limit_mb`, or use a smaller file. For a PDF there is none yet; the file name stays on the page so the reader knows what was there.
+**Fix:** use `output: package` (the medium becomes a file beside the page), raise `output_limit_mb`, or use a smaller file. For a PDF use `output: package`; otherwise the file name stays on the page so the reader knows what was there.
 
 ## An image with a web address is missing
 
 The Findings tab shows `media.remote-skipped`.
 
-**Cause:** the page loads nothing from the web, so a remote image is not embedded and stays a link with a note. Obsidian may still load it while it draws the note during the export, as it does in reading view.
+**Cause:** the page loads nothing from the web, so a remote image is not embedded and stays a link with a note. The export does not load it either. Exception: raw HTML inside an embedded note that loads as soon as it exists (a `poster`, or a `url(...)` in a `style`) is still requested.
 
 **Fix:** save the image into the vault and embed it from there.
 
