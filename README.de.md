@@ -24,7 +24,7 @@ Exportiert einen Ordner mit Markdown-Notizen als eine eigenständige HTML-Seite:
 
 ## Voraussetzungen
 
-- **Obsidian 1.15.1** oder neuer.
+- **Obsidian 1.16.2** oder neuer.
 - Desktop und Handy. Das Plugin ist nicht desktop-only und nutzt kein Node-Modul; der Export ist an einem iPhone gemessen (was die Seite dort kann, steht unter [Bekannte Grenzen](#bekannte-grenzen)). Android ist nicht gemessen.
 - Ein Browser, um das Ergebnis zu öffnen. Die Seite lässt sich auch ohne ihr Skript lesen, die Suche braucht es.
 - Das Obsidian-Fenster muss sichtbar bleiben, solange ein Export läuft (siehe [Bekannte Grenzen](#bekannte-grenzen)).
@@ -114,7 +114,7 @@ Jeder Schlüssel hat einen deutschen Alias (`sections` heißt auch `bereiche`). 
 
 ## Kommandozeile
 
-Das Plugin meldet Befehle am Kommandozeilen-Interface von Obsidian an. Sie brauchen Obsidian ab 1.12.2 (dieses Plugin ohnehin ab 1.15.1) und das eingeschaltete Interface in den allgemeinen Einstellungen. Sie laufen als `obsidian <befehl>` gegen die laufende Desktop-App und antworten englisch. In einem Vault, der nicht der Standard-Vault ist, erreicht sie nur `vault=<name>` **an erster Stelle**; ohne das antwortet das Interface `Error: Command … not found`. Der Exit-Code des Interfaces ist auch bei Fehlern 0 und stderr leer; `obsidian-shell run` macht daraus Exit 20. Für Skripte `format=json` anhängen und `ok` lesen.
+Das Plugin meldet Befehle am Kommandozeilen-Interface von Obsidian an. Sie brauchen Obsidian ab 1.12.2 (dieses Plugin ohnehin ab 1.16.2) und das eingeschaltete Interface in den allgemeinen Einstellungen. Sie laufen als `obsidian <befehl>` gegen die laufende Desktop-App und antworten englisch. In einem Vault, der nicht der Standard-Vault ist, erreicht sie nur `vault=<name>` **an erster Stelle**; ohne das antwortet das Interface `Error: Command … not found`. Der Exit-Code des Interfaces ist auch bei Fehlern 0 und stderr leer; `obsidian-shell run` macht daraus Exit 20. Für Skripte `format=json` anhängen und `ok` lesen.
 
 | Befehl | Parameter | Was er tut |
 |---|---|---|

@@ -34,7 +34,7 @@ describe("manifest", () => {
     expect(manifest.name).toBe("Hypertext Exporter");
     expect(manifest.version).toMatch(/^\d+\.\d+\.\d+$/);
     expect(manifest.isDesktopOnly).toBe(false);
-    expect(manifest.minAppVersion).toBe("1.15.1");
+    expect(manifest.minAppVersion).toBe("1.16.2");
     expect(manifest.author).toBe("Johannes Kaindl");
   });
 

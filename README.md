@@ -22,7 +22,7 @@ Export a folder of Markdown notes as one self-contained HTML page: foldable, sea
 
 ## Requirements
 
-- **Obsidian 1.15.1** or newer.
+- **Obsidian 1.16.2** or newer.
 - Desktop and phone. The plugin is not desktop-only and uses no Node module; the export was measured on an iPhone (see [Known limits](#known-limits) for what the page can do there). Android is not measured.
 - A browser to open the result. The page reads without its script, but the search needs it.
 - The Obsidian window must stay visible while an export runs (see [Known limits](#known-limits)).
@@ -110,7 +110,7 @@ Every key has a German alias (`sections` is also `bereiche`). A misspelled key i
 
 ## Command line
 
-The plugin registers commands at Obsidian's command line interface. They need Obsidian 1.12.2 or newer (this plugin needs 1.15.1 anyway) and the interface switched on in Obsidian's general settings. They run as `obsidian <command>` against the running desktop app and answer in English. In a vault that is not the default vault they are only reached with `vault=<name>` **in front of** the command; without it the interface answers `Error: Command … not found`. The exit code of the interface is 0 also for an error and stderr stays empty; `obsidian-shell run` turns such an answer into exit 20. Add `format=json` for scripts and read `ok`.
+The plugin registers commands at Obsidian's command line interface. They need Obsidian 1.12.2 or newer (this plugin needs 1.16.2 anyway) and the interface switched on in Obsidian's general settings. They run as `obsidian <command>` against the running desktop app and answer in English. In a vault that is not the default vault they are only reached with `vault=<name>` **in front of** the command; without it the interface answers `Error: Command … not found`. The exit code of the interface is 0 also for an error and stderr stays empty; `obsidian-shell run` turns such an answer into exit 20. Add `format=json` for scripts and read `ok`.
 
 | Command | Parameters | What it does |
 |---|---|---|
