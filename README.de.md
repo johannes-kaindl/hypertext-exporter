@@ -134,7 +134,7 @@ Das Plugin meldet Befehle am Kommandozeilen-Interface von Obsidian an. Sie brauc
 | Output destination (Ausgabeziel) | Neben der Notiz | Oder: der Anhang-Ordner, ein Ordner im Vault, oder das Teilen-Blatt (ein versteckter Ordner, dann das Teilen-Blatt oder die Standard-App). Der Ort ändert die Seite nicht. |
 | Custom folder (Eigener Ordner) | `exports` | Gilt nur, wenn die Seite in einem Ordner im Vault gespeichert wird. |
 | Theme | Standard | Aussehen der Seite: Standard, das aktive Obsidian-Theme, ein installiertes oder eine `.css`-Datei aus dem Themen-Ordner. Bauanleitung und Notiz gehen vor. |
-| Themes folder (Themen-Ordner) | `hypertext-themes` | Ordner im Vault mit eigenen Themes (`.css`). Ein gemeinsamer Wert des Settings Assistant geht vor. |
+| Themes folder (Themen-Ordner) | `hypertext-themes` | Ordner im Vault mit eigenen Themes (`.css`). Ein gemeinsamer Wert des Settings Assistant geht vor. Soll ein Theme nicht nach außen gehen, schreib den Kommentar `/* ht-sharing: internal */` in seine Datei: Dann sagen es die Befunde und der Stempel der Seite. Jede `ht-`-Angabe braucht einen eigenen Kommentar. |
 | Custom CSS (Eigenes CSS) | leer | CSS hinter dem Theme. Würde es etwas von außen laden, lässt der Export es weg und sagt es. |
 
 Die Seite heißt `<Notizname>.html`; daneben liegt `<Notizname>.export.json`, die Ergebnisdatei (nicht beim Teilen-Blatt).

@@ -154,7 +154,7 @@ $ obsidian vault=<vault> hypertext-exporter:insert-recipe path=trail/trail.md ov
 | Output destination | Beside the note | Or: the attachment folder, a folder in the vault, or the share sheet (a hidden folder, then the share sheet or the default app). The place does not change the page. |
 | Custom folder | `exports` | Used only when the page is saved to a folder in the vault. |
 | Theme | Default | Look of the page: the default, the active Obsidian theme, an installed one, or a `.css` file of the themes folder. A recipe or a note wins over this setting. |
-| Themes folder | `hypertext-themes` | Folder in the vault with your own themes (`.css`). A value shared by the Settings Assistant goes first. |
+| Themes folder | `hypertext-themes` | Folder in the vault with your own themes (`.css`). A value shared by the Settings Assistant goes first. If a theme is not meant for others, put the comment `/* ht-sharing: internal */` into its file: the findings and the stamp of the page then say so. Each `ht-` setting needs a comment of its own. |
 | Custom CSS | empty | CSS appended after the theme. If it would load anything from outside, the export leaves it out and says so. |
 
 The page is written as `<note name>.html`; next to it lies `<note name>.export.json`, the result file (not with the share sheet).
