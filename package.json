@@ -13,6 +13,7 @@
     "smoke:gui": "esbuild scripts/gui-smoke.ts --bundle --platform=node --format=esm --outfile=.gui-smoke.mjs --log-level=warning && node .gui-smoke.mjs",
     "measure:search": "esbuild scripts/measure-search.ts --bundle --platform=node --format=esm --outfile=.measure-search.mjs --log-level=warning && node .measure-search.mjs",
     "shots": "esbuild scripts/shots.ts --bundle --platform=node --format=esm --outfile=.shots.mjs --log-level=warning && node .shots.mjs",
+    "listing": "esbuild scripts/listing.ts --bundle --platform=node --format=esm --outfile=.listing.mjs --log-level=warning && node .listing.mjs",
     "shots:check": "D=\"${DOCS_ROOT:-$HOME/Projects/jkaindl/workspace/_docs}\"; test -f \"$D/readme/readme_lint.py\" || D=../../_docs; if test -f \"$D/readme/readme_lint.py\"; then python3 \"$D/readme/readme_lint.py\" .; else echo 'shots:check uebersprungen: readme_lint.py weder unter DOCS_ROOT bzw. ~/Projects/jkaindl/workspace/_docs noch unter ../../_docs (maintainer-lokal)'; fi",
     "measure": "esbuild scripts/measure-export.ts --bundle --platform=node --format=esm --outfile=.measure-export.mjs --log-level=warning && node .measure-export.mjs",
     "test": "node scripts/check-no-abs-paths.mjs && node scripts/check-no-nul-bytes.mjs && vitest run",

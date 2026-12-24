@@ -6,7 +6,7 @@ Dieser Ordner hält die Bilder, die `README.md` und `README.de.md` einbetten. Di
 
 **Stand 2026-11-24: vier Bilder aufgenommen, `shots:check` grün (Treiber `scripts/shots.ts`, Obsidian 1.15.1, Chrome 158).** Alle vier wurden nach dem Lauf angesehen. Offen: keines.
 
-Befund beim Aufnehmen: Die Texte der Befunde im Panel „Findings“ sind deutsch, auch in der englischen Oberfläche (`findings.png` zeigt es). Das Bild zeigt den Auslieferungszustand und bleibt so; die Folge steht als Task im Cockpit.
+Die Texte der Befunde im Panel „Findings“ folgen der Sprache der Oberfläche (`findings.png` zeigt Englisch).
 
 ## Konventionen
 
@@ -28,6 +28,37 @@ Aufnahme bei 1200 px Breite (Dichte 2, heruntergerechnet), Vorschaubilder 380 px
 | `recipe-in-note.png` | feature | beide READMEs, § Usage („The recipe“) | Die Einstiegsnotiz **im Quelltext-Modus** mit dem vollständigen Block `hypertext:` im Frontmatter (nicht als Eigenschaften-Feld), rechts das Panel `Export` mit dem Quellordner `Trail Notes`, `6 notes in this folder.` und dem Knopf `Export folder`. Die Statusleiste ist für die Aufnahme ausgeblendet (fremdes Sync-Symbol). |
 | `findings.png` | detail | beide READMEs, § Usage („Ways into an export“) | Das Panel `Findings` nach einem Export des Fixtures: die Zusammenfassung `0 errors, 3 warnings, 2 notices` und alle fünf Befunde mit Schwere, Text, Code (`field.missing`, `link.outside`, `link.unresolved`, `output.size`, `media.remote-skipped`) und dem Sprung zur Notiz; zugeschnitten auf den letzten Befund, nicht bis zum Fensterrand. |
 | `page-mobile.png` | detail | beide READMEs, § Usage („The recipe“) | Dieselbe Seite bei **390 Pixel** Breite (Gerätedichte 2, 780 × 1688): Suchzeile, Navigation und Einstiegsnotiz ohne waagerechtes Scrollen (der Treiber misst `scrollWidth` ≤ 390 und nimmt sonst nicht auf). |
+
+## Store listing
+
+Rohmaterial für den README-Clip und die Store-Bilder (gebaut in clipwerk, `plugins/hypertext-exporter/`), nicht in einer README eingebunden. Der Treiber ist `scripts/listing.ts` (Obsidian) mit `scripts/listing-seite.ts` (die exportierte Seite in headless Chrome), die Ausgabe liegt in `out/listing/` (nicht im Git): je Motiv ein PNG und eine JSON, dazu die Sequenz `ordner-zu-seite/`.
+
+```bash
+npm run build && npm run shots -- --setup
+# Zweitinstanz mit eigenem Profil und Port, Lock (--exclusive focus), Arbeitsbaum committet
+npm run listing -- --port <port> [--only ordner-zu-seite,vorher] [--chrome-port 9844]
+npm run listing -- --list
+```
+
+Die Beispieldateien liegen in `fixture/listing/`: Ordner `Family Recipes` mit `Baking/` (mit Bild und gefaltetem Tipp) und `Dinner/` (mit Übersicht aus der Property `time`), erfunden und mit kurzen Zeilen. „lemon“ steht nur im Zitronenkuchen. Der Treiber legt den Inhalt des Staging-Vaults beiseite, kopiert das Beispiel hinein, stellt den Vault danach wieder her und wird rot, wenn er anders aussieht als vorher.
+
+Zustand: Standard-Theme dunkel, Obsidian im Clip 110 % und im Dateibaum-Bild 150 % Zoom, die Seite über `prefers-color-scheme: dark`; Telefon 440 × 956. Die Seite am Telefon läuft ohne Skript, so zeigt sie die Dateien-App am iPhone (in Chrome nachgebildet, nicht WebKit). Jede Seite stammt aus der Datei, die derselbe Lauf unmittelbar davor exportiert hat, per `file://` geöffnet und unverändert.
+
+Ein Motiv, dessen Element fehlt oder nicht sichtbar ist, ist rot und schreibt kein Bild.
+
+| Motiv | muss zeigen | geprüft wird |
+|---|---|---|
+| `ergebnis`, `-mobil` | die Seite mit offenem Rezept `Lemon cake` | erste Zeile des Rezepts ganz im Fenster |
+| `vorher`, `-mobil` | den Rezeptordner im Dateibaum, ohne Vault-Namen im Ausschnitt | alle Einträge sichtbar und ungekürzt |
+| `nachher`, `-mobil` | Titel und die zwei Gruppen, alle zu | beide Gruppen im Fenster, kein Bereich offen |
+| `suche` | Suchwort `lemon`, `1 match`, offenes Rezept | genau ein Treffer; Suchfeld, Zahl, Titel und erste Zeile im Fenster |
+| `bedienung-mobil` | ein am Titel geöffnetes Rezept | erste Zeile im Fenster |
+| `kachel-tabelle`, `-mobil` | die Übersichtstabelle | Tabelle ganz im Fenster |
+| `kachel-bild`, `-mobil` | das Bild im Rezept | Bild ganz im Fenster |
+| `kachel-tipp`, `-mobil` | den gefalteten Tipp | Titel des Tipps ganz im Fenster |
+| `ordner-zu-seite` (Sequenz) | Befehlspalette, Export, Meldung, dann die Seite im Browser mit der Suche | Meldung `Page saved`, Datei in diesem Lauf geschrieben, `0 errors, 0 warnings`; genau ein Treffer; alle Bilder gleich groß; Schrift im Clip ≥ 26 px |
+
+`sequenz.json` trägt in `herkunft` die gemessene Zeit vom Klick bis zur Meldung (`wartezeit_ms`), die Stellen für die Ansagen (`stellen`, Bildpixel) und die Klicks (`klicks`, Anteile).
 
 ## UI-Strings, verbatim aus `src/vendor/kit-app/hypertext-exporter/strings.ts`
 
