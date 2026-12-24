@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+
+- Export no longer loads images or media from web addresses while drawing the exported note. Embedded notes are an exception and can still load some web addresses, see SECURITY.md.
+- PDF attachments are included in package output; the settings text names the iOS limits.
+
 ## [0.8.2] — 2026-12-23
 
 ### Fixed
