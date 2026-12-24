@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.1, src/pure/export-prepare.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.3, src/pure/export-prepare.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // export-prepare.ts — Notizkörper vor `MarkdownRenderer.render` für einen Export vorbereiten: rohe Rahmen ersetzen, Codeblöcke nach Stellung herausnehmen, Inline-Abfragen brechen. Kein `obsidian`-Import.
 //
 // Warum hier und nicht in code-kit (erste Frage aus AGENTS.md): der Vertrag trägt Obsidian-Annahmen, die code-kit nicht kennt: `app:`-, relative und `file:`-Ziele eines rohen Rahmens öffnen in Obsidian 1.15.1 einen Fehlerdialog des
@@ -229,7 +229,8 @@ export function prepareExportMarkdown(markdown: string, options: ExportPrepareOp
   const flush = (): void => {
     if (prose.length === 0) return;
     const text = prose.join("\n");
-    out.push(...cleanProse(text, frameText, prefixes, count).split("\n"));
+    // Zeile für Zeile: `push(...zeilen)` wirft ab rund 130.000 Zeilen „Maximum call stack size exceeded“.
+    for (const line of cleanProse(text, frameText, prefixes, count).split("\n")) out.push(line);
     prose = [];
   };
   let i = 0;

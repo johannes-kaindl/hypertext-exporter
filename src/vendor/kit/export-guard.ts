@@ -1,5 +1,5 @@
-// vendored from code-kit@0.131.1, src/ts/web/export-guard.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
-import { decodeCssEscapes, parseCssDeclarations, parseCssRules, readCssUrls, type CssDeclaration } from "./css-rules";
+// vendored from code-kit@0.136.0, src/ts/web/export-guard.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+import { decodeCssEscapes, parseCssDeclarations, readCssUrls, type CssDeclaration } from "./css-rules";
 import { DEFAULT_MAX_ATTRIBUTES, trimUrlLikeBrowser } from "./safe-markdown";
 import { domCall, domGet, nodeTypeOf, queryAll, tagOf, tooManyAttributes } from "./leave-tree";
 import { linkScheme } from "./link-guard";
@@ -31,10 +31,19 @@ import { checkSvg, type SvgGuardOptions } from "./svg-guard";
  *  Attributes removed from every element: `on*` (any case, any namespace), `srcdoc`, `ping`. Attributes that name a URL (`href` in any
  *  namespace, `src`, `formaction`, `data`, `poster`, `background`, `codebase`, `cite`, `longdesc`, `manifest`, and each candidate of
  *  `srcset`): removed when the scheme is `javascript` or `vbscript`, or `data` with a media type that is not a raster image, audio or video.
- *  `style` attributes: every DECLARATION with a `url(` that is not `data:`, with `src(`, `image-set(`, `image(`, `cross-fade(`, `attr(`,
- *  `expression(`, `-moz-binding`, or a backslash outside a string (a function name spelled with an escape) goes; the others stay as they were
- *  written. A `<style>` ELEMENT holding an `@import`, such a declaration or a `url(` that is not `data:` goes as a whole (the rewrite of a sheet
- *  is not worth its risk; the exporter writes its own styles after this pass). A comment that could end itself (`-->`, `--!>`, a start with
+ *  CSS is JUDGED by the PARSER OF THE BROWSER, not by an own splitter (CORE-DATA-04 (a), Welle 50): a `<style>` and a `style` attribute are put
+ *  into an inert document (no load happens there, measured in Chrome, `@import` and `url()` included) and read through its CSSOM. Around it lies a
+ *  structure-free TEXT NET that does not depend on any engine: a `url(` that is not `data:`, `src(`, `image-set(`, `image(`, `cross-fade(`,
+ *  `attr(`, `expression(`, `-moz-binding`, or a backslash outside a string (a function name spelled with an escape); the same words are looked
+ *  for once more with every escape decoded, because a quote inside a comment or a bad URL hides such a backslash. The net covers what Chromium
+ *  drops as invalid and another engine reads.
+ *  `style` attributes: untouched when the net (and, for a `position`, the parser) finds nothing. Otherwise the unsafe DECLARATIONS go and the
+ *  others stay as written: `css-rules` only PROPOSES that cut, and the proposal is judged again as a whole by the net and the parser. A proposal
+ *  that still trips (the splitter read another structure than the browser), one longer than {@link MAX_CSSOM_LENGTH}, or a runtime without a
+ *  CSSOM removes the attribute whole, finding `style`.
+ *  A `<style>` ELEMENT goes as a whole when the net trips on it, when its text (CSS escapes decoded) holds `@import` anywhere (a comment or a
+ *  string too: the safe side), when the parser yields a rule that is an `@import` or whose serialization holds a load, or when the runtime gives no
+ *  style sheet (the rewrite of a sheet is not worth its risk; the exporter writes its own styles after this pass). A comment that could end itself (`-->`, `--!>`, a start with
  *  `>`) goes. **An element with more than `maxAttributes` attributes (default 1 000; Welle 40) is cut with its subtree**, one finding
  *  `{ kind: "element", detail: "more than 1000 attributes" }`, without any of them being read (reading is quadratic in Chromium: 6 s for
  *  50 000; the count is asked with `attributes.length`, a `<template>` over the limit is not entered). An `<svg>` over the limit is cut the
@@ -76,9 +85,14 @@ import { checkSvg, type SvgGuardOptions } from "./svg-guard";
  *  of the second round are equal and the second round found nothing = a fixed point, the tree is what any later parse of its serialization gives
  *  and the rules have looked at that one. If not, the tree changed by being read again: that is a finding (`kind: "reparse"`, the first one of the
  *  round), `root` gets the protected tree of the NEW round, and the loop goes on. After `MAX_REPARSE_ROUNDS` (3) rounds without a fixed point
- *  the children of `root` are all removed and a finding says so — a tree that does not settle is not let through. That costs the WHOLE root, also the harmless text before the hostile
- *  part: measured, a chain of three nested `<math><mtext><table><mglyph><style><img onerror>` forms empties the root (one or two settle in one or two rounds and the text stays). Safe, but a loss
- *  of content, and on purpose (a per-child retry would be more code on the one path that must not be wrong); a consumer reports that finding as an error with the note's path, never silently. Contract for the caller: the tree
+ *  each DIRECT CHILD of `root` is settled alone (same rounds), a child that does not settle is removed (finding), and the joined rest is verified by
+ *  the same rounds again as a whole (Welle 50). Only if THAT fails, all children of `root` are removed and a finding says so. The acceptance rule
+ *  is the same on both ways (a fixed point with no findings), so the retry cannot let more through; it only keeps the harmless siblings of a hostile
+ *  part. Measured in Chrome (`npm run check:export-guard-chromium`, chains of nested `<math><mtext><table><mglyph><style><img onerror>` forms):
+ *  up to five nested forms settle whole in the retry (it gives a child rounds of its own), six and more cost their direct child and nothing else.
+ *  After more than 100 such children the root is emptied without looking at the rest (bounded work).
+ *  The granularity is the direct child: a hostile part deep inside one wrapper takes the wrapper. A consumer reports a `reparse` finding as an error
+ *  with the note's path, never silently. Contract for the caller: the tree
  *  it holds after the call is protected AND stable under one more serialize/parse; it may differ from the tree it passed in (not only by what was
  *  cut) when a `reparse` finding is in the list, so keep no node references into it from before the call. A normal note gives no `reparse` finding
  *  (the positive list of the Chromium run checks that, Mermaid SVG included); one that does is hostile or cannot be exported faithfully.
@@ -89,10 +103,11 @@ import { checkSvg, type SvgGuardOptions } from "./svg-guard";
  *  `style-src-attr 'unsafe-inline'` lets a note lay a transparent link over the whole page: `<a href="http://elsewhere" style="position:fixed;inset:0;
  *  z-index:2147483647;opacity:0">` catches every click, also on the table of contents and the search field. Default (`fixedPosition: "remove"`): a
  *  `style` attribute loses its `position` declaration unless the value is `static`, `relative`, `absolute` or a CSS-wide keyword (so `fixed`, `sticky`,
- *  `-webkit-sticky` and a `var()` or an escape that could spell them go; the property name is read with its escapes decoded). An export has no
+ *  `-webkit-sticky` and a `var()` or an escape that could spell them go; judged by the CSSOM AND by a loose text net over every `position:` in the
+ *  decoded text, comments stripped and not, because a value Chromium drops as invalid may be valid in another engine). An export has no
  *  fixed element. Measured for Mermaid 11.16.0 (its bundle): it writes `position` into a `style` attribute only as `absolute` (once, `.style("position", "absolute")`;
  *  the one `fixed` in it is the SVG ATTRIBUTE `position="fixed"` on a gantt `foreignObject`, which CSS does not read, and `checkSvg` refuses a `foreignObject` anyway). Not measured: MathJax and
- *  the DOM that Obsidian renders (both are in the consumer's fixtures, which it measures; the Chromium run keeps a `position: relative` and a Mermaid-like SVG in its positive list). `"keep"` leaves the attribute alone. Not covered, and
+ *  the DOM that Obsidian renders (both are in the consumer's fixtures, which it measures; the Chromium run keeps a `position: relative` and a Mermaid-like SVG in its positive list). `"keep"` leaves the attribute alone. **A `<style>` element is not judged for positions**: `<style>.f{position:fixed;inset:0;opacity:0}</style>` with `<a class="f">` passes (measured in Chromium and WebKit, review Welle 50, H1). Not covered, and
  *  not claimable: `position: absolute` and `relative` with an offset, a negative margin, a transform or a huge box can cover the page too; the page that
  *  embeds the note needs `contain: paint` (or a transform) on the container of the note so that nothing of it paints or positions outside. This option is
  *  the cheap first net, the container is the second. **The container does not reach the TOP LAYER** (review round 2): a `<button popovertarget="p">` with a `<div popover id="p">`, or a
@@ -135,8 +150,12 @@ export interface ExportGuardOptions {
   fixedPosition?: "remove" | "keep" | undefined;
 }
 
-/** Rounds of serialize, parse, protect, after which a tree that is still changing is emptied. */
+/** Rounds of serialize, parse, protect, after which a tree that is still changing is settled child by child (and emptied if that fails). */
 export const MAX_REPARSE_ROUNDS = 3;
+/** Direct children that may fail to settle before the per-child pass gives up and empties the root. */
+const MAX_UNSETTLED_CHILDREN = 100;
+/** The CSSOM is not asked about a longer `style` text (Chromium parses many custom properties quadratically): a suspicious one is removed whole. */
+export const MAX_CSSOM_LENGTH = 20_000;
 
 const REMOVED_ELEMENTS: ReadonlySet<string> = new Set([
   "script", "iframe", "frame", "frameset", "object", "embed", "webview", "applet", "portal", "fencedframe", "form", "base", "bgsound",
@@ -185,38 +204,71 @@ export function isSafeExportTarget(value: string): boolean {
   return SAFE_DATA_TYPE.test(lowerAscii(trimAsciiSpace(type)));
 }
 
-/** A `position` that could lift an element out of its place over the page (`fixed`, `sticky`, anything that is not a known harmless value). */
+/** The text net: a `url(` that is not `data:`, a loading function, or a function name hidden behind an escape. No structure is read.
+ *  The last arm reads the text with every escape decoded: `obscured` follows quotes without knowing comments or bad-URL tokens, so a
+ *  quote there hides `u\\72l(` from it, and a custom property or `var()` fallback reaches the parser's serialization undecoded. */
+function loadsOrHides(css: string): boolean {
+  const { calls, obscured } = readCssUrls(css);
+  return obscured || loads(css, calls) || (css.includes("\\") && loads(decodeCssEscapes(css)));
+}
+
+function loads(css: string, calls = readCssUrls(css).calls): boolean {
+  return RISKY_FUNCTION.test(css) || !calls.every((c) => /^data:/i.test(c.value));
+}
+
+const SAFE_POSITION_VALUE = (value: string): boolean => SAFE_POSITIONS.has(lowerAscii(trimAsciiSpace(value.replace(/![^;]*$/, ""))));
+
+/** Text net for the click trap: any `position:` (escapes decoded, comments stripped and not) with a value that is not on the allow list. */
+function positionInText(css: string): boolean {
+  for (const text of [css, css.replace(/\/\*[\s\S]*?(\*\/|$)/g, " ")]) {
+    for (const m of decodeCssEscapes(text).matchAll(/(^|[^-\w])position\s*:([^;{}]*)/gi)) if (!SAFE_POSITION_VALUE(m[2] ?? "")) return true;
+  }
+  return false;
+}
+
+/** The inert document whose CSSOM reads CSS: not attached to a window, so nothing loads (measured in Chrome 158, `@import` and `url()` included). */
+function cssDocument(): Document {
+  // the two elements the CSSOM is asked through come with the parse: a `createElement` in a vendored file is a store warning (`no-forbidden-elements`)
+  return new DOMParser().parseFromString("<!doctype html><html><head><style></style></head><body><p></p></body></html>", "text/html");
+}
+
+/** A `position` declaration (as `css-rules` cuts it) that could lift an element out of its place over the page. */
 function isPositionTrap(d: CssDeclaration): boolean {
   return decodeCssEscapes(d.name).trim().toLowerCase() === "position" && !SAFE_POSITIONS.has(lowerAscii(trimAsciiSpace(d.value)));
 }
 
-/** Is `url(...)` or a loading function in this declaration value something that may stay? Only `data:` URLs may. */
-function declarationIsSafe(d: CssDeclaration, trap: boolean): boolean {
-  if (trap && isPositionTrap(d)) return false;
-  const { calls, obscured } = readCssUrls(d.value);
-  if (obscured || RISKY_FUNCTION.test(d.value)) return false;
-  return calls.every((c) => /^data:/i.test(c.value));
+/** Does the browser's reading of a `style` text hold a load or (with `trap`) a position that is not on the allow list? Fail-closed without a CSSOM. */
+function unsafeToParser(doc: () => Document, value: string, trap: boolean): boolean {
+  if (value.length > MAX_CSSOM_LENGTH) return true;
+  const probe = doc().querySelector("p");
+  if (probe === null) return true;
+  probe.setAttribute("style", value);
+  const style = (probe as Partial<HTMLElement>).style;
+  if (style === undefined) return true;
+  const position = style.getPropertyValue("position");
+  return loads(style.cssText) || (trap && position !== "" && !SAFE_POSITION_VALUE(position));
 }
 
-function cleanStyleAttribute(value: string, trap: boolean): { text: string; dropped: CssDeclaration[] } | null {
+/** The new text of a `style` attribute (`""`: remove it) and what was removed, or `null` when it may stay as written. See the module header. */
+function cleanStyleAttribute(doc: () => Document, value: string, trap: boolean): { text: string; dropped: { name: string; trap: boolean }[] } | null {
+  const net = (text: string): boolean => loadsOrHides(text) || (trap && positionInText(text));
+  // the parser is asked only where it can add something: a text without the word `position` (escapes decoded) that passes the net holds nothing
+  if (!net(value) && !(trap && /position/i.test(decodeCssEscapes(value)) && unsafeToParser(doc, value, trap))) return null;
   const all = parseCssDeclarations(value);
-  const dropped = all.filter((d) => !declarationIsSafe(d, trap));
-  if (dropped.length === 0) return null;
-  const gone = new Set(dropped);   // `dropped.includes` made 8 MB of dropped declarations take 39 s in Chromium
-  const kept = all.filter((d) => !gone.has(d));
-  return { text: kept.map((d) => `${d.rawName}: ${d.value}${d.important ? " !important" : ""}`).join("; "), dropped };
+  const gone = new Set(all.filter((d) => (trap && isPositionTrap(d)) || loadsOrHides(d.value)));   // a Set: `includes` made 8 MB of dropped declarations take 39 s
+  const text = all.filter((d) => !gone.has(d)).map((d) => `${d.rawName}: ${d.value}${d.important ? " !important" : ""}`).join("; ");
+  if (gone.size === 0 || (text !== "" && (net(text) || unsafeToParser(doc, text, trap)))) return { text: "", dropped: [{ name: "style", trap: false }] };
+  return { text, dropped: [...gone].map((d) => ({ name: d.name, trap: trap && isPositionTrap(d) })) };
 }
 
-function styleElementIsSafe(css: string): boolean {
+function styleElementIsSafe(doc: () => Document, css: string): boolean {
   if (css.toLowerCase().includes("</style")) return false;
-  const { calls, obscured } = readCssUrls(css);
-  if (obscured || RISKY_FUNCTION.test(css) || !calls.every((c) => /^data:/i.test(c.value))) return false;
-  const stack = [...parseCssRules(css).rules];
-  for (let r = stack.pop(); r !== undefined; r = stack.pop()) {
-    if (r.kind === "statement" && r.name === "import") return false;
-    stack.push(...r.rules);
-  }
-  return true;
+  if (loadsOrHides(css) || /@import/i.test(decodeCssEscapes(css))) return false;
+  const element = doc().querySelector("style");
+  if (element === null) return false;
+  element.textContent = css;
+  const rules = (element as Partial<HTMLStyleElement>).sheet?.cssRules;
+  return rules !== undefined && Array.from(rules).every((rule) => !/^@import/i.test(rule.cssText) && !loads(rule.cssText));
 }
 
 function candidates(srcset: string): string[] {
@@ -321,18 +373,44 @@ function emptyOut(root: ParentNode): void {
 
 /** Serialize, parse, protect, serialize, until two rounds give the same string and the second found nothing (see the module header). */
 function settle(root: ParentNode, options: ExportGuardOptions, findings: ExportGuardFinding[]): void {
+  if (reachFixedPoint(root, options, findings)) return;
+  if (dropUnsettledChildren(root, options, findings) && reachFixedPoint(root, options, findings)) return;
+  emptyOut(root);
+  findings.push({ kind: "reparse", element: "#tree", detail: `the tree did not settle in ${String(MAX_REPARSE_ROUNDS)} rounds: everything was removed` });
+}
+
+/** `MAX_REPARSE_ROUNDS` rounds over `root`; `true` when a fixed point without findings was reached. `root` holds the tree of the last round. */
+function reachFixedPoint(root: ParentNode, options: ExportGuardOptions, findings: ExportGuardFinding[]): boolean {
   let current = serializeChildren(root);
   for (let round = 1; round <= MAX_REPARSE_ROUNDS; round++) {
     const body = reparse(current);
     const again = protect(body, options);
     const next = serializeChildren(body);
-    if (again.length === 0 && next === current) return;
+    if (again.length === 0 && next === current) return true;
     findings.push({ kind: "reparse", element: "#tree", detail: `the tree changed when its serialization was read again (round ${String(round)})` }, ...again);
     replaceChildrenWith(root, body);
     current = next;
   }
-  emptyOut(root);
-  findings.push({ kind: "reparse", element: "#tree", detail: `the tree did not settle in ${String(MAX_REPARSE_ROUNDS)} rounds: everything was removed` });
+  return false;
+}
+
+/** Settles every direct child of `root` alone and removes the ones that do not settle; the caller verifies the joined rest again.
+ *  `false` when more than `MAX_UNSETTLED_CHILDREN` did not settle: each costs its rounds, so the work stops there and the root goes. */
+function dropUnsettledChildren(root: ParentNode, options: ExportGuardOptions, findings: ExportGuardFinding[]): boolean {
+  let unsettled = 0;
+  const kept = reparse("");
+  for (const child of Array.from(domGet<ArrayLike<ChildNode>>(root, "childNodes"))) {
+    const holder = reparse("");
+    holder.appendChild(holder.ownerDocument.importNode(child, true));
+    if (reachFixedPoint(holder, options, findings)) {
+      for (const node of Array.from(holder.childNodes)) kept.appendChild(kept.ownerDocument.importNode(node, true));
+    } else {
+      findings.push({ kind: "reparse", element: nodeTypeOf(child) === 1 ? tagOf(child as Element) : "#tree", detail: `a part did not settle in ${String(MAX_REPARSE_ROUNDS)} rounds and was removed` });
+      if (++unsettled > MAX_UNSETTLED_CHILDREN) return false;
+    }
+  }
+  replaceChildrenWith(root, kept);
+  return true;
 }
 
 /** One pass of the rules over `root`. */
@@ -340,6 +418,8 @@ function protect(root: ParentNode, options: ExportGuardOptions): ExportGuardFind
   const trap = options.fixedPosition !== "keep";
   const maxAttributes = options.maxAttributes ?? DEFAULT_MAX_ATTRIBUTES;
   const findings: ExportGuardFinding[] = [];
+  let inert: Document | undefined;
+  const css = (): Document => (inert ??= cssDocument());
   const roots: ParentNode[] = [root];
   for (let scope = roots.pop(); scope !== undefined; scope = roots.pop()) {
     for (const el of queryAll(scope, "*")) {
@@ -350,7 +430,7 @@ function protect(root: ParentNode, options: ExportGuardOptions): ExportGuardFind
       if (content !== undefined) roots.push(content);
       if (REMOVED_ELEMENTS.has(name)) { cut(el, name, "active element"); continue; }
       if (name === "meta" && el.hasAttribute("http-equiv")) { cut(el, name, trimUrlLikeBrowser(el.getAttribute("http-equiv") ?? "").toLowerCase() === "refresh" ? "meta refresh" : "meta http-equiv (a pseudo header)"); continue; }
-      if (name === "style" && el.namespaceURI !== SVG_NS && !styleElementIsSafe(el.textContent ?? "")) { cut(el, name, "style element with a load, an import or a break-out"); continue; }
+      if (name === "style" && el.namespaceURI !== SVG_NS && !styleElementIsSafe(css, el.textContent ?? "")) { cut(el, name, "style element with a load, an import or a break-out"); continue; }
       if (inlineSvgOutsideSvg(el)) {
         const checked = checkSvg(new XMLSerializer().serializeToString(el), options.svg);
         // An Element always has its document: no fallback to the global one (a consumer's store lint, obsidianmd/prefer-active-doc, flags it).
@@ -386,9 +466,9 @@ function protect(root: ParentNode, options: ExportGuardOptions): ExportGuardFind
   function cleanStyle(el: Element, name: string): void {
     const attr = el.getAttributeNode("style");
     if (attr === null) return;
-    const cleaned = cleanStyleAttribute(attr.value, trap);
+    const cleaned = cleanStyleAttribute(css, attr.value, trap);
     if (cleaned === null) return;
-    for (const d of cleaned.dropped) findings.push({ kind: "declaration", element: name, name: d.name, detail: trap && isPositionTrap(d) ? "position that can lay the element over the page (click trap)" : "url, loading function or escaped function name" });
+    for (const d of cleaned.dropped) findings.push({ kind: "declaration", element: name, name: d.name, detail: d.trap ? "position that can lay the element over the page (click trap)" : "url, loading function or escaped function name" });
     // by node, not by name: `removeAttribute("ONCLICK")` lower-cases the name in an HTML document and misses an attribute that `setAttributeNS(null, "ONCLICK", …)` made
     if (cleaned.text === "") el.removeAttributeNode(attr); else attr.value = cleaned.text;
   }

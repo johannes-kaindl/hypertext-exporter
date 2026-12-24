@@ -1,14 +1,14 @@
-// vendored from obsidian-kit@0.161.1, src/apps/hypertext-exporter/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.3, src/apps/hypertext-exporter/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Plugin-Klasse als App (Welle 42, aus hypertext-exporter@0.2.0 `src/main.ts` gehoben): Einstellungen, Ansicht, Befehle, Ribbon, Befehle am Obsidian-CLI. Erfüllt die Hosts von Ablauf, Aktionen und CLI. */
 import { createRunSlot } from "../../../kit/run-slot";
 import type { App, Plugin, PluginManifest, WorkspaceLeaf } from "obsidian";
-import { t } from "../../../kit/i18n";
+import { getLang, t } from "../../../kit/i18n";
 import { registerCliActions } from "../../../kit-obsidian/cli-actions";
 import { readObsidianLanguage } from "../../../kit-obsidian/plugin-language";
 import { watchOutputTarget } from "../../../kit-obsidian/output-destination-setting";
 import { refreshSettingsTab } from "../../../kit-obsidian/settings_walker";
 import { watchSharedSetting } from "../../../kit-obsidian/shared-settings";
-import { openSidebarView } from "../../../kit-obsidian/sidebar-view";
+import { addOpenSidebarCommand, openSidebarView } from "../../../kit-obsidian/sidebar-view";
 import type { ResultFinding } from "../core/result-file";
 import type { ExportActions } from "./actions";
 import { cliState, hypertextCliActions } from "./cli";
@@ -51,7 +51,7 @@ export class HypertextExporterApp {
     const host: HubHost = { settings: () => this.settings, actions: () => this.actions };
     plugin.registerView(VIEW_TYPE_HT_HUB, (leaf: WorkspaceLeaf) => new HtHubView(leaf, host));
     plugin.addRibbonIcon("globe", t("cmd.openView"), () => { void this.openView(); });
-    plugin.addCommand({ id: "open-view", name: t("cmd.openView"), callback: () => { void this.openView(); } });
+    addOpenSidebarCommand(plugin, { id: "open-view", lang: getLang(), open: () => { void this.openView(); } });
     registerExportCommands(plugin, { actions: () => this.actions, showExport: (folder) => this.showExport(folder) });
     plugin.addCommand({ id: "insert-recipe", name: t("cmd.insertRecipe"), checkCallback: insertRecipeCheck(this.app, () => readObsidianLanguage() ?? "en") });
     // Die Theme-Liste der Einstellungsseite; gelesen wird sie beim Zeichnen der Seite und bei jedem Export, nie beim Start.

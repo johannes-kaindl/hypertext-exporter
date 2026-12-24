@@ -1,6 +1,6 @@
-// vendored from obsidian-kit@0.161.1, src/apps/hypertext-exporter/obsidian/media.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
-// Medien (Spec 10.11): Bilder, Audio und Video werden über `inlineMedia` des Kits als `data:` eingebettet, andere Anhänge werden ein Hinweis mit Dateiname.
-// Nach einem Fehlschlag bleibt nie eine `app://`-Adresse oder ein Benutzerpfad im Baum (Spec 10.8, Review Focus). Hier steht, was dem Plugin gehört: `remote_images: skip`,
+// vendored from obsidian-kit@0.164.3, src/apps/hypertext-exporter/obsidian/media.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// Medien (Spec 10.11): Bilder, Audio und Video werden über `inlineMedia` des Kits als `data:` eingebettet, andere Anhänge werden ein Hinweis mit Dateiname
+// (in der Paket-Form wird eine PDF eine Datei unter `media/` mit Link). Nach einem Fehlschlag bleibt nie eine `app://`-Adresse oder ein Benutzerpfad im Baum (Spec 10.8, Review Focus). Hier steht, was dem Plugin gehört: die Fernquellen (`remote_images`),
 // die Prüfung eingebetteter SVG (`checkSvg`), die Befunde und die übrigen Anhänge.
 import type { App } from 'obsidian';
 import { CODES } from '../core/finding-codes';
@@ -76,7 +76,7 @@ function mediaSlots(root: HTMLElement): Array<{ el: Element; attr: 'src' | 'post
 
 /**
  * Bettet die Medien unter `root` ein. Reihenfolge:
- * (1) `remote_images: skip` ersetzt Medien mit `http(s):`-Adresse, bevor das Kit sie laden kann;
+ * (1) Medien mit `http(s):`-Adresse werden ersetzt, bevor das Kit sie laden kann;
  * (2) `inlineMedia` lädt den Rest (Bild, Video samt `poster`, Audio, `source`); was nicht geht oder größer als `output_limit_mb` ist, wird ein Hinweis mit Dateiname (bei zu groß mit Größe);
  * (3) was als SVG ankommt (nach den Bytes erkannt), geht durch `checkSvg` und wird aus dem geprüften Baum neu serialisiert;
  * (4) Audio und Video bekommen Bedienelemente, laden nur Kopfdaten und spielen nie von selbst; andere Anhänge sind ein Hinweis mit Dateiname.
@@ -91,7 +91,6 @@ export async function embedMedia(
   /** Im Paket und bei `auto`: jedes Medium wird direkt eine Datei der Registry (keine `data:`-Zwischenstufe, keine Größengrenze je Medium); `output_limit_mb` entscheidet dann über die Form. */
   pack?: MediaPack,
 ): Promise<{ findings: Finding[]; mediaBytes: Record<string, number> }> {
-  void app; // Die Quellen kommen als app://-Adresse aus dem Zeichner; das Kit lädt sie selbst.
   const texts = PAGE_TEXTS[recipe.lang].media;
   const findings: Finding[] = [];
   const mediaBytes: Record<string, number> = {};
@@ -111,30 +110,30 @@ export async function embedMedia(
     alreadyData.set(el, (alreadyData.get(el) ?? new Set<string>()).add(attr));
   }
 
-  // (1) Medien aus dem Netz.
-  if (recipe.remoteImages === 'skip') {
-    for (const { el, attr } of mediaSlots(root)) {
-      if (!root.contains(el)) continue;
-      const src = el.getAttribute(attr) ?? '';
-      if (imageSourceKind(src) !== 'remote') continue;
-      const label = el.getAttribute('alt') || src;
-      const lead = el.tagName.toLowerCase() === 'img' ? texts.remoteSkipped : texts.remoteSkippedMedia;
-      const wrap = createSpan({ cls: 'ht-media-remote' });
-      wrap.appendText(`${lead} `);
-      wrap.createEl('a', { text: label, href: src, attr: { rel: 'noopener' } });
-      add('info', CODES.mediaRemoteSkipped, [label]);
-      if (attr === 'poster') {
-        el.removeAttribute('poster');
-        continue;
-      }
-      if (el.tagName.toLowerCase() !== 'source') {
-        replace(el, embedOf(el), wrap);
-        continue;
-      }
-      const owner = el.parentElement;
-      el.remove();
-      if (owner !== null && !owner.getAttribute('src') && owner.querySelector('source') === null) replace(owner, embedOf(owner), wrap);
+  // (1) Medien aus dem Netz. `renderNote` hat ihre Adresse schon nach `data-ht-remote-*` gelegt, damit der Zeichner sie nicht lädt. `embed` ist nicht gebaut und lädt darum auch nichts.
+  for (const { el, attr } of mediaSlots(root)) {
+    if (!root.contains(el)) continue;
+    const parked = el.getAttribute(`data-ht-remote-${attr}`);
+    el.removeAttribute(`data-ht-remote-${attr}`);
+    const src = parked ?? el.getAttribute(attr) ?? '';
+    if (imageSourceKind(src) !== 'remote') continue;
+    const label = el.getAttribute('alt') || src;
+    const lead = el.tagName.toLowerCase() === 'img' ? texts.remoteSkipped : texts.remoteSkippedMedia;
+    const wrap = createSpan({ cls: 'ht-media-remote' });
+    wrap.appendText(`${lead} `);
+    wrap.createEl('a', { text: label, href: src, attr: { rel: 'noopener' } });
+    add('info', CODES.mediaRemoteSkipped, [label]);
+    if (attr === 'poster') {
+      el.removeAttribute('poster');
+      continue;
     }
+    if (el.tagName.toLowerCase() !== 'source') {
+      replace(el, embedOf(el), wrap);
+      continue;
+    }
+    const owner = el.parentElement;
+    el.remove();
+    if (owner !== null && !owner.getAttribute('src') && owner.querySelector('source') === null) replace(owner, embedOf(owner), wrap);
   }
   // Untertitelspuren lädt die Seite nicht nach (CSP); eine mit Adresse im Baum hielte die Endprüfung an.
   for (const track of Array.from(root.querySelectorAll('video track, audio track'))) {
@@ -218,6 +217,14 @@ export async function embedMedia(
     const ext = extensionOf(embed.getAttribute('src') ?? '');
     if (ext === '' || ext === 'md') continue;
     const name = fileNameFor(embed, embed, texts);
+    // Paket-Form: eine PDF (am Dateikopf erkannt, nie nach der Endung allein) wird eine Datei des Pakets und ein Link darauf.
+    const pdf = pack !== undefined && ext === 'pdf' ? await pdfBytes(app, embed.getAttribute('src') ?? '', note.path) : null;
+    if (pack !== undefined && pdf !== null) {
+      const ref = pack.add({ data: pdf, mediaType: 'application/pdf' });
+      embed.replaceWith(createEl('a', { cls: 'ht-media-file', text: name, href: ref.href }));
+      mediaBytes[ref.mediaType] = (mediaBytes[ref.mediaType] ?? 0) + pdf.length;
+      continue;
+    }
     // Obsidian zeichnet eine fehlende Datei als `mod-empty-attachment` oder `mod-empty` (Klassen laut obsidian-kit `render-note`, das daran `embed-missing` meldet), ältere Fassungen als `is-unresolved`.
     if (['is-unresolved', 'mod-empty', 'mod-empty-attachment'].some((c) => embed.classList.contains(c))) {
       embed.replaceWith(hint('ht-media-missing', texts.notEmbedded, name));
@@ -229,6 +236,27 @@ export async function embedMedia(
   }
 
   return { findings, mediaBytes };
+}
+
+/** Die Bytes der eingebetteten Datei, wenn sie wirklich eine PDF ist; sonst `null`. */
+async function pdfBytes(app: App, src: string, from: string): Promise<Uint8Array | null> {
+  const link = src.split('|')[0]?.split('#')[0] ?? '';
+  const file = app.metadataCache.getFirstLinkpathDest(link, from);
+  if (file === null) return null;
+  try {
+    const data = new Uint8Array(await app.vault.readBinary(file));
+    return sniffMediaType(data) === 'application/pdf' ? data : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Die Links auf Datei-Anhänge des Pakets (nur `embedMedia` setzt die Klasse; die Adresse muss eine Datei der Registry sein). */
+function fileLinks(root: HTMLElement, pack: MediaPack): Array<{ el: Element; file: MediaEntry }> {
+  return Array.from(root.querySelectorAll('a.ht-media-file')).flatMap((el) => {
+    const file = pack.entry(el.getAttribute('href') ?? '');
+    return file === undefined ? [] : [{ el, file }];
+  });
 }
 
 const PACKAGE_TYPES = /^(image\/(png|jpeg|gif|webp|avif|svg\+xml)|audio\/[\w.+-]+|video\/[\w.+-]+)$/;
@@ -284,8 +312,17 @@ export function inlineGrowth(root: HTMLElement, pack: MediaPack): number {
   return growth;
 }
 
-/** Ein-Datei-Form bei `auto`: die Dateien unter `root` werden `data:`-Adressen (je Datei einmal kodiert). Verändert `root`. */
-export function inlinePackMedia(root: HTMLElement, pack: MediaPack): void {
+/**
+ * Ein-Datei-Form bei `auto`: die Dateien unter `root` werden `data:`-Adressen (je Datei einmal kodiert). Ein Datei-Anhang hat in dieser Form keinen Platz (ein `data:`-Link öffnet kein Browser):
+ * er wird der Hinweis, die Namen kommen zurück. Verändert `root`.
+ */
+export function inlinePackMedia(root: HTMLElement, pack: MediaPack, lead: string = PAGE_TEXTS.en.media.later): string[] {
+  const left: string[] = [];
+  for (const { el } of fileLinks(root, pack)) {
+    const name = el.textContent ?? '';
+    left.push(name);
+    el.replaceWith(hint('ht-media-later', lead, name));
+  }
   const urls = new Map<string, string>();
   for (const { el, attr } of mediaSlots(root)) {
     const file = pack.entry(el.getAttribute(attr) ?? '');
@@ -297,6 +334,7 @@ export function inlinePackMedia(root: HTMLElement, pack: MediaPack): void {
     }
     el.setAttribute(attr, url);
   }
+  return left;
 }
 
 /**
@@ -317,5 +355,6 @@ export function externalizeMedia(root: HTMLElement, pack: MediaPack = createMedi
     el.setAttribute(attr, ref.href);
     used.add(ref.href);
   }
+  for (const { file } of fileLinks(root, pack)) used.add(file.href);
   return pack.entries().filter((e) => used.has(e.href)).map((e) => ({ path: e.href, data: e.data }));
 }

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.1, src/apps/hypertext-exporter/core/math-css.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.3, src/apps/hypertext-exporter/core/math-css.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // MathJax-Stile für die Seite filtern und ordnen (Bauplan Task 10, Spec 4b "MathJax-Stile", 10.8).
 // Regel (Etappe 0, Zusatzmessung 5): feste Reihenfolge; Regeln mit Codepunkt-Selektoren (`.mjx-c<HEX>`) nur für benutzte Codepunkte;
 // `@font-face` nur für Schriftfamilien, die eine behaltene Regel nennt. Das Laden der Schriften gehört nicht diesem Modul: der Aufrufer
@@ -6,6 +6,7 @@
 // nach; gemessen 2026-11-19 am Beispielordner: sonst 24 blockierte Schriftanfragen und 24 CSP-Verletzungen), je Adresse meldet ein Befund `math.font-url`.
 // Ein Elementfilter (Befund 2026-11-24): eine Regel, deren Selektoren nur `mjx-<name>`-Elemente nennen, die die Seite nicht trägt, fällt weg; so hängen die Bytes nicht an den Regeln, die MathJax für andere Formeln der Sitzung per `insertRule` angehängt hat.
 // Rein: kein obsidian-Import. Zerlegt wird vom CSS-Zerleger des Kits (Bestellung 24, `css-rules`); hier steht nur, was dem Plugin gehört: der Filter nach `mjx-c<HEX>`, die Schriftfamilien und die Reihenfolge.
+import { replaceCssUrls } from '../../../kit/css-url-replace';
 import { parseCssRules, readCssUrls, splitCssList, type CssRule } from '../../../kit/css-rules';
 import { compareCodePoints } from '../../../kit/name-order';
 import { CODES } from './finding-codes';
@@ -122,15 +123,7 @@ function collectFonts(items: Item[], into: Set<string>): void {
 
 /** Ersetzt jede `url(...)`, deren Adresse in `fonts` steht, durch die zugehörige `data:`-Adresse. */
 function withFontData(css: string, fonts: ReadonlyMap<string, string>): string {
-  let out = '';
-  let at = 0;
-  for (const call of readCssUrls(css).calls) {
-    const data = fonts.get(call.value);
-    if (data === undefined || call.start < at) continue;
-    out += `${css.slice(at, call.start)}url("${data}")`;
-    at = call.end;
-  }
-  return out + css.slice(at);
+  return replaceCssUrls(css, (value) => fonts.get(value) ?? null);
 }
 
 /** `dropped` sammelt die Adressen der Schriften, die nicht als `data:` vorliegen: ihr `@font-face` bleibt draußen, weil die Seite nichts nachlädt (Spec 4a, Erwartung 30). */

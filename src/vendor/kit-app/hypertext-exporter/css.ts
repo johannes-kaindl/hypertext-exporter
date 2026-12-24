@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.1, src/apps/hypertext-exporter/css.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.3, src/apps/hypertext-exporter/css.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Der Stil der App (Welle 42, aus hypertext-exporter@0.2.0 `styles.css` gehoben): die eigenen Regeln (Präfix ht-) und wortgleich HUB_CSS, STATUS_INDICATOR_CSS, SETTINGS_OVERVIEW_CSS, THEME_SETTINGS_CSS, RENDER_NOTE_CSS und SETTING_STATUS_CSS. Das Kit injiziert kein CSS:
 // `styles.css` im Plugin ist die Kopie dieser Konstante (Verdrahtungstest dort). Reines Literal; nicht über den Index exportiert (sonst läge es doppelt in main.js).
 export const HYPERTEXT_EXPORTER_CSS = `/* Hub-Tab-Leiste: HUB_CSS aus obsidian-kit, wortgleich (Kit-Vertrag). */
@@ -12,10 +12,9 @@ export const HYPERTEXT_EXPORTER_CSS = `/* Hub-Tab-Leiste: HUB_CSS aus obsidian-k
   flex: 0 0 auto;
   border-bottom: 1px solid var(--background-modifier-border);
 }
-/* box-shadow: none nimmt dem nativen <button> nur seinen Ruhe-Schatten. Obsidians
-   Fokusring bleibt: button:focus-visible { box-shadow: 0 0 0 3px … } hat mit (0,1,1) die
-   höhere Spezifität als .okit-hub-tab (0,1,0) — geprüft in Obsidians app.css. */
-.okit-hub-tab {
+/* Selektor button.okit-hub-tab (0,1,1) statt .okit-hub-tab (0,1,0): Obsidians 'button'-Regel (0,1,1) malte sonst den Knopfgrund in die Leiste. So stark wie Obsidians 'button:focus-visible'
+   und später im Stylesheet, hebt box-shadow: none auch dessen Fokusring auf; darum setzt die Regel 'button.okit-hub-tab:focus-visible' ihn unten selbst. */
+button.okit-hub-tab {
   display: flex;
   flex: 1 1 auto;                  /* (2) Basis = Inhaltsbreite, sonst bricht nichts um */
   min-width: 0;                    /* (3) hebt min-width:auto auf, sonst sprengt ein langes Label die Zeile */
@@ -40,8 +39,9 @@ export const HYPERTEXT_EXPORTER_CSS = `/* Hub-Tab-Leiste: HUB_CSS aus obsidian-k
 /* Option iconOnlyBelow (seit Welle 40): unter der Breite zeigt jeder Tab nur das Icon; das Label-Element ist weg, der Name steht im aria-label am Tab. */
 .okit-hub-tabs.is-icon-only .okit-hub-tab-label { display: none; }
 .okit-hub-tabs.is-icon-only .okit-hub-tab { min-width: calc(var(--size-4-10) + var(--size-4-1)); padding-inline: var(--size-4-2); }   /* 44 px Tippfläche */
-.okit-hub-tab:hover { color: var(--text-normal); background: var(--background-modifier-hover); }
-.okit-hub-tab.is-active { color: var(--text-normal); border-bottom-color: var(--interactive-accent); }
+button.okit-hub-tab:hover { color: var(--text-normal); background: var(--background-modifier-hover); }
+button.okit-hub-tab:focus-visible { box-shadow: 0 0 0 3px var(--background-modifier-border-focus); }
+button.okit-hub-tab.is-active { color: var(--text-normal); border-bottom-color: var(--interactive-accent); }
 /* Menü-Modus (Option overflow "menu", seit 0.107.0): die Leiste bleibt einzeilig, was nicht passt, liegt hinter dem Knopf.
    Die Tabs behalten Flex-Basis auto und dürfen nur schrumpfen, wenn ein einzelner Tab breiter ist als die Zeile (dann kürzt das Label-Span). is-measuring
    zwingt die natürliche Breite, mit der das Skript misst; is-overflow nimmt einen Tab aus der Zeile, er bleibt über das Menü erreichbar. */
@@ -117,7 +117,8 @@ button.okit-hub-more.is-hidden { display: none; }
 
 /* Statuszeilen unter Einstellungen: SETTING_STATUS_CSS aus obsidian-kit (setting-status.ts), wortgleich (Kit-Vertrag). */
 .okit-setting-status-host { flex-wrap: wrap; }
-.okit-setting-status-host > .setting-item-info { flex: 1 1 0; }
+.okit-setting-status-host > .setting-item-info { flex: 1 1 12em; }
+.okit-setting-status-host > .setting-item-control { flex: 0 1 auto; margin-inline-start: auto; }
 .okit-setting-status { flex: 1 1 100%; display: flex; flex-direction: column; gap: var(--size-4-1); margin-top: var(--size-4-1); }
 .okit-setting-status:empty { display: none; }
 .okit-setting-status .okit-status-label { overflow-wrap: anywhere; }
@@ -142,4 +143,7 @@ button.okit-hub-more.is-hidden { display: none; }
 
 /* Notiz-Host des Zeichners: RENDER_NOTE_CSS aus obsidian-kit (render-note.ts), wortgleich (Kit-Vertrag). */
 .okit-render-note-host { position: fixed; left: 0; top: 0; width: var(--okit-render-width, 800px); opacity: 0; pointer-events: none; z-index: -1; }
+/* Kit: MODAL_TITLE_CSS (src/obsidian/confirm.ts). */
+body:not(.is-phone) .okit-titled-modal .modal-title { padding-inline-end: var(--size-4-8); }
+body.is-phone .okit-titled-modal .modal-title { padding-inline: var(--size-4-16); white-space: normal; text-overflow: clip; overflow-wrap: anywhere; }
 `;

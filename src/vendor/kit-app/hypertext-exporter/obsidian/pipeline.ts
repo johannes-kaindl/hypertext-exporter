@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.1, src/apps/hypertext-exporter/obsidian/pipeline.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.3, src/apps/hypertext-exporter/obsidian/pipeline.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Der Ablauf (Bauplan Task 12, Spec 10.2): die feste Folge der Schritte, vom Sammeln der Menge bis zur fertigen Seite, dazu der Prüfbefehl und die Schnittstelle für die Kommandozeile.
 // Hier wird nur verdrahtet; jeder Baustein steht in seiner Datei (Menge `core/set`, Zeichnen `obsidian/render`, Medien `obsidian/media`, Marken und Aufklappen `core/structure`,
 // Übersichten `core/overview`, Seite `core/page`, Endprüfung `core/final-check`). Geschrieben wird nicht hier, sondern von `writeExport` (`output.ts`).
@@ -45,6 +45,7 @@ import { readBytesOrPrev } from '../../../kit-obsidian/replace-file-safely';
 import { resolveLinkTarget } from '../../../kit-obsidian/resolve-link';
 import { collectInputs } from './collect';
 import { RECIPE_KEY } from './insert-recipe';
+import { PAGE_TEXTS } from '../core/page-texts';
 import { createMediaPack, embedMedia, externalizeMedia, inlineGrowth, inlinePackMedia } from './media';
 import { existingPage, outputPaths, outputTarget, writeCrashedRun, writeExport, type OutputHost } from './output';
 import { assertWindowVisible, renderNote, type RenderDeps } from './render';
@@ -377,7 +378,8 @@ export async function runExport(host: PipelineHost, req: ExportRequest, run: Run
     media = externalizeMedia(copy, pack);
     html = page(copy, true);
   } else {
-    if (pack !== undefined) inlinePackMedia(body, pack);
+    const left = pack === undefined ? [] : inlinePackMedia(body, pack, PAGE_TEXTS[recipe.lang].media.later);
+    for (const name of left) findings.add({ severity: 'info', code: CODES.mediaLater, args: [name] });
     html = page(body, false);
   }
   if (await stop()) return result(false);

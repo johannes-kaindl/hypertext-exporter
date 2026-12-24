@@ -1,6 +1,7 @@
-// vendored from obsidian-kit@0.161.1, src/apps/hypertext-exporter/core/recipe.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.3, src/apps/hypertext-exporter/core/recipe.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Bauanleitung (Spec 10.10): Standardwerte, Lesen mit deutschen Aliasen und Befunden, Hinweise auf Noch-nicht-Gebautes, Block für „Insert export recipe“.
 // Das Lesen benutzt zwei Kit-Bausteine: `inputIssues` (Schemaprüfung, verschachtelt, Aliase, `unknownFields: 'warn'`) und `readField` (Wert unter Name oder Alias).
+import { nonEmptyTrimmed } from '../../../kit/read-value';
 import { foldCase } from '../../../kit/fold-case';
 import { normFieldKey, readField } from '../../../kit/frontmatter-field';
 import { quoteScalar } from '../../../kit/frontmatter';
@@ -185,8 +186,7 @@ function findingOf(issue: ValidationIssue): Finding {
   return { severity, code: CODES.recipeInvalid, args: [where, issue.message], ...recipePath };
 }
 
-const str = (v: unknown): string | undefined => (typeof v === 'string' && v.trim() !== '' ? v.trim() : undefined);
-const strList = (v: unknown): string[] => (Array.isArray(v) ? v.map(str).filter((x): x is string => x !== undefined) : []);
+const strList = (v: unknown): string[] => (Array.isArray(v) ? v.map(nonEmptyTrimmed).filter((x): x is string => x !== undefined) : []);
 
 type Schemed = { properties?: Record<string, FieldSchema> };
 /** Der Wert eines Schlüssels unter seinem Namen oder einem seiner Aliase aus dem Schema (das Kit benennt nichts um). */
@@ -211,15 +211,15 @@ function columnsOf(value: unknown, path: string, problems: Finding[], schema: Ne
   value.forEach((item: unknown, i) => {
     const at = `${path}[${i}]`;
     if (typeof item === 'string') {
-      const f = str(item);
+      const f = nonEmptyTrimmed(item);
       if (f !== undefined) out.push({ header: f, field: f });
       return;
     }
     if (!isRecord(item)) return;
-    const header = str(pick(item, COLUMN, 'header'));
-    const field = str(pick(item, COLUMN, 'field'));
-    const template = str(pick(item, COLUMN, 'template'));
-    const label = schema === COLUMN ? undefined : str(pick(item, schema, 'label'));
+    const header = nonEmptyTrimmed(pick(item, COLUMN, 'header'));
+    const field = nonEmptyTrimmed(pick(item, COLUMN, 'field'));
+    const template = nonEmptyTrimmed(pick(item, COLUMN, 'template'));
+    const label = schema === COLUMN ? undefined : nonEmptyTrimmed(pick(item, schema, 'label'));
     const labelled = label === undefined ? {} : { label };
     if (field !== undefined && template === undefined) out.push({ header: header ?? field, field, ...labelled });
     else if (template !== undefined && field === undefined) {
@@ -240,14 +240,14 @@ function sectionsOf(value: unknown, problems: Finding[]): SectionSpec[] {
       problems.push({ severity, code: CODES.recipeInvalid, variant, args: [path, ...args], recipePath: path });
     };
     const given = (['folder', 'note', 'source'] as const).flatMap((kind) => {
-      const path = str(pick(item, SECTION, kind));
+      const path = nonEmptyTrimmed(pick(item, SECTION, kind));
       return path === undefined ? [] : [{ kind, path }];
     });
     const rawSources = pick(item, SECTION, 'sources');
     // Obergruppe über mehrere Quellen: zählt als gegeben, sobald der Schlüssel da ist; eine leere Liste ist ein eigener Fehler (das Kit zählt `[]` als gegeben).
     const sources = rawSources === undefined ? undefined : strList(rawSources);
     if (given.length + (sources === undefined ? 0 : 1) !== 1) return;
-    const title = str(pick(item, SECTION, 'title'));
+    const title = nonEmptyTrimmed(pick(item, SECTION, 'title'));
     if (sources !== undefined) {
       if (Array.isArray(rawSources) && sources.length === 0) invalid(`${at}.sources`, 'section-sources-empty');
       if (title === undefined) invalid(at, 'section-sources-title');
@@ -262,7 +262,7 @@ function sectionsOf(value: unknown, problems: Finding[]): SectionSpec[] {
       path: only?.path ?? '',
       ...(sources !== undefined ? { sources } : {}),
       ...(title !== undefined ? { title } : {}),
-      order: orderRule(str(pick(item, SECTION, 'order'))),
+      order: orderRule(nonEmptyTrimmed(pick(item, SECTION, 'order'))),
       groupBy,
       ...(titleFrom.length > 0 ? { titleFrom: titleFrom.slice(0, groupBy.length) } : {}),
       overview: columnsOf(pick(item, SECTION, 'overview'), `${at}.overview`, problems),
@@ -283,14 +283,14 @@ function sourcesOf(value: unknown): SourceSpec[] {
   if (!Array.isArray(value)) return [];
   const out: SourceSpec[] = [];
   for (const item of value as unknown[]) {
-    const path = typeof item === 'string' ? str(item) : isRecord(item) ? str(pick(item, SOURCE, 'path')) : undefined;
+    const path = typeof item === 'string' ? nonEmptyTrimmed(item) : isRecord(item) ? nonEmptyTrimmed(pick(item, SOURCE, 'path')) : undefined;
     if (path === undefined) continue;
     if (!isRecord(item)) {
       out.push({ path, key: sourceKey(path) });
       continue;
     }
-    const title = str(pick(item, SOURCE, 'title'));
-    out.push({ path, key: str(pick(item, SOURCE, 'key')) ?? sourceKey(path), ...(title !== undefined ? { title } : {}) });
+    const title = nonEmptyTrimmed(pick(item, SOURCE, 'title'));
+    out.push({ path, key: nonEmptyTrimmed(pick(item, SOURCE, 'key')) ?? sourceKey(path), ...(title !== undefined ? { title } : {}) });
   }
   return out;
 }
@@ -360,11 +360,11 @@ export function parseRecipe(raw: unknown): { recipe: Recipe; findings: Finding[]
   const fields = pick(raw, SCHEMA, 'fields');
   const fold = pick(raw, SCHEMA, 'fold');
   const fieldsOf = (name: 'title' | 'order' | 'exclude'): { [k in typeof name]?: string } => {
-    const v = isRecord(fields) ? str(pick(fields, FIELDS, name)) : undefined;
+    const v = isRecord(fields) ? nonEmptyTrimmed(pick(fields, FIELDS, name)) : undefined;
     return v === undefined ? {} : { [name]: v };
   };
   const headingsFrom = isRecord(fold) ? pick(fold, FOLD, 'headings_from') : undefined;
-  const title = str(pick(raw, SCHEMA, 'title'));
+  const title = nonEmptyTrimmed(pick(raw, SCHEMA, 'title'));
 
   const recipe: Recipe = {
     version: 1,
@@ -378,7 +378,7 @@ export function parseRecipe(raw: unknown): { recipe: Recipe; findings: Finding[]
       linkedSummary: isRecord(fold) && pick(fold, FOLD, 'linked_summary') === true,
     },
     grids: readGrids(pick(raw, SCHEMA, 'grids'), findings),
-    theme: str(pick(raw, SCHEMA, 'theme')) ?? DEFAULT_RECIPE.theme,
+    theme: nonEmptyTrimmed(pick(raw, SCHEMA, 'theme')) ?? DEFAULT_RECIPE.theme,
     output: pickEnum(pick(raw, SCHEMA, 'output'), ['auto', 'file', 'package'], DEFAULT_RECIPE.output),
     outputLimitMb: typeof limit === 'number' && Number.isFinite(limit) && limit > 0 ? limit : DEFAULT_RECIPE.outputLimitMb,
     embeds: 'static',

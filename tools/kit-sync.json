@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.161.1"
+      "ref": "0.164.3"
     },
     "code-kit": {
-      "ref": "0.131.1"
+      "ref": "0.136.0"
     }
   },
   "targets": [
@@ -147,7 +147,9 @@
         "iso-date",
         "list-summary",
         "crc32",
-        "zip"
+        "zip",
+        "code-spans",
+        "read-value"
       ]
     },
     {
@@ -174,7 +176,9 @@
         "vault-write-guard",
         "folder-hide",
         "shared-settings",
-        "font-fallback"
+        "font-fallback",
+        "css-url-replace",
+        "html-scan"
       ],
       "rewrite": [
         [
@@ -236,7 +240,8 @@
         "watch-folder",
         "cli-export",
         "plugin-host",
-        "external-settings"
+        "external-settings",
+        "document-sheets"
       ],
       "rewrite": [
         [
@@ -263,7 +268,8 @@
         "anchor-check",
         "export-guard",
         "link-guard",
-        "leave-tree"
+        "leave-tree",
+        "remote-resources"
       ],
       "rewrite": [
         [

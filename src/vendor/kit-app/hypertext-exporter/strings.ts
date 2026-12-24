@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.1, src/apps/hypertext-exporter/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.3, src/apps/hypertext-exporter/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { RENDER_NOTE_STRINGS_DE, RENDER_NOTE_STRINGS_EN } from "../../kit-obsidian/render-note-strings";
 import { EXPORT_THEME_STRINGS_DE, EXPORT_THEME_STRINGS_EN, type ExportThemeStrings } from "../../kit-obsidian/theme-export";
 
@@ -91,7 +91,7 @@ export const HYPERTEXT_EXPORTER_STRINGS_EN: Record<string, string> = {
   "findings.severity.info": "Notice",
   "findings.recipeKey": "Recipe key: {0}",
 
-  "settings.destination.desc": "Where the page is written. The place does not change the page itself.",
+  "settings.destination.desc": "Where the page is written. The place does not change the page itself. On iPhone and iPad the Files app shows the page only as a preview without search, and Safari does not load a large page (10 MB measured) completely.",
 
   // Befunde: Schlüssel `finding.<code>[.<variant>]`, der Code ist der Vertrag (`src/core/finding-codes.ts`), die Sätze gehören der Oberfläche.
   "finding.recipe.unknown-key": "{0}: unknown key, ignored.",
@@ -161,6 +161,7 @@ export const HYPERTEXT_EXPORTER_STRINGS_EN: Record<string, string> = {
   "finding.guard.reparse.changed": "The content of the note changed when its text was read again. It stands in the form a browser reads from it and can differ from the note.",
   "finding.media.not-embedded": "Not embedded: {0}",
   "finding.media.not-embedded.too-large": "Not embedded: {0} is {1}, larger than the limit `output_limit_mb`.",
+  "finding.math.shown-as-source": "A formula in this note could load from the network, so all its formulas are shown as written.",
   "finding.media.remote-skipped": "Remote image or media not loaded: {0}",
   "finding.media.later": "Not embedded in this version: {0}",
   "finding.media.svg-rejected": "Not embedded: {0}",
@@ -271,7 +272,7 @@ export const HYPERTEXT_EXPORTER_STRINGS_DE: Record<string, string> = {
   "findings.severity.info": "Hinweis",
   "findings.recipeKey": "Schlüssel der Bauanleitung: {0}",
 
-  "settings.destination.desc": "Wohin die Seite geschrieben wird. Der Ort ändert die Seite selbst nicht.",
+  "settings.destination.desc": "Wohin die Seite geschrieben wird. Der Ort ändert die Seite selbst nicht. Auf iPhone und iPad zeigt die Dateien-App die Seite nur als Vorschau ohne Suche, und Safari lädt eine große Seite (gemessen: 10 MB) nicht vollständig.",
 
   // Befunde: Schlüssel `finding.<code>[.<variant>]`, der Code ist der Vertrag (`src/core/finding-codes.ts`), die Sätze gehören der Oberfläche.
   "finding.recipe.unknown-key": "{0}: unbekannter Schlüssel, wird ignoriert",
@@ -341,6 +342,7 @@ export const HYPERTEXT_EXPORTER_STRINGS_DE: Record<string, string> = {
   "finding.guard.reparse.changed": "Der Inhalt der Notiz änderte sich beim erneuten Lesen seines Textes. Er steht in der Form, die ein Browser daraus liest, und kann von der Notiz abweichen",
   "finding.media.not-embedded": "Nicht eingebettet: {0}",
   "finding.media.not-embedded.too-large": "Nicht eingebettet: {0} ist {1} groß, über der Grenze `output_limit_mb`.",
+  "finding.math.shown-as-source": "Eine Formel dieser Notiz könnte aus dem Netz laden, deshalb stehen alle ihre Formeln als Quelltext da.",
   "finding.media.remote-skipped": "Aus dem Netz nicht geladen: {0}",
   "finding.media.later": "In dieser Version nicht eingebettet: {0}",
   "finding.media.svg-rejected": "Nicht eingebettet: {0}",
