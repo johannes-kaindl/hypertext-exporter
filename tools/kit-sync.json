@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.164.3"
+      "ref": "0.164.9"
     },
     "code-kit": {
-      "ref": "0.136.0"
+      "ref": "0.142.0"
     }
   },
   "targets": [
@@ -123,6 +123,7 @@
         "csp",
         "field-template",
         "screen-document",
+        "print-document",
         "anchor-marks",
         "css-rules",
         "page-search",

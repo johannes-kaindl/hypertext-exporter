@@ -1,4 +1,4 @@
-// vendored from code-kit@0.136.0, src/ts/web/export-guard.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.142.0, src/ts/web/export-guard.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { decodeCssEscapes, parseCssDeclarations, readCssUrls, type CssDeclaration } from "./css-rules";
 import { DEFAULT_MAX_ATTRIBUTES, trimUrlLikeBrowser } from "./safe-markdown";
 import { domCall, domGet, nodeTypeOf, queryAll, tagOf, tooManyAttributes } from "./leave-tree";
@@ -107,7 +107,8 @@ import { checkSvg, type SvgGuardOptions } from "./svg-guard";
  *  decoded text, comments stripped and not, because a value Chromium drops as invalid may be valid in another engine). An export has no
  *  fixed element. Measured for Mermaid 11.16.0 (its bundle): it writes `position` into a `style` attribute only as `absolute` (once, `.style("position", "absolute")`;
  *  the one `fixed` in it is the SVG ATTRIBUTE `position="fixed"` on a gantt `foreignObject`, which CSS does not read, and `checkSvg` refuses a `foreignObject` anyway). Not measured: MathJax and
- *  the DOM that Obsidian renders (both are in the consumer's fixtures, which it measures; the Chromium run keeps a `position: relative` and a Mermaid-like SVG in its positive list). `"keep"` leaves the attribute alone. **A `<style>` element is not judged for positions**: `<style>.f{position:fixed;inset:0;opacity:0}</style>` with `<a class="f">` passes (measured in Chromium and WebKit, review Welle 50, H1). Not covered, and
+ *  the DOM that Obsidian renders (both are in the consumer's fixtures, which it measures; the Chromium run keeps a `position: relative` and a Mermaid-like SVG in its positive list). `"keep"` leaves the attribute alone. **A `<style>` element** that sets such a position in any rule goes as a whole, in an inline `<svg>` too (its sheet styles the whole page): text net and CSSOM
+ *  (`<style>.f{position:fixed;inset:0;opacity:0}</style>` with `<a class="f">` passed before, review Welle 50, H1). Not covered, and
  *  not claimable: `position: absolute` and `relative` with an offset, a negative margin, a transform or a huge box can cover the page too; the page that
  *  embeds the note needs `contain: paint` (or a transform) on the container of the note so that nothing of it paints or positions outside. This option is
  *  the cheap first net, the container is the second. **The container does not reach the TOP LAYER** (review round 2): a `<button popovertarget="p">` with a `<div popover id="p">`, or a
@@ -226,6 +227,17 @@ function positionInText(css: string): boolean {
   return false;
 }
 
+/** The same net over a whole style sheet: there `position:` can also open a selector (`.position:hover{`), so a match that runs into a `{` is no declaration. */
+function positionInSheetText(css: string): boolean {
+  // the third reading keeps strings whole, so that a `/*` inside one does not swallow the comment a declaration hides behind
+  const outsideStrings = css.replace(/("(?:\\[\s\S]|[^"\\\n])*"?|'(?:\\[\s\S]|[^'\\\n])*'?)|\/\*[\s\S]*?(\*\/|$)/g, (_m, str: string | undefined) => str ?? " ");
+  for (const text of [css, css.replace(/\/\*[\s\S]*?(\*\/|$)/g, " "), outsideStrings]) {
+    const decoded = decodeCssEscapes(text);
+    for (const m of decoded.matchAll(/(^|[^-\w])position\s*:([^;{}]*)/gi)) if (decoded[m.index + m[0].length] !== "{" && !SAFE_POSITION_VALUE(m[2] ?? "")) return true;
+  }
+  return false;
+}
+
 /** The inert document whose CSSOM reads CSS: not attached to a window, so nothing loads (measured in Chrome 158, `@import` and `url()` included). */
 function cssDocument(): Document {
   // the two elements the CSSOM is asked through come with the parse: a `createElement` in a vendored file is a store warning (`no-forbidden-elements`)
@@ -259,6 +271,27 @@ function cleanStyleAttribute(doc: () => Document, value: string, trap: boolean):
   const text = all.filter((d) => !gone.has(d)).map((d) => `${d.rawName}: ${d.value}${d.important ? " !important" : ""}`).join("; ");
   if (gone.size === 0 || (text !== "" && (net(text) || unsafeToParser(doc, text, trap)))) return { text: "", dropped: [{ name: "style", trap: false }] };
   return { text, dropped: [...gone].map((d) => ({ name: d.name, trap: trap && isPositionTrap(d) })) };
+}
+
+/** Does a `<style>` text set a position that is not on the allow list? The text net AND the CSSOM of every rule, nested ones included (a comment in the
+ *  declaration hides it from the net, an engine that drops `-webkit-sticky` hides it from the CSSOM). Fail-closed without a CSSOM. */
+function sheetSetsPosition(doc: () => Document, css: string): boolean {
+  if (!/position/i.test(decodeCssEscapes(css))) return false;
+  if (positionInSheetText(css)) return true;
+  const element = doc().querySelector("style");
+  if (element === null) return true;
+  element.textContent = css;
+  const top = (element as Partial<HTMLStyleElement>).sheet?.cssRules;
+  if (top === undefined) return true;
+  const open: CSSRuleList[] = [top];
+  for (let rules = open.pop(); rules !== undefined; rules = open.pop()) {
+    for (const rule of Array.from(rules) as Array<CSSRule & { style?: CSSStyleDeclaration; cssRules?: CSSRuleList }>) {
+      const value = rule.style?.getPropertyValue("position") ?? "";
+      if (value !== "" && !SAFE_POSITION_VALUE(value)) return true;
+      if (rule.cssRules !== undefined) open.push(rule.cssRules);
+    }
+  }
+  return false;
 }
 
 function styleElementIsSafe(doc: () => Document, css: string): boolean {
@@ -431,12 +464,15 @@ function protect(root: ParentNode, options: ExportGuardOptions): ExportGuardFind
       if (REMOVED_ELEMENTS.has(name)) { cut(el, name, "active element"); continue; }
       if (name === "meta" && el.hasAttribute("http-equiv")) { cut(el, name, trimUrlLikeBrowser(el.getAttribute("http-equiv") ?? "").toLowerCase() === "refresh" ? "meta refresh" : "meta http-equiv (a pseudo header)"); continue; }
       if (name === "style" && el.namespaceURI !== SVG_NS && !styleElementIsSafe(css, el.textContent ?? "")) { cut(el, name, "style element with a load, an import or a break-out"); continue; }
+      if (name === "style" && trap && sheetSetsPosition(css, el.textContent ?? "")) { cut(el, name, "style element with a position that can lay an element over the page (click trap)"); continue; }
       if (inlineSvgOutsideSvg(el)) {
         const checked = checkSvg(new XMLSerializer().serializeToString(el), options.svg);
         // An Element always has its document: no fallback to the global one (a consumer's store lint, obsidianmd/prefer-active-doc, flags it).
         if (checked.ok) {
           const checkedSvg = domCall<SVGSVGElement>(el.ownerDocument, "importNode", checked.svg, true);
           el.replaceWith(checkedSvg);
+          // a `<style>` inside a drawing styles the whole document, the elements around the drawing included
+          if (trap) for (const sheet of Array.from(checkedSvg.querySelectorAll("style"))) if (sheetSetsPosition(css, sheet.textContent ?? "")) cut(sheet, "style", "style element with a position that can lay an element over the page (click trap)");
           if (trap) for (const inner of [checkedSvg, ...Array.from(checkedSvg.querySelectorAll("[style]"))]) cleanStyle(inner, inner.localName.toLowerCase());
         }
         else cut(el, "svg", `refused by checkSvg: ${checked.problems[0]?.code ?? "unknown"} ${checked.problems[0]?.detail ?? ""}`.trim(), "svg");

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.3, src/apps/hypertext-exporter/obsidian/pipeline.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.9, src/apps/hypertext-exporter/obsidian/pipeline.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Der Ablauf (Bauplan Task 12, Spec 10.2): die feste Folge der Schritte, vom Sammeln der Menge bis zur fertigen Seite, dazu der Prüfbefehl und die Schnittstelle für die Kommandozeile.
 // Hier wird nur verdrahtet; jeder Baustein steht in seiner Datei (Menge `core/set`, Zeichnen `obsidian/render`, Medien `obsidian/media`, Marken und Aufklappen `core/structure`,
 // Übersichten `core/overview`, Seite `core/page`, Endprüfung `core/final-check`). Geschrieben wird nicht hier, sondern von `writeExport` (`output.ts`).
@@ -349,6 +349,7 @@ export async function runExport(host: PipelineHost, req: ExportRequest, run: Run
   // 11: Seite bauen. Das Thema liefert nur ausgewertete Werte, nie rohes CSS; was es nicht liefern konnte, steht als Befund, der Export läuft weiter.
   const theme = await readWebpageTheme(app, host.settings, prepared.frontmatter, recipe.theme);
   findings.addAll(themeFindings(theme.problems));
+  if (theme.internal) findings.add({ severity: 'info', code: CODES.themeInternal, args: [theme.label] });
   if (theme.key !== DEFAULT_THEME_KEY) themeLabel = theme.label;
   const themeCss = themedPageCss(theme.values, theme.custom);
   const stamp = stampMeta({
@@ -357,6 +358,7 @@ export async function runExport(host: PipelineHost, req: ExportRequest, run: Run
     obsidianLang: deps.obsidianLang ?? readObsidianLanguage() ?? 'en',
     themeKey: theme.key,
     themeSha256: sha256HexUtf8(themeCss),
+    ...(theme.internal ? { themeSharing: 'internal' as const } : {}),
     blocks: recipe.blocks,
     embeds: recipe.embeds,
     remoteImages: recipe.remoteImages,

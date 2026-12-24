@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.3, src/apps/hypertext-exporter/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.9, src/apps/hypertext-exporter/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { RENDER_NOTE_STRINGS_DE, RENDER_NOTE_STRINGS_EN } from "../../kit-obsidian/render-note-strings";
 import { EXPORT_THEME_STRINGS_DE, EXPORT_THEME_STRINGS_EN, type ExportThemeStrings } from "../../kit-obsidian/theme-export";
 
@@ -190,6 +190,7 @@ export const HYPERTEXT_EXPORTER_STRINGS_EN: Record<string, string> = {
   "finding.final.forbidden.vault-path": "The page contains the path of the vault folder.",
   "finding.final.user-path": "The page contains text that looks like a user folder ({0}).",
   "finding.final.guard": "The guard pass found {0} spot(s) with active content in the finished page ({1}); the page is not written.",
+  "finding.theme.internal": "Theme “{0}” is marked internal (ht-sharing): do not pass its embedded fonts outside.",
   "finding.output.size": "Size of the page: {0} bytes ({1})",
   "finding.output.over-limit": "The page is larger than {0} MB (output_limit_mb). With output: auto or output: package the media are written as separate files.",
   "finding.output.package": "Written as a package: index.html and {0} media files ({1} in total).",
@@ -371,6 +372,7 @@ export const HYPERTEXT_EXPORTER_STRINGS_DE: Record<string, string> = {
   "finding.final.forbidden.vault-path": "Die Seite enthält den Pfad des Vault-Ordners.",
   "finding.final.user-path": "Die Seite enthält Text, der wie ein Benutzerordner aussieht ({0}).",
   "finding.final.guard": "Der Schutzdurchgang fand in der fertigen Seite noch {0} Stelle(n) mit aktivem Inhalt ({1}); die Seite wird nicht geschrieben.",
+  "finding.theme.internal": "Das Theme „{0}“ ist als intern markiert (ht-sharing): seine eingebetteten Schriften nicht nach außen geben.",
   "finding.output.size": "Größe der Seite: {0} Byte ({1})",
   "finding.output.over-limit": "Die Seite ist größer als {0} MB (output_limit_mb). Mit output: auto oder output: package werden die Medien als eigene Dateien geschrieben.",
   "finding.output.package": "Als Paket geschrieben: index.html und {0} Mediendateien ({1} zusammen).",
