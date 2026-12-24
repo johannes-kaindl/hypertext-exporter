@@ -42,16 +42,16 @@ npm run listing -- --list
 
 Die Beispieldateien liegen in `fixture/listing/`: Ordner `Family Recipes` mit `Baking/` (mit Bild und gefaltetem Tipp) und `Dinner/` (mit Übersicht aus der Property `time`), erfunden und mit kurzen Zeilen. „lemon“ steht nur im Zitronenkuchen. Der Treiber legt den Inhalt des Staging-Vaults beiseite, kopiert das Beispiel hinein, stellt den Vault danach wieder her und wird rot, wenn er anders aussieht als vorher.
 
-Zustand: Standard-Theme dunkel, Obsidian im Clip 110 % und im Dateibaum-Bild 150 % Zoom, die Seite über `prefers-color-scheme: dark`; Telefon 440 × 956. Die Seite am Telefon läuft ohne Skript, so zeigt sie die Dateien-App am iPhone (in Chrome nachgebildet, nicht WebKit). Jede Seite stammt aus der Datei, die derselbe Lauf unmittelbar davor exportiert hat, per `file://` geöffnet und unverändert.
+Zustand: Standard-Theme dunkel, Clip-Fenster 800 × 392 (Obsidian zeichnet die zwei Zeilen eines Rezepts untereinander, niedriger ragt die zweite heraus), Obsidian im Clip 110 % und im Dateibaum-Bild 150 % Zoom, die Seite über `prefers-color-scheme: dark`; Telefon 440 × 956. Die Seite am Telefon läuft ohne Skript, so zeigt sie die Dateien-App am iPhone (in Chrome nachgebildet, nicht WebKit). Jede Seite stammt aus der Datei, die derselbe Lauf unmittelbar davor exportiert hat, per `file://` geöffnet und unverändert.
 
 Ein Motiv, dessen Element fehlt oder nicht sichtbar ist, ist rot und schreibt kein Bild.
 
 | Motiv | muss zeigen | geprüft wird |
 |---|---|---|
 | `ergebnis`, `-mobil` | die Seite mit offenem Rezept `Lemon cake` | erste Zeile des Rezepts ganz im Fenster |
-| `vorher`, `-mobil` | den Rezeptordner im Dateibaum, ohne Vault-Namen im Ausschnitt | alle Einträge sichtbar und ungekürzt |
+| `vorher`, `-mobil` | den Rezeptordner im Dateibaum, ohne Vault-Namen im Ausschnitt | alle Einträge sichtbar und ungekürzt; am Telefon steht unten der Vault-Name im Bild, die Ausschnitte in clipwerk enden darüber |
 | `nachher`, `-mobil` | Titel und die zwei Gruppen, alle zu | beide Gruppen im Fenster, kein Bereich offen |
-| `suche` | Suchwort `lemon`, `1 match`, offenes Rezept | genau ein Treffer; Suchfeld, Zahl, Titel und erste Zeile im Fenster |
+| `suche` | Suchwort `lemon`, `1 match`, offenes Rezept | genau ein Treffer; Suchfeld, Zahl, Titel und erster Absatz im Fenster |
 | `bedienung-mobil` | ein am Titel geöffnetes Rezept | erste Zeile im Fenster |
 | `kachel-tabelle`, `-mobil` | die Übersichtstabelle | Tabelle ganz im Fenster |
 | `kachel-bild`, `-mobil` | das Bild im Rezept | Bild ganz im Fenster |

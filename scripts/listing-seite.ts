@@ -10,8 +10,8 @@ import type { Rect } from "../../../tools/obsidian-cdp/shot.js";
 
 export const SUCHWORT = "lemon";
 export const REZEPT = "Lemon cake";
-/** Fenstermass der Clip-Sequenz, beide Haelften, in Fensterpixeln. */
-export const SEQUENZ = { name: "ordner-zu-seite", breite: 800, hoehe: 360, dichte: 2 };
+/** Fenstermass der Clip-Sequenz, beide Haelften. 392 hoch: Obsidian bricht das Rezept in zwei Zeilen um, die unter 385 herausragen. */
+export const SEQUENZ = { name: "ordner-zu-seite", breite: 800, hoehe: 392, dichte: 2 };
 export const TELEFON: Rect = { x: 0, y: 0, width: 440, height: 956 };
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
