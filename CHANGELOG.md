@@ -10,7 +10,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
-- A theme marked `ht-sharing: internal` is named in the findings and in the export stamp.
+- A theme file marked with the comment `/* ht-sharing: internal */` is named in the findings and in the export stamp. Each `ht-` setting needs a comment of its own.
 
 ## [0.8.3] — 2026-12-24
 
