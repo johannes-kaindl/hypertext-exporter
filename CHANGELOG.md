@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.8.3] — 2026-12-24
+
 ### Fixed
 
 - Export no longer loads images or media from web addresses while drawing the exported note. Embedded notes are an exception and can still load some web addresses, see SECURITY.md.
