@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.3, src/apps/hypertext-exporter/core/stamp.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.9, src/apps/hypertext-exporter/core/stamp.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Stempel (Bauplan Task 10, Spec 10.8): die Umgebung, in der die Seite entstand, als `<meta>`-Zeilen im Kopf (`headMeta` von `buildScreenDocument`).
 // Kein Datum, keine Uhrzeit, kein Pfad: Der Stempel gehört zur Datei und damit zur Byte-Gleichheit. Ändert sich die Umgebung, ändert sich die Datei sichtbar an dieser Stelle.
 import { compareCodePoints } from '../../../kit/name-order';
@@ -11,6 +11,8 @@ export interface StampInput {
   obsidianLang: string;
   themeKey: string;
   themeSha256: string;
+  /** Nur gesetzt, wenn die Theme-Datei `ht-sharing: internal` sagt (Spec 10.13). */
+  themeSharing?: 'internal';
   blocks: BlocksMode;
   embeds: 'static';
   remoteImages: 'skip' | 'embed';
@@ -30,6 +32,7 @@ export function stampMeta(input: StampInput): HeadMeta[] {
     ['ht-obsidian-lang', input.obsidianLang],
     ['ht-theme', input.themeKey],
     ['ht-theme-sha256', input.themeSha256],
+    ...(input.themeSharing === undefined ? [] : [['ht-theme-sharing', input.themeSharing] as [string, string]]),
     ['ht-blocks', input.blocks],
     ['ht-embeds', input.embeds],
     ['ht-remote-images', input.remoteImages],

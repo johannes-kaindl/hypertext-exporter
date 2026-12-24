@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Security
+
+- SVGs with network access are rejected.
+
+### Added
+
+- A theme marked `ht-sharing: internal` is named in the findings and in the export stamp.
+
 ## [0.8.3] — 2026-12-24
 
 ### Fixed

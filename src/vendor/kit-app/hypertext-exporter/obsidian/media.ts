@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.3, src/apps/hypertext-exporter/obsidian/media.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.9, src/apps/hypertext-exporter/obsidian/media.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Medien (Spec 10.11): Bilder, Audio und Video werden über `inlineMedia` des Kits als `data:` eingebettet, andere Anhänge werden ein Hinweis mit Dateiname
 // (in der Paket-Form wird eine PDF eine Datei unter `media/` mit Link). Nach einem Fehlschlag bleibt nie eine `app://`-Adresse oder ein Benutzerpfad im Baum (Spec 10.8, Review Focus). Hier steht, was dem Plugin gehört: die Fernquellen (`remote_images`),
 // die Prüfung eingebetteter SVG (`checkSvg`), die Befunde und die übrigen Anhänge.

@@ -1,4 +1,4 @@
-// vendored from code-kit@0.136.0, src/ts/pure/screen-document.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.142.0, src/ts/pure/screen-document.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Origin: new in code-kit (Welle 36, h1c, order 9 of the hypertext-exporter plan, spec 10.8 and 12 layer 3). Measured 2026-11-19 before building:
 //   * `print-document` (`buildPrintDocument`) is a PRINT document: no viewport, no `<title>`, no script, and its CSP is the caller's string. A screen page needs the
 //     opposite on all three, and its CSP is derived from the page, so it is a second builder and not an option of the first (they share `html-escape`, nothing else).
@@ -13,7 +13,8 @@
 // WHAT THE DIGEST COVERS. A CSP digest is the hash of the text between `<style>` and `</style>` (or the script tags), byte for byte, no tag, no trim. So the text is
 // normalised FIRST (line breaks to `\n`), then hashed, then written: the hashed string and the written string are the same variable. Nothing is added inside
 // the tags (no leading newline, no indentation).
-//   * style: `<` becomes the CSS escape `\3C ` (as in `print-document`), so no `</style` can close the element; the digest is of the escaped text, as written.
+//   * style: `</style` becomes `<\/style`, so nothing can close the element, and a NUL becomes U+FFFD (the browser does that before it hashes); every other `<` stays,
+//     so `@media (width < 600px)` works (`safeStyle` in `print-document`); the digest is of the text as written.
 //   * script: NOT changed. A script that holds `</script` (it would close the element and the browser would cut the program in two) or `<!--` (it moves the
 //     parser into the "script data escaped" state, where the end tag can stop working) is REFUSED with an error value; rewriting a program to make it fit would change
 //     what it does. A source that needs the text writes it as `<\/script` or `\x3C!--` itself.
@@ -33,6 +34,7 @@
 
 import { cspStandalonePage } from "./csp";
 import { escapeHtmlAttr, escapeHtmlText } from "./html-escape";
+import { safeStyle } from "./print-document";
 import { sha256Base64Utf8 } from "./sha256";
 
 export interface ScreenDocumentInput {
@@ -99,7 +101,7 @@ export function buildScreenDocument(input: ScreenDocumentInput): ScreenDocumentR
     if (typeof name !== "string" || !META_NAME.test(name)) return { ok: false, error: "head-meta-name" };
     metaRows.push(`<meta name="${name}" content="${escapeHtmlAttr(lf(typeof row.content === "string" ? row.content : ""))}">\n`);
   }
-  const css = lf(typeof input.css === "string" ? input.css : "").replace(/</g, "\\3C ");
+  const css = safeStyle(lf(typeof input.css === "string" ? input.css : ""));
   const body = lf(typeof input.bodyHtml === "string" ? input.bodyHtml : "");
 
   const styleDigest = css === "" ? null : sha256Base64Utf8(css);
