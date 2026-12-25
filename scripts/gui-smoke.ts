@@ -22,6 +22,7 @@
  * Bilanz in vier Zustaenden (`bilanz.ts`): gruen, rot, uebersprungen, nichts gemessen. `PUNKTE` ist der Nenner.
  *
  * Pruefpunkt P18 (Netzbilder): Zaehlserver am Rechner; der Export fragt keine Adresse ab, und eine eingebettete Notiz behaelt ihren Text. P17 ist fuer `ht-sharing` vergeben und noch nicht gebaut.
+ * Pruefpunkt P20 (Diagramme): derselbe Zaehlserver; ein Diagramm, das beim Zeichnen etwas laden wuerde, steht als Code auf der Seite.
  *
  * Pruefpunkt P13 (Theme-Quelle): Datei im Themen-Ordner, aktives und installiertes Obsidian-Theme, je ueber `webpage-theme`; Farben der Seite in Chrome hell und dunkel.
  * Die Probe-Themes legt der Punkt selbst an und entfernt sie.
@@ -80,7 +81,11 @@ const VAULT_NAME = `${REPO_NAME}-smoke`;
 let PORT = 0;
 
 /** Soll-Liste (Nenner der Bilanz). */
-const PUNKTE = ["P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9", "P10", "P11", "P12", "P13", "P14", "P15", "P16", "P18", "P19"] as const;
+const PUNKTE = ["P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9", "P10", "P11", "P12", "P13", "P14", "P15", "P16", "P18", "P19", "P20"] as const;
+/** Diagramme, die beim Zeichnen etwas laden: Name und Markdown zu einer Adresse. */
+const DIAGRAMM_FORMEN: readonly (readonly [string, (adresse: string) => string])[] = [
+  ["bild", (adresse) => `\`\`\`mermaid\nflowchart TD\n  A@{ img: "${adresse}", w: 60, h: 60 }\n  A --> B\n\`\`\``],
+];
 
 /** Ein Zaun, den Obsidian nicht als Codeblock liest, und Code an ungewoehnlicher Stelle: Name, Notiztext, was im Export stehen muss. */
 const ZAUN_FORMEN: readonly (readonly [string, string, readonly string[]])[] = [
@@ -146,6 +151,7 @@ function zeigeVertrag(): void {
   console.log(`  P16  output: package: index.html und media/ als file:// in Chrome, zweiter Lauf ok, fremde index.html bleibt`);
   console.log("  P18  Netzbild direkt und in einer eingebetteten Notiz: Hinweis mit Link statt Bild, der Text der eingebetteten Notiz bleibt, der Export fragt nichts ab; Kontrolle: die Leseansicht derselben Notiz fragt beide Adressen ab");
   console.log("  P19  Drei Backticks in Kommentar, Formel, Listenpunkt und eingeruecktem Code (sieben Formen): auf der Seite steht der ganze Text, kein Platzhalterwort");
+  console.log("  P20  Ein Diagramm mit einem Netzbild (direkt und in einer eingebetteten Notiz) steht als Code auf der Seite, der Export fragt nichts ab; ein Diagramm mit einer Adresse als Text bleibt gezeichnet; Kontrolle: die Leseansicht derselben Notiz fragt jede Adresse ab");
   console.log(`  P1   Plugin ${PLUGIN_ID} geladen, Version laut manifest.json (heute ${erwarteteVersion()})`);
   console.log(`  P2   alle sechs Befehle registriert (${BEFEHLE.join(", ")})`);
   console.log(`  P3   Befehl export-current-note auf ${EINSTIEG}: ${AUSGABE_HTML} und ${AUSGABE_JSON} da, Ergebnisdatei ok:true, jedes href="#…" der Seite hat ein Ziel`);
@@ -978,6 +984,44 @@ async function lauf(gegenprobe: boolean): Promise<void> {
         if (kontrolle.some((n) => n === 0)) throw new Vorbedingung(`die Leseansicht fragte nicht beide Bilder ab (${kontrolle.join("/")}), eine Null im Export belegt dann nichts`);
         const ok = stand.ok && Object.keys(imExport).length === 0 && seite.davor === 2 && seite.danach === 2 && seite.links.length === 2 && seite.netzbilder === 0;
         bilanz.record("P18", ok, `Export ok=${stand.ok}, Anfragen ${JSON.stringify(imExport)}; „Zitat davor“ ${seite.davor}-mal, „Zitat danach“ ${seite.danach}-mal (soll 2); Links ${seite.links.length} (soll 2), Netzbilder ${seite.netzbilder}; Kontrolle Leseansicht ${kontrolle.join("/")}`);
+      } finally {
+        await server.close();
+      }
+    });
+
+    await bilanz.punkt("P20", async () => {
+      // Ein Diagramm laedt schon beim Zeichnen. Jede Form steht einmal in der Notiz und einmal in einer eingebetteten Notiz, jede mit eigener Adresse; offen ist beim Export nur die Einstiegsnotiz ohne Diagramm.
+      const server = await zaehlserver();
+      try {
+        const direkt = DIAGRAMM_FORMEN.map(([name, bau]) => ({ adresse: `/direkt-${name}.png`, text: bau(`${server.url}/direkt-${name}.png`) }));
+        const teil = DIAGRAMM_FORMEN.map(([name, bau]) => ({ adresse: `/teil-${name}.png`, text: bau(`${server.url}/teil-${name}.png`) }));
+        const formen = [...direkt, ...teil];
+        await schreibeNotiz(cdp, "diagramme/Teil.md", `Teil davor.\n\n${teil.map((f) => f.text).join("\n\n")}\n\nTeil danach.\n`);
+        await schreibeNotiz(cdp, "diagramme/Bericht.md", `# Bericht\n\nText davor.\n\n\`\`\`mermaid\nflowchart TD\n  H["siehe ${server.url}/nur-text.png"] --> I\n\`\`\`\n\n${direkt.map((f) => f.text).join("\n\n")}\n\n![[Teil]]\n\nText danach.\n`);
+        await schreibeNotiz(cdp, "diagramme/diagramme.md", "---\nhypertext:\n  version: 1\n---\n\n# Diagramme\n\nEinstieg ohne Diagramm.\n");
+        await oeffne(cdp, "diagramme/diagramme.md");
+        await server.ruhe();
+        server.leeren();
+        const stand = await exportiere(cdp, "diagramme/diagramme.md", "diagramme/diagramme.export.json");
+        if (!(await server.ruhe(3000, 20_000))) throw new Vorbedingung("am Zaehlserver kam keine Ruhe");
+        const imExport = server.jeAdresse();
+        server.leeren();
+        const seite = await cdp.evaluate<{ text: string; gezeichnet: number }>(`
+          const doc = new DOMParser().parseFromString(await app.vault.adapter.read("diagramme/diagramme.html"), "text/html");
+          const gezeichnet = [...doc.querySelectorAll("svg")].filter((e) => e.textContent.includes("nur-text.png")).length;
+          doc.querySelectorAll("script, style").forEach((e) => e.remove());
+          return { text: doc.body.textContent, gezeichnet };
+        `);
+        // Kontrolle: derselbe Aufbau muss zaehlen koennen.
+        await oeffneLesemodus(cdp, "diagramme/Bericht.md");
+        const stumm = (): string[] => formen.map((f) => f.adresse).filter((a) => server.anzahl(a) === 0);
+        for (let i = 0; i < 80 && stumm().length > 0; i++) await new Promise((r) => setTimeout(r, 250));
+        const ohneKontrolle = stumm();
+        const fehlt = ["Text davor.", "Teil davor.", "Teil danach.", "Text danach.", ...formen.map((f) => f.adresse)].filter((t) => !seite.text.includes(t));
+        const befund = `Export ok=${stand.ok}, ${formen.length} Diagramme, Anfragen ${JSON.stringify(imExport)}; Leseansicht ohne Anfrage: ${ohneKontrolle.join(", ") || "keine"}; nicht als Text auf der Seite: ${fehlt.join(", ") || "nichts"}; Diagramm mit Adresse als Text gezeichnet ${seite.gezeichnet}-mal`;
+        console.log(`MESSUNG P20: ${befund}`);
+        if (Object.keys(imExport).length === 0 && ohneKontrolle.length > 0) throw new Vorbedingung(`die Leseansicht lud nicht: ${ohneKontrolle.join(", ")}, eine Null im Export belegt dort nichts`);
+        bilanz.record("P20", stand.ok && Object.keys(imExport).length === 0 && fehlt.length === 0 && seite.gezeichnet === 1, befund);
       } finally {
         await server.close();
       }
