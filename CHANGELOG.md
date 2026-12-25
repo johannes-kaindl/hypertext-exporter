@@ -13,6 +13,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - An embedded note lost its whole text on the page when it held a single picture, video or audio file that could not be embedded, for example a picture from the web. Only the medium is replaced now. If you exported such notes with an earlier version, export them again.
 - An embedded note with a `<picture>` from the web no longer holds up the export for 10 seconds.
+- Command line: a control character in an answer (from a note title, for example) can no longer clear the terminal or cover earlier lines.
 - README, SECURITY.md and the recipe reference: that the export does not load web pictures is confirmed on a computer only, not on iPhone and iPad. The earlier text did not say so.
 
 ## [0.9.0] — 2026-12-24
