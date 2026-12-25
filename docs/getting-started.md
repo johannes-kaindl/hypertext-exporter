@@ -36,9 +36,9 @@ That block is the recipe. These default values are enough for a first page. It i
 
 ## 4. Export
 
-Run **Export current note as HTML page**. The plugin draws each note in your Obsidian window, so keep the window visible while it works. When it is done, a notice says **Page saved: Trail Notes/Trail Notes.html**, and the **Findings** tab of the Hypertext Exporter panel opens.
+Run **Export current note as HTML page**. The plugin draws each note in your Obsidian window, so keep the window visible while it works. When it is done, a notice says **Page saved: Trail Notes/Trail Notes.html**, and the **Findings** tab of the **Export sidebar** opens.
 
-The panel lists what happened. A first export shows one notice, the size of the page. Next to the page lies `Trail Notes.export.json`, a short result file a script can read.
+The tab lists what happened. A first export shows one notice, the size of the page. Next to the page lies `Trail Notes.export.json`, a short result file a script can read.
 
 ## 5. Open the page
 

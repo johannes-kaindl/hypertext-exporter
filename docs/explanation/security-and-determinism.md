@@ -14,7 +14,7 @@ Text from a note must not become a program in the page. That includes notes writ
 
 1. **Obsidian's renderer** removes scripts, event attributes and `javascript:` targets when it draws a note. This was measured, not promised: it is Obsidian's behaviour and can change.
 2. **The plugin's protection pass** runs on the finished tree before it is written, and again on the page read back from the finished text. It removes scripts, event attributes, `javascript:` targets, frames (`<iframe>`, `<object>`, `<embed>`), forms and `<base>`, and every `url(` in a style that is not a `data:` address. What it removes is reported as `guard.removed`. If the second pass still finds something, nothing is written (`final.guard`).
-3. **The content security policy of the page**: `default-src 'none'`, the one style block and the one script only by checksum, images only as `data:`, `base-uri 'none'`, `form-action 'none'`, no frames. Even if layers 1 and 2 failed, nothing loads and nothing runs except the page's own script.
+3. **The content security policy of the page**: `default-src 'none'`, the one style block and the one script only by checksum, images, audio and video only as `data:` (in the package form also from the files beside the page), maths fonts only as `data:`, `base-uri 'none'`, `form-action 'none'`, no frames. Even if layers 1 and 2 failed, nothing loads and nothing runs except the page's own script.
 
 The one script on the page is the search and the expand/collapse helper. Its checksum is in the policy; the page reads without it, and the search field stays hidden until the script shows it.
 
@@ -26,7 +26,7 @@ The one script on the page is the search and the expand/collapse helper. Its che
 
 ## What the file reveals
 
-The page contains every note of the set in full, folded ones included, and everything embedded in them. It contains no vault name, no user path and no front matter except the fields the recipe names. The finished text is checked for `app://`, `capacitor://`, `file://` and the vault's folder path; a hit stops the run (`final.forbidden`).
+The page contains every note of the set in full, folded ones included, and everything embedded in them. It contains no vault name, no user path and no front matter except the title, the fields the recipe names and the name of a theme set there (it is in the stamp). The finished text is checked for `app://`, `capacitor://`, `file://` and the vault's folder path; a hit stops the run (`final.forbidden`).
 
 ## Determinism
 
@@ -38,4 +38,4 @@ Where it stops: a plugin that draws a block can only be reported, not promised. 
 
 ## Where the file is written
 
-The export changes no note. It writes one page and one result file to the destination, replacing an earlier file of the same name through a temporary file, so there is never half a file. The destination "Share" uses a hidden folder in the vault and deletes older files of the same kind there at the next export without asking; do not keep anything in it. The only place the plugin writes into a note is the command **Insert export recipe**, and only after you confirm.
+The export changes no note. It writes one page and one result file to the destination, replacing an earlier file of the same name through a temporary file, so there is never half a file. In the package form it writes the folder `<name>-package/` with `index.html`, `media/` and `hypertext-package.json` instead of the one page. That list holds the checksums of the files the plugin wrote; a file it does not know is never replaced, and media of an earlier export stay in the folder. The destination "Share" uses a hidden folder in the vault and deletes older files of the same kind there at the next export without asking; do not keep anything in it. The plugin writes into a note only to add the export recipe: with the command **Insert export recipe** after you confirm, or with the command line action `insert-recipe` when the call carries `overwrite`.

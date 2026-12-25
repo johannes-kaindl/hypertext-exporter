@@ -6,11 +6,11 @@ summary: "Every export ends with a list of findings, in the Findings tab of the 
 
 # Findings reference
 
-Every export ends with a list of findings, in the **Findings** tab of the panel and in the result file next to the page. Nothing is dropped silently: whatever the page lacks, a finding says so.
+Every export ends with a list of findings, in the **Findings** tab of the panel and in the result file next to the page. As a rule the list names what the page lacks. It does not name what you leave out by rule: notes and folders with the number prefix `0`, notes and folders that `sections` does not list, and front matter the recipe does not use.
 
 There are three severities. An **error** stops the run before the file is written. A **warning** means the page is written but something in it is not as the note says. A **notice** reports a decision or a size and needs no action. The codes are fixed; the message text of a finding follows the language of the Obsidian interface (English or German), in the panel and in the result file. Match on the code, not on the text.
 
-The result file is `<note name>.export.json`. It holds `ok`, `path` (the page, or `null`), the counts `errors`, `warnings` and `infos`, and the list of findings with `severity`, `code`, `message` (in the language of the interface at the time of the run) and where known `notePath` and `recipePath`. It is written for every run except the target "Share". See [Export from the command line](../how-to/export-from-the-command-line.md).
+The result file is `<note name>.export.json`. It holds `ok`, `path` (the page, or `null`), the counts `errors`, `warnings` and `infos`, and the list of findings with `severity`, `code`, `message` (in the language of the interface at the time of the run) and where known `notePath` and `recipePath`. After the export of a folder it also holds `folder`; the check reads it to build the same set again. It is written for every run except the target "Share". See [Export from the command line](../how-to/export-from-the-command-line.md).
 
 ## Recipe
 
@@ -21,7 +21,8 @@ The result file is `<note name>.export.json`. It holds `ok`, `path` (the page, o
 | `recipe.value-later` | error | A value that applies from a later version, for example `embeds: live`. |
 | `recipe.version` | error | A `version` this plugin does not read. |
 | `recipe.not-yet` | warning | A key that is read but not built yet: `remote_images: embed`. |
-| `theme.problem` | warning | The theme could not give something: unknown name, no usable colors for a side, not readable, or custom CSS that would load something and was left out. The export goes on with the default look there. |
+| `theme.problem` | warning | The theme could not give something: unknown name, no usable colors for a side, not readable, custom CSS that would load something and was left out, or a theme file of yours that refers to something outside its own file or cannot be checked (that part is missing from the page). The export goes on with the default look there. |
+| `theme.internal` | notice | The theme file you chose is marked `/* ht-sharing: internal */`, so it is not meant for others. The stamp of the page says so too. |
 
 ## Set of notes
 
@@ -50,17 +51,18 @@ The result file is `<note name>.export.json`. It holds `ok`, `path` (the page, o
 | `guard.removed` | notice, warning for SVG | The protection pass removed active content: a script, an event attribute, a `javascript:` target, a form, a frame. A rejected drawing is a warning because it is missing from the page. |
 | `guard.reparse` | error, warning | The protection pass read the text of a note a second time and the content came out differently, the sign of a crafted note. It is a warning when the note stays on the page in the form a browser reads from it. It is an error, with the path of the note, when the content did not settle after three rounds: the note was not taken over, all of its content was removed, and no page is written. |
 | `math.font-url` | notice | A maths font was not embedded; formulas use a fallback font. |
+| `math.shown-as-source` | notice | A formula in the note could load something from the network, so all formulas of this note are shown as written. |
 
 ## Media and links
 
 | Code | Severity | Meaning |
 |---|---|---|
-| `media.not-embedded` | warning | An image, audio or video file could not be embedded, or is larger than `output_limit_mb`. The page shows the file name (and the size) instead, never the old address. |
-| `media.remote-skipped` | notice | An image, audio or video file with an address on the web was not embedded and was not loaded. |
-| `media.later` | notice | A PDF (outside the package form), another attachment or a subtitle track is not embedded in this version. The page shows the file name. |
+| `media.not-embedded` | warning | An image, audio or video file could not be embedded, or is larger than `output_limit_mb` (only with `output: file`). The page shows the file name (and the size) instead, never the old address. |
+| `media.remote-skipped` | notice | An image, audio or video file with an address on the web was not embedded; the page has a link instead (a `poster` is left out without one). On a computer the export did not load it either, except for some content of embedded notes. On an iPhone, Obsidian still requests a picture written as `![](https://…)` while it draws the note, also where the message says “not loaded”. More under `remote_images` in the [recipe reference](recipe.md#top-level). |
+| `media.later` | notice | A PDF (with `output: file`), another attachment or a subtitle track is not embedded in this version. The page shows the file name. |
 | `media.svg-rejected` | warning | A vector image was rejected by the check and is missing. |
 | `link.outside` | warning | A link points to a note outside the set. It stays as text with the path. |
-| `link.unresolved` | warning | A link target does not exist. It stays as text. |
+| `link.unresolved` | warning | A link target does not exist. It stays as text. Also shown for an embedded PDF with `output: auto` or `package`: the PDF is not in the export, and there is no file at the path under `media/`. |
 | `link.scheme` | notice | A link with a scheme other than `http`, `https` or `mailto` stays as text. |
 | `link.heading-missing`, `link.block` | notice | The heading or block of a link is not on the page; the link jumps to the note. |
 | `embed.outside` | warning | An embedded note lies outside the set. It is included anyway. |
