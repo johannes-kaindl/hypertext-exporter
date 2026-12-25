@@ -22,7 +22,7 @@
  * Bilanz in vier Zustaenden (`bilanz.ts`): gruen, rot, uebersprungen, nichts gemessen. `PUNKTE` ist der Nenner.
  *
  * Pruefpunkt P18 (Netzbilder): Zaehlserver am Rechner; der Export fragt keine Adresse ab, und eine eingebettete Notiz behaelt ihren Text. P17 ist fuer `ht-sharing` vergeben und noch nicht gebaut.
- * Pruefpunkt P20 (Diagramme): derselbe Zaehlserver; ein Diagramm, das beim Zeichnen etwas laden wuerde, steht als Code auf der Seite.
+ * Pruefpunkt P20 (Diagramme): derselbe Zaehlserver; ein Diagramm, das beim Zeichnen etwas laden wuerde, steht als Code auf der Seite, auch bei einem zweiten Export nach der Leseansicht.
  *
  * Pruefpunkt P13 (Theme-Quelle): Datei im Themen-Ordner, aktives und installiertes Obsidian-Theme, je ueber `webpage-theme`; Farben der Seite in Chrome hell und dunkel.
  * Die Probe-Themes legt der Punkt selbst an und entfernt sie.
@@ -1024,14 +1024,21 @@ async function lauf(gegenprobe: boolean): Promise<void> {
           const gezeichnet = await cdp.evaluate<boolean>(`return !!app.workspace.activeLeaf?.view.containerEl.querySelector(".markdown-reading-view .mermaid svg");`);
           kontrolle.push({ name, eingebettet, geladen: server.anzahl(f.adresse) > 0, gezeichnet });
         }
+        // Zweiter Export, nachdem die Leseansicht dieselben Bilder in dieser Sitzung schon geladen hat.
+        await oeffne(cdp, "diagramme/diagramme.md");
+        await server.ruhe();
+        server.leeren();
+        const zweiter = await exportiere(cdp, "diagramme/diagramme.md", "diagramme/diagramme.export.json");
+        if (!(await server.ruhe(3000, 20_000))) throw new Vorbedingung("am Zaehlserver kam nach dem zweiten Export keine Ruhe");
+        const imZweiten = server.jeAdresse();
         const geladen = kontrolle.filter((k) => k.geladen).map((k) => k.name);
         const stumm = kontrolle.filter((k) => !k.geladen).map((k) => `${k.name} (${k.gezeichnet ? "gezeichnet, laedt nicht" : "nicht gezeichnet"})`);
         const alsCode = formen.filter((f) => seite.text.includes(f.adresse)).map((f) => f.adresse.slice(1, -4));
         const fehlt = [...["Text davor.", "Teil davor.", "Teil danach.", "Text danach."].filter((t) => !seite.text.includes(t)), ...geladen.filter((n) => !alsCode.includes(n))];
-        const befund = `Export ok=${stand.ok}, Anfragen ${JSON.stringify(imExport)}; ${geladen.length} von ${formen.length} Diagrammen gemessen (die Leseansicht laedt sie); davon im Export nicht als Code: ${fehlt.join(", ") || "keins"}; nicht gemessen: ${stumm.join(", ") || "keins"}; Diagramm mit Adresse als Text gezeichnet ${seite.gezeichnet}-mal`;
+        const befund = `Export ok=${stand.ok}, Anfragen ${JSON.stringify(imExport)}; zweiter Export nach der Leseansicht ok=${zweiter.ok}, Anfragen ${JSON.stringify(imZweiten)}; ${geladen.length} von ${formen.length} Diagrammen gemessen (die Leseansicht laedt sie); davon im Export nicht als Code: ${fehlt.join(", ") || "keins"}; nicht gemessen: ${stumm.join(", ") || "keins"}; Diagramm mit Adresse als Text gezeichnet ${seite.gezeichnet}-mal`;
         console.log(`MESSUNG P20: ${befund}`);
-        if (Object.keys(imExport).length === 0 && geladen.length === 0) throw new Vorbedingung("die Leseansicht lud kein einziges Diagramm, eine Null im Export belegt dann nichts");
-        bilanz.record("P20", stand.ok && Object.keys(imExport).length === 0 && fehlt.length === 0 && seite.gezeichnet === 1, befund);
+        if (Object.keys(imExport).length + Object.keys(imZweiten).length === 0 && geladen.length === 0) throw new Vorbedingung("die Leseansicht lud kein einziges Diagramm, eine Null im Export belegt dann nichts");
+        bilanz.record("P20", stand.ok && zweiter.ok && Object.keys(imExport).length === 0 && Object.keys(imZweiten).length === 0 && fehlt.length === 0 && seite.gezeichnet === 1, befund);
       } finally {
         await server.close();
       }
