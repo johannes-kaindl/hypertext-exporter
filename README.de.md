@@ -8,7 +8,9 @@ Exportiert einen Ordner mit Markdown-Notizen als eine eigenständige HTML-Seite:
 >
 > **Hinweis:** Diese Übersetzung folgt der englischen README. Bei Abweichungen gilt die englische Fassung.
 
-<p align="center"><img src="https://raw.githubusercontent.com/johannes-kaindl/hypertext-exporter/main/docs/images/hero.png" width="820" alt="Die exportierte Seite im Browser: eine Suche nach „lake“ hat die Blöcke ohne das Wort ausgeblendet und den Block mit dem Wort geöffnet, das Wort ist hervorgehoben, darüber steht „2 matches“, darunter das Inhaltsverzeichnis und eine Tabelle der Routen"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/johannes-kaindl/hypertext-exporter/main/docs/images/hero-clip.webp" width="800" alt="Ein Befehl in Obsidian exportiert den Ordner „Family Recipes“ und meldet die gespeicherte Seite. Im Browser lässt die Suche nach „lemon“ einen Treffer übrig und öffnet das Rezept „Lemon cake“."></p>
+
+<p align="center">Ein Befehl exportiert den Rezeptordner als HTML-Seite; im Browser öffnet die Suche das passende Rezept. Der Export dauerte bei diesem kleinen Beispiel 1,4 s. Die Pausen sind zum Lesen geschnitten, das Öffnen der Datei ist nicht gezeigt.</p>
 
 ## Features
 

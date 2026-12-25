@@ -4,7 +4,7 @@ Dieser Ordner hält die Bilder, die `README.md` und `README.de.md` einbetten. Di
 
 ## Status
 
-**Stand 2026-11-24: vier Bilder aufgenommen, `shots:check` grün (Treiber `scripts/shots.ts`, Obsidian 1.15.1, Chrome 158).** Alle vier wurden nach dem Lauf angesehen. Offen: keines.
+**Stand 2026-12-25: drei Standbilder (aufgenommen 2026-11-24, Treiber `scripts/shots.ts`, Obsidian 1.15.1, Chrome 158) und der Clip aus clipwerk, `shots:check` grün.** Alle wurden angesehen. Offen: keines.
 
 Die Texte der Befunde im Panel „Findings“ folgen der Sprache der Oberfläche (`findings.png` zeigt Englisch).
 
@@ -14,7 +14,7 @@ Verbindlich ist der workspace-weite Bild-Standard in `_docs/readme/readme-spec.j
 
 | Klasse | Einbettung | Grenze |
 |---|---|---|
-| `hero` | `width="820"`, zentriert, direkt nach den Badges | Querformat (H ≤ B) |
+| `hero-video` | `width="800"`, zentriert, direkt nach den Badges, zentrierte Unterschrift darunter | Querformat (H ≤ B) |
 | `feature` | `width="820"` | H/B ≤ 1.6 |
 | `detail` | Vorschaubild `width="380"`, verlinkt auf die Vollauflösung | keine Höhengrenze |
 
@@ -24,14 +24,14 @@ Aufnahme bei 1200 px Breite (Dichte 2, heruntergerechnet), Vorschaubilder 380 px
 
 | Datei | Klasse | referenziert von | muss zeigen |
 |---|---|---|---|
-| `hero.png` | hero | beide READMEs, nach den Badges | Die **erzeugte Seite** des Fixtures „Trail Notes“ als `file://` in headless Chrome (nicht Obsidian), helles Schema, 1200 × 840: der Werkzeug-Block mit dem Suchwort `lake`, der Zahl der Treffer (`2 matches`) und den Knöpfen `Clear`, `Expand all`, `Collapse all`; darunter die Navigation, die Einstiegsnotiz mit dem geöffneten Bereich „Where to start“ (Treffer hervorgehoben, Bild, gefaltete Callout „Packing light“) und der Anfang der Gruppe „Routes“ mit ihrer Übersicht. Das Bild muss ohne Bildunterschrift sagen: eine Seite, die sich durchsuchen und aufklappen lässt. |
+| `hero-clip.webp` | hero-video | beide READMEs, nach den Badges, mit Unterschrift darunter | Der README-Clip aus clipwerk (`plugins/hypertext-exporter`, gebaut mit `bin/plugin-stueck hypertext-exporter`) aus der Sequenz `ordner-zu-seite` (§ Store listing; Aufnahme-Commit `e0800a1`, Hypertext Exporter 0.8.3, Obsidian 1.16.2; gegen 0.9.0 nachgemessen, gleiche Bilder): der Befehl in der Befehlspalette, die Meldung der gespeicherten Seite, dann die Seite im Browser mit der Suche nach `lemon` und dem geöffneten Rezept. Jede Handlung wird vorher angesagt. 1280 px breit, animiertes WebP. Nicht von `npm run shots` aufgenommen. |
 | `recipe-in-note.png` | feature | beide READMEs, § Usage („The recipe“) | Die Einstiegsnotiz **im Quelltext-Modus** mit dem vollständigen Block `hypertext:` im Frontmatter (nicht als Eigenschaften-Feld), rechts das Panel `Export` mit dem Quellordner `Trail Notes`, `6 notes in this folder.` und dem Knopf `Export folder`. Die Statusleiste ist für die Aufnahme ausgeblendet (fremdes Sync-Symbol). |
 | `findings.png` | detail | beide READMEs, § Usage („Ways into an export“) | Das Panel `Findings` nach einem Export des Fixtures: die Zusammenfassung `0 errors, 3 warnings, 2 notices` und alle fünf Befunde mit Schwere, Text, Code (`field.missing`, `link.outside`, `link.unresolved`, `output.size`, `media.remote-skipped`) und dem Sprung zur Notiz; zugeschnitten auf den letzten Befund, nicht bis zum Fensterrand. |
 | `page-mobile.png` | detail | beide READMEs, § Usage („The recipe“) | Dieselbe Seite bei **390 Pixel** Breite (Gerätedichte 2, 780 × 1688): Suchzeile, Navigation und Einstiegsnotiz ohne waagerechtes Scrollen (der Treiber misst `scrollWidth` ≤ 390 und nimmt sonst nicht auf). |
 
 ## Store listing
 
-Rohmaterial für den README-Clip und die Store-Bilder (gebaut in clipwerk, `plugins/hypertext-exporter/`), nicht in einer README eingebunden. Der Treiber ist `scripts/listing.ts` (Obsidian) mit `scripts/listing-seite.ts` (die exportierte Seite in headless Chrome), die Ausgabe liegt in `out/listing/` (nicht im Git): je Motiv ein PNG und eine JSON, dazu die Sequenz `ordner-zu-seite/`.
+Rohmaterial für den README-Clip und die Store-Bilder (gebaut in clipwerk, `plugins/hypertext-exporter/`). In die READMEs kommt daraus nur der fertige Clip, von Hand nach `hero-clip.webp` kopiert. Der Treiber ist `scripts/listing.ts` (Obsidian) mit `scripts/listing-seite.ts` (die exportierte Seite in headless Chrome), die Ausgabe liegt in `out/listing/` (nicht im Git): je Motiv ein PNG und eine JSON, dazu die Sequenz `ordner-zu-seite/`.
 
 ```bash
 npm run build && npm run shots -- --setup
@@ -91,4 +91,5 @@ Aufgenommen wird in einer Zweitinstanz (Port 9845) und in headless Chrome (Port 
 
 | Datei | Rolle |
 |---|---|
-| `lake.png` (unter `fixture/notes/Trail Notes/`) | Beilage des Fixtures (erzeugt, mit Rauschen, damit der Weißraum-Test nicht anschlägt), kein README-Bild; sie steht im Bild von `hero.png` und `page-mobile.png`. |
+| `lake.png` (unter `fixture/notes/Trail Notes/`) | Beilage des Fixtures (erzeugt, mit Rauschen, damit der Weißraum-Test nicht anschlägt), kein README-Bild; sie steht im Bild von `page-mobile.png`. |
+| `lemon-cake.png` (unter `fixture/listing/notes/Family Recipes/`) | Beilage des Listing-Beispiels (erzeugt), kein README-Bild; sie steht im Rezept „Lemon cake“ der Store-Bilder. |

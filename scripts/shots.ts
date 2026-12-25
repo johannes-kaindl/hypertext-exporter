@@ -60,14 +60,13 @@ const ENTRY_HTML = "Trail Notes/Trail Notes.html";
 const ENTRY_JSON = "Trail Notes/Trail Notes.export.json";
 const SUCHWORT = "lake";
 
-type Klasse = "hero" | "feature" | "detail";
+type Klasse = "feature" | "detail";
 interface Shot { name: string; klasse: Klasse; quelle: "obsidian" | "chrome"; zeigt: string }
 
 /** Soll-Liste (Nenner der Bilanz) und Vertrag in einem. */
 const SHOTS: Shot[] = [
   { name: "findings.png", klasse: "detail", quelle: "obsidian", zeigt: "Panel Findings nach einem Export des Beispielordners: Zusammenfassung und die Befunde mit Schwere, Code, Schluessel der Bauanleitung und Sprung zur Notiz" },
   { name: "recipe-in-note.png", klasse: "feature", quelle: "obsidian", zeigt: "die Einstiegsnotiz im Quelltext mit dem Block hypertext im Frontmatter, rechts das Panel Export auf dem Ordner Trail Notes" },
-  { name: "hero.png", klasse: "hero", quelle: "chrome", zeigt: `die erzeugte Seite als file:// in Chrome, Suche nach "${SUCHWORT}": Bereiche ohne Treffer ausgeblendet, Treffer geoeffnet und hervorgehoben, Zahl der Treffer` },
   { name: "page-mobile.png", klasse: "detail", quelle: "chrome", zeigt: "dieselbe Seite bei 390 Pixel Breite, ohne waagerechtes Scrollen" },
 ];
 
@@ -221,10 +220,9 @@ async function chromeShots(cdp: Cdp, out: string, nur: ReadonlySet<string>, chro
     console.log(`  Chrome: ${seite.version}`);
     const c = seite.cdp;
     for (const s of wanted) {
-      const mobil = s.name === "page-mobile.png";
-      const breite = mobil ? 390 : 1200;
-      const hoehe = mobil ? 844 : 840;
-      await c.send("Emulation.setDeviceMetricsOverride", { width: breite, height: hoehe, deviceScaleFactor: 1, mobile: mobil });
+      const breite = 390;
+      const hoehe = 844;
+      await c.send("Emulation.setDeviceMetricsOverride", { width: breite, height: hoehe, deviceScaleFactor: 1, mobile: true });
       await c.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "light" }] });
       await c.send("Page.reload");
       await requireUntil(c, `document.readyState === "complete"`, "die Seite wurde in Chrome nicht fertig geladen", 15_000, 200);
@@ -232,7 +230,7 @@ async function chromeShots(cdp: Cdp, out: string, nur: ReadonlySet<string>, chro
       await new Promise((r) => setTimeout(r, 500));
       const breiteGemessen = await c.evaluate<number>(`return document.documentElement.scrollWidth;`);
       console.log(`  ${s.name}: ${zahl}; scrollWidth ${breiteGemessen} bei ${breite}`);
-      if (mobil && breiteGemessen > breite) { bilanz.record(s.name, false, `waagerechtes Scrollen: scrollWidth ${breiteGemessen} > ${breite}`); continue; }
+      if (breiteGemessen > breite) { bilanz.record(s.name, false, `waagerechtes Scrollen: scrollWidth ${breiteGemessen} > ${breite}`); continue; }
       const png = await capture(c, { x: 0, y: 0, width: breite, height: hoehe }, 2, { sichtbarPruefen: false });
       bilanz.record(s.name, true, await writeShot(cdp, s.name, png, { outDir: out, captureWidth: CAPTURE_WIDTH, thumbWidth: THUMB_WIDTH, thumb: s.klasse === "detail" }));
     }

@@ -6,7 +6,9 @@ Export a folder of Markdown notes as one self-contained HTML page: foldable, sea
 
 > 🇬🇧 English · [🇩🇪 Deutsch](https://github.com/johannes-kaindl/hypertext-exporter/blob/main/README.de.md)
 
-<p align="center"><img src="https://raw.githubusercontent.com/johannes-kaindl/hypertext-exporter/main/docs/images/hero.png" width="820" alt="The exported page in a browser: a search for “lake” has hidden the blocks without it and opened the one that has it, with the word highlighted, the count “2 matches” above, the contents list and a table of routes below"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/johannes-kaindl/hypertext-exporter/main/docs/images/hero-clip.webp" width="800" alt="A command in Obsidian exports the folder “Family Recipes” and reports the saved page. In the browser, a search for “lemon” leaves one match and opens the recipe “Lemon cake”."></p>
+
+<p align="center">One command exports the recipe folder to an HTML page; in a browser, the search opens the matching recipe. The export took 1.4 s on this small example. The pauses are edited for reading, and opening the file is cut.</p>
 
 ## Features
 
