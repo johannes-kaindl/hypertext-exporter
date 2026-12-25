@@ -16,11 +16,12 @@ All notable changes to this project are documented here. The format follows [Kee
 - An embedded note lost its whole text on the page when it held a single picture, video or audio file that could not be embedded, for example a picture from the web. Only the medium is replaced now. If you exported such notes with an earlier version, export them again.
 - An embedded note with a `<picture>` from the web no longer holds up the export for 10 seconds.
 - Command line: a control character in an answer (from a note title, for example) can no longer clear the terminal or cover earlier lines.
-- README, SECURITY.md and the recipe reference now say where web pictures are still requested: on a computer the export does not request them. On an iPhone, Obsidian still requests a picture written as `![](https://…)` during the export, although it is not in the page. iPad is not measured. The earlier text did not say so.
+- README, SECURITY.md and the recipe reference now say where web pictures are still requested: on a computer the export does not request them, except for some content of embedded notes, which SECURITY.md lists. On an iPhone, Obsidian still requests a picture written as `![](https://…)` during the export, although it is not in the page. iPad is not measured. The earlier text did not say so.
 
 ### Known limits
 
-- As in 0.9.0: where a note mentions `<style>` in inline code without a later `</style>`, inline code and indented code in the paragraphs below can look wrong on the page: `&lt;style>` instead of `<style>`, and a long string instead of the address in an example such as `<img src="https://…">`. Code blocks between backticks are not affected. The next version is planned to correct this.
+- As in 0.9.0: where a note mentions `<style>`, `<script>`, `<pre>` or `<textarea>` in inline code without the matching closing tag later, inline code and indented code in the paragraphs below can look wrong on the page: `&lt;style>` instead of `<style>`, and a long string instead of the address in an example such as `<img src="https://…">`. Code blocks between backticks are not affected, unless the recipe sets `blocks: all`. The next version is planned to correct this.
+- Embedded PDF files are not in the export, not even with `output: package`, although the entry for 0.8.3 said so. The page shows only the file name, and with `output: package` or `auto` also a path that leads nowhere; the findings then list `link.unresolved`. Pass the PDF on separately.
 
 ## [0.9.0] — 2026-12-24
 
