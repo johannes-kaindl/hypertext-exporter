@@ -11,10 +11,16 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- **Missing text:** if a note has three backticks inside a comment (`%%` or `<!-- -->`) or a formula, everything from there to the next code block was missing from the page. The report only said that a code block was lost. If you exported such notes with an earlier version, export them again.
+- If `data.json` is there but cannot be read (damaged or half synced), the plugin does not start. Until now it started with default settings. The file stays as it is. A notice names it and offers “Start over with default settings”, which keeps the damaged file under another name. As soon as a readable version arrives, for example from Obsidian Sync, the plugin starts by itself.
 - An embedded note lost its whole text on the page when it held a single picture, video or audio file that could not be embedded, for example a picture from the web. Only the medium is replaced now. If you exported such notes with an earlier version, export them again.
 - An embedded note with a `<picture>` from the web no longer holds up the export for 10 seconds.
 - Command line: a control character in an answer (from a note title, for example) can no longer clear the terminal or cover earlier lines.
 - README, SECURITY.md and the recipe reference now say where web pictures are still requested: on a computer the export does not request them. On an iPhone, Obsidian still requests a picture written as `![](https://…)` during the export, although it is not in the page. iPad is not measured. The earlier text did not say so.
+
+### Known limits
+
+- As in 0.9.0: where a note mentions `<style>` in inline code without a later `</style>`, inline code and indented code in the paragraphs below can look wrong on the page: `&lt;style>` instead of `<style>`, and a long string instead of the address in an example such as `<img src="https://…">`. Code blocks between backticks are not affected. The next version is planned to correct this.
 
 ## [0.9.0] — 2026-12-24
 

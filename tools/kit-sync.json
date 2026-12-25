@@ -179,7 +179,8 @@
         "shared-settings",
         "font-fallback",
         "css-url-replace",
-        "html-scan"
+        "html-scan",
+        "strict-text"
       ],
       "rewrite": [
         [
@@ -245,7 +246,9 @@
         "document-sheets",
         "render-remote-block",
         "main-markdown-view",
-        "note-settled"
+        "note-settled",
+        "plugin-dir",
+        "settings-file-notices"
       ],
       "rewrite": [
         [
