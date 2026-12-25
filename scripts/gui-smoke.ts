@@ -990,7 +990,7 @@ async function lauf(gegenprobe: boolean): Promise<void> {
     });
 
     await bilanz.punkt("P20", async () => {
-      // Ein Diagramm laedt schon beim Zeichnen. Jede Form steht einmal in der Notiz und einmal in einer eingebetteten Notiz, jede mit eigener Adresse; offen ist beim Export nur die Einstiegsnotiz ohne Diagramm.
+      // Jede Form steht einmal in der Notiz und einmal in einer eingebetteten Notiz, jede mit eigener Adresse; offen ist beim Export nur die Einstiegsnotiz ohne Diagramm.
       const server = await zaehlserver();
       try {
         const direkt = DIAGRAMM_FORMEN.map(([name, bau]) => ({ adresse: `/direkt-${name}.png`, text: bau(`${server.url}/direkt-${name}.png`) }));
@@ -1012,15 +1012,25 @@ async function lauf(gegenprobe: boolean): Promise<void> {
           doc.querySelectorAll("script, style").forEach((e) => e.remove());
           return { text: doc.body.textContent, gezeichnet };
         `);
-        // Kontrolle: derselbe Aufbau muss zaehlen koennen.
-        await oeffneLesemodus(cdp, "diagramme/Bericht.md");
-        const stumm = (): string[] => formen.map((f) => f.adresse).filter((a) => server.anzahl(a) === 0);
-        for (let i = 0; i < 80 && stumm().length > 0; i++) await new Promise((r) => setTimeout(r, 250));
-        const ohneKontrolle = stumm();
-        const fehlt = ["Text davor.", "Teil davor.", "Teil danach.", "Text danach.", ...formen.map((f) => f.adresse)].filter((t) => !seite.text.includes(t));
-        const befund = `Export ok=${stand.ok}, ${formen.length} Diagramme, Anfragen ${JSON.stringify(imExport)}; Leseansicht ohne Anfrage: ${ohneKontrolle.join(", ") || "keine"}; nicht als Text auf der Seite: ${fehlt.join(", ") || "nichts"}; Diagramm mit Adresse als Text gezeichnet ${seite.gezeichnet}-mal`;
+        // Kontrolle: je Form eine eigene Notiz in der Leseansicht (in einer langen Notiz zeichnet Obsidian nur, was im Bild steht). Eine Form, die auch dort nichts laedt, ist im Export nicht gemessen.
+        const kontrolle: { name: string; eingebettet: boolean; geladen: boolean; gezeichnet: boolean }[] = [];
+        for (const f of formen) {
+          const name = f.adresse.slice(1, -4);
+          const eingebettet = name.startsWith("teil-");
+          await schreibeNotiz(cdp, `diagramme/kontrolle/${name}.md`, `${f.text}\n`);
+          if (eingebettet) await schreibeNotiz(cdp, `diagramme/kontrolle/${name} Einbettung.md`, `![[${name}]]\n`);
+          await oeffneLesemodus(cdp, `diagramme/kontrolle/${name}${eingebettet ? " Einbettung" : ""}.md`);
+          for (let i = 0; i < 16 && server.anzahl(f.adresse) === 0; i++) await new Promise((r) => setTimeout(r, 250));
+          const gezeichnet = await cdp.evaluate<boolean>(`return !!app.workspace.activeLeaf?.view.containerEl.querySelector(".markdown-reading-view .mermaid svg");`);
+          kontrolle.push({ name, eingebettet, geladen: server.anzahl(f.adresse) > 0, gezeichnet });
+        }
+        const geladen = kontrolle.filter((k) => k.geladen).map((k) => k.name);
+        const stumm = kontrolle.filter((k) => !k.geladen).map((k) => `${k.name} (${k.gezeichnet ? "gezeichnet, laedt nicht" : "nicht gezeichnet"})`);
+        const alsCode = formen.filter((f) => seite.text.includes(f.adresse)).map((f) => f.adresse.slice(1, -4));
+        const fehlt = [...["Text davor.", "Teil davor.", "Teil danach.", "Text danach."].filter((t) => !seite.text.includes(t)), ...geladen.filter((n) => !alsCode.includes(n))];
+        const befund = `Export ok=${stand.ok}, Anfragen ${JSON.stringify(imExport)}; ${geladen.length} von ${formen.length} Diagrammen gemessen (die Leseansicht laedt sie); davon im Export nicht als Code: ${fehlt.join(", ") || "keins"}; nicht gemessen: ${stumm.join(", ") || "keins"}; Diagramm mit Adresse als Text gezeichnet ${seite.gezeichnet}-mal`;
         console.log(`MESSUNG P20: ${befund}`);
-        if (Object.keys(imExport).length === 0 && ohneKontrolle.length > 0) throw new Vorbedingung(`die Leseansicht lud nicht: ${ohneKontrolle.join(", ")}, eine Null im Export belegt dort nichts`);
+        if (Object.keys(imExport).length === 0 && geladen.length === 0) throw new Vorbedingung("die Leseansicht lud kein einziges Diagramm, eine Null im Export belegt dann nichts");
         bilanz.record("P20", stand.ok && Object.keys(imExport).length === 0 && fehlt.length === 0 && seite.gezeichnet === 1, befund);
       } finally {
         await server.close();
