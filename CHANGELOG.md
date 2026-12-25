@@ -4,6 +4,17 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- A theme file of yours that refers to something outside (`@import`, a `url()` to another place) or cannot be checked is named in the findings, with line and target. Until now it was missing from the page without a word.
+- The “Export” panel names both output forms, the 20 MB limit and the recipe keys `output` and `output_limit_mb`.
+
+### Fixed
+
+- An embedded note lost its whole text on the page when it held a single picture, video or audio file that could not be embedded, for example a picture from the web. Only the medium is replaced now.
+- An embedded note with a `<picture>` from the web no longer holds up the export for 10 seconds.
+- README, SECURITY.md and the recipe reference: that the export does not load web pictures is confirmed on a computer only, not on iPhone and iPad. The earlier text did not say so.
+
 ## [0.9.0] — 2026-12-24
 
 ### Security
