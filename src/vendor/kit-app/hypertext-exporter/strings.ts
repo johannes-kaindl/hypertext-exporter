@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.9, src/apps/hypertext-exporter/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.170.0, src/apps/hypertext-exporter/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { RENDER_NOTE_STRINGS_DE, RENDER_NOTE_STRINGS_EN } from "../../kit-obsidian/render-note-strings";
 import { EXPORT_THEME_STRINGS_DE, EXPORT_THEME_STRINGS_EN, type ExportThemeStrings } from "../../kit-obsidian/theme-export";
 
@@ -7,6 +7,7 @@ function themeFindingStrings(s: ExportThemeStrings): Record<string, string> {
   const slots = (text: string, names: readonly string[]): string => names.reduce((out, name, i) => out.replace(`{${name}}`, `{${i}}`), text);
   const sides = (words: string): string => slots(s.noColors.replace("{variants}", words), ["label"]);
   const css = (text: string): string => s.customCss.replace("{details}", slots(text, ["line", "target"]));
+  const file = (text: string): string => s.themeFile.replace("{label}", "{2}").replace("{details}", slots(text, ["line", "target"]));
   const key = "finding.theme.problem";
   return {
     [key]: slots(s.unknown, ["value", "fallback"]),
@@ -19,6 +20,10 @@ function themeFindingStrings(s: ExportThemeStrings): Record<string, string> {
     [`${key}.css-loads`]: css(s.finding.cssLoads),
     [`${key}.css-obscured`]: css(s.finding.cssObscured),
     [`${key}.css-too-deep`]: css(s.finding.cssTooDeep),
+    [`${key}.file-import`]: file(s.finding.cssImport),
+    [`${key}.file-loads`]: file(s.finding.cssLoads),
+    [`${key}.file-obscured`]: file(s.finding.cssObscured),
+    [`${key}.file-too-deep`]: file(s.finding.cssTooDeep),
   };
 }
 
@@ -66,7 +71,7 @@ export const HYPERTEXT_EXPORTER_STRINGS_EN: Record<string, string> = {
   "export.entry.help": "The entry note opens the page and may carry the recipe. Automatic takes the folder note, else the first note.",
   "export.theme.default": "Default",
   "export.form.label": "Output form",
-  "export.form.file": "One HTML file with everything embedded. This version always writes this form.",
+  "export.form.help": "One HTML file with everything embedded. Above {0} MB it becomes a package: the page and its media as separate files. The recipe can set the form (output) and the limit (output_limit_mb).",
   "export.target.label": "Saved to",
   "export.target.share": "The share sheet (hidden export folder)",
   "export.target.besideNote": "Beside the entry note",
@@ -248,7 +253,7 @@ export const HYPERTEXT_EXPORTER_STRINGS_DE: Record<string, string> = {
   "export.entry.help": "Die Einstiegsnotiz eröffnet die Seite und kann die Bauanleitung tragen. Automatisch nimmt die Ordnernotiz, sonst die erste Notiz.",
   "export.theme.default": "Standard",
   "export.form.label": "Ausgabeform",
-  "export.form.file": "Eine HTML-Datei mit allem eingebettet. Diese Version schreibt immer diese Form.",
+  "export.form.help": "Eine HTML-Datei mit allem eingebettet. Über {0} MB wird daraus ein Paket: die Seite und ihre Medien als eigene Dateien. Die Bauanleitung kann die Form (output) und die Grenze (output_limit_mb) festlegen.",
   "export.target.label": "Gespeichert in",
   "export.target.share": "Das Teilen-Blatt (verstecktes Export-Verzeichnis)",
   "export.target.besideNote": "Neben der Einstiegsnotiz",

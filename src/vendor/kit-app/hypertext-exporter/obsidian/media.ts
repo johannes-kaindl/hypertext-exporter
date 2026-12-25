@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.9, src/apps/hypertext-exporter/obsidian/media.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.170.0, src/apps/hypertext-exporter/obsidian/media.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Medien (Spec 10.11): Bilder, Audio und Video werden über `inlineMedia` des Kits als `data:` eingebettet, andere Anhänge werden ein Hinweis mit Dateiname
 // (in der Paket-Form wird eine PDF eine Datei unter `media/` mit Link). Nach einem Fehlschlag bleibt nie eine `app://`-Adresse oder ein Benutzerpfad im Baum (Spec 10.8, Review Focus). Hier steht, was dem Plugin gehört: die Fernquellen (`remote_images`),
 // die Prüfung eingebetteter SVG (`checkSvg`), die Befunde und die übrigen Anhänge.
@@ -13,7 +13,8 @@ import { imageSourceKind } from '../../../kit/image-source';
 import { baseName, splitFileName } from '../../../kit/rel-path';
 import { createMediaRegistry, sniffMediaType, type MediaEntry } from '../../../kit/media-registry';
 import { checkSvg } from '../../../kit/svg-guard';
-import { inlineMedia, type InlineMediaPorts } from '../../../kit-obsidian/inline-media';
+import { inlineMedia, replaceMedium, type InlineMediaPorts } from '../../../kit-obsidian/inline-media';
+import { takeParkedAddress } from '../../../kit-obsidian/render-remote-block';
 
 const EMBED_SELECTOR = 'span.internal-embed, div.internal-embed';
 
@@ -95,11 +96,6 @@ export async function embedMedia(
   const findings: Finding[] = [];
   const mediaBytes: Record<string, number> = {};
   const embedOf = (el: Element): Element | null => el.closest(EMBED_SELECTOR);
-  /** Ersetzt die ganze Einbettung, wenn das Medium ihr einziger Inhalt ist, sonst nur das Medium. */
-  const replace = (el: Element, embed: Element | null, by: HTMLElement): void => {
-    const sole = embed !== null && embed.querySelectorAll('img, video, audio').length === 1;
-    (sole && embed !== null ? embed : el).replaceWith(by);
-  };
   const add = (severity: Finding['severity'], code: string, args: readonly string[], variant?: string): void => {
     findings.push({ severity, code, ...(variant !== undefined ? { variant } : {}), args, notePath: note.path });
   };
@@ -110,11 +106,10 @@ export async function embedMedia(
     alreadyData.set(el, (alreadyData.get(el) ?? new Set<string>()).add(attr));
   }
 
-  // (1) Medien aus dem Netz. `renderNote` hat ihre Adresse schon nach `data-ht-remote-*` gelegt, damit der Zeichner sie nicht lädt. `embed` ist nicht gebaut und lädt darum auch nichts.
+  // (1) Medien aus dem Netz. Der Zeichner hat ihre Adresse beiseite gelegt, damit nichts lädt (`remote: "block"`). `embed` ist nicht gebaut und lädt darum auch nichts.
   for (const { el, attr } of mediaSlots(root)) {
     if (!root.contains(el)) continue;
-    const parked = el.getAttribute(`data-ht-remote-${attr}`);
-    el.removeAttribute(`data-ht-remote-${attr}`);
+    const parked = takeParkedAddress(el, attr);
     const src = parked ?? el.getAttribute(attr) ?? '';
     if (imageSourceKind(src) !== 'remote') continue;
     const label = el.getAttribute('alt') || src;
@@ -128,12 +123,12 @@ export async function embedMedia(
       continue;
     }
     if (el.tagName.toLowerCase() !== 'source') {
-      replace(el, embedOf(el), wrap);
+      replaceMedium(el as HTMLElement, wrap);
       continue;
     }
     const owner = el.parentElement;
     el.remove();
-    if (owner !== null && !owner.getAttribute('src') && owner.querySelector('source') === null) replace(owner, embedOf(owner), wrap);
+    if (owner !== null && !owner.getAttribute('src') && owner.querySelector('source') === null) replaceMedium(owner, wrap);
   }
   // Untertitelspuren lädt die Seite nicht nach (CSP); eine mit Adresse im Baum hielte die Endprüfung an.
   for (const track of Array.from(root.querySelectorAll('video track, audio track'))) {
@@ -163,7 +158,7 @@ export async function embedMedia(
     const reject = (detail: string): void => {
       if (detail === '') add('warning', CODES.mediaSvgRejected, [name]);
       else add('warning', CODES.mediaSvgRejected, [name, detail], 'problems');
-      replace(img, embed, hint('ht-media-missing', texts.notEmbedded, name));
+      replaceMedium(img, hint('ht-media-missing', texts.notEmbedded, name));
     };
     let text: string;
     try {
@@ -191,7 +186,7 @@ export async function embedMedia(
       const name = fileNameFor(el, embed, texts);
       if (detail === '') add('warning', CODES.mediaSvgRejected, [name]);
       else add('warning', CODES.mediaSvgRejected, [name, detail], 'problems');
-      replace(el, embed, hint('ht-media-missing', texts.notEmbedded, name));
+      replaceMedium(el as HTMLElement, hint('ht-media-missing', texts.notEmbedded, name));
     }
   }
 

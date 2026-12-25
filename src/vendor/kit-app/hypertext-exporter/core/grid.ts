@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.9, src/apps/hypertext-exporter/core/grid.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.170.0, src/apps/hypertext-exporter/core/grid.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Zustandsraster (Spec 10.12, Etappe 9): eine Tabelle, deren Zellen außer Kopfzeile und erster Spalte nur Zustandswörter der Bauanleitung tragen, wird zusätzlich als SVG gezeichnet.
 // Die Grafik ist eine reine Funktion der Tabelle: Maße sind ganze Zahlen, die Breite der Beschriftung wird aus der Zeichenzahl geschätzt, nichts wird im Browser gemessen.
 // Die Tabelle bleibt, eingeklappt unter der Grafik. Zustände unterscheiden sich durch Form und Farbe (Fläche, Umriss, Schraffur, Strich), nie durch Farbe allein; die Schraffur sind Linien,

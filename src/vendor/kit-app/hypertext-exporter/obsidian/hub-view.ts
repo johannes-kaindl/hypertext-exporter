@@ -1,8 +1,9 @@
-// vendored from obsidian-kit@0.164.9, src/apps/hypertext-exporter/obsidian/hub-view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.170.0, src/apps/hypertext-exporter/obsidian/hub-view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Die eine Ansicht des Plugins (UI-STANDARD §1, §4): Hub mit den Panels „Export“ und „Befunde“.
 // Vorbild für die Ansicht: epub-exporter/src/obsidian/hub-view.ts (ItemView, schmale Brücke zum Plugin);
 // für die Panels: slide-deck/src/hub-view.ts (`buildHubInto`, mount-once). Die Ansicht kennt das Plugin nicht, nur `HubHost`.
 import { ItemView, type App, type WorkspaceLeaf } from "obsidian";
+import { DEFAULT_RECIPE } from "../core/recipe";
 import type { ResultFinding } from "../core/result-file";
 import { t } from "../../../kit/i18n";
 import { pathsInFolder } from "../../../kit/folder-scope";
@@ -113,7 +114,7 @@ export class ExportPanel implements HubPanel<HubTabId> {
 
     const formField = root.createDiv({ cls: "ht-field ht-form" });
     formField.createSpan({ cls: "ht-label", text: t("export.form.label") });
-    formField.createDiv({ cls: "ht-info", text: t("export.form.file") });
+    formField.createDiv({ cls: "ht-info", text: t("export.form.help", DEFAULT_RECIPE.outputLimitMb) });
     this.targetLine = formField.createDiv({ cls: "ht-info ht-target" });
 
     const actions = root.createDiv({ cls: "ht-actions" });

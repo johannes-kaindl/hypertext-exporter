@@ -1,4 +1,4 @@
-// vendored from code-kit@0.142.0, src/ts/pure/page-search.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.146.0, src/ts/pure/page-search.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Origin: new in code-kit (Welle 37, order 18 of the hypertext-exporter plan, spec 10.5 and 10.14). First consumer: hypertext-exporter, whose stand-alone page has `script-src`
 // with one digest and no `fetch` (a `file://` page cannot fetch), so search and the fold helpers have to be ONE embedded script that reads the page it sits in.
 // Semantics follow `matchByQuery` of `slash-query` (every word of the query must occur, the comparison key is case- and composition-insensitive), the key itself is `foldCase`.
@@ -12,15 +12,15 @@
 // WHAT THE SCRIPT DOES (the page is complete and operable without it; the tool block is `hidden` until the script shows it):
 //   * unit = an element matching `unitSelector` (a note, a folded section). Its text is the text nodes below it WITHOUT the text of nested units (that belongs to the
 //     inner unit), read once at the first keystroke (`<script>` and `<style>` text is skipped). No index file.
-//   * key = `foldCase` per text node (NFC, lower, upper, lower), joined; the query gets the same key and is split at white space. A unit hits when every word occurs
+//   * key = `foldCase` per text node (NFD, lower, upper, lower, NFC), joined; the query gets the same key and is split at white space. A unit hits when every word occurs
 //     in its key. An empty query is the initial state.
 //   * while typing: a unit or container (a `details` under the root that holds units but is none) that neither hits nor holds a hit is `hidden`; a hit and everything above
 //     it is opened (`open` on every `details`, the unit itself included); the count is the number of units with an OWN hit (an outer unit that only holds a hit is open but
 //     not counted). The count text comes from the config (`{n}` is replaced everywhere).
 //   * highlight: CSS Custom Highlight API under `highlightName` (the page styles `::highlight(<name>)`); without `CSS.highlights` or `Highlight` it only filters and opens.
 //     A match is mapped back to the ORIGINAL text per code point (a combining mark stays with its base): `ß` folds to `ss`, so the key is longer than the text, and a
-//     match on the second `s` highlights the `ß`. A text node whose per-code-point key differs from its whole-node key (Hangul jamo that compose, a Greek final sigma, which
-//     lower-casing decides by context) is matched but not highlighted. A word that straddles two text nodes hits but is not highlighted. At most 5000 ranges per search.
+//     match on the second `s` highlights the `ß`. A text node whose per-code-point key differs from its whole-node key (Hangul jamo that compose) is
+//     matched but not highlighted; a Greek sigma at the end of a word counts as the one in the middle. A word that straddles two text nodes hits but is not highlighted. At most 5000 ranges per search.
 //   * the state before the search (which `details` were open, which unit or container was `hidden`) is taken at the first character; the clear button, Escape in the field
 //     and deleting down to nothing restore exactly that and remove the highlight.
 //   * jump targets: on `hashchange`, on load with a hash and on a click on `a[href^="#"]`, every `details` above the target (and the target when it is one) is opened and an
@@ -96,7 +96,7 @@ function on(target, type, fn) {
 }
 function byId(id) { return typeof id === 'string' && id !== '' ? dById.call(doc, id) : null; }
 function all(selector, from) { return Array.prototype.slice.call((from === doc ? dQueryAll : eQueryAll).call(from, selector)); }
-function fold(s) { return s.normalize('NFC').toLowerCase().toUpperCase().toLowerCase(); }
+function fold(s) { return s.normalize('NFD').toLowerCase().toUpperCase().toLowerCase().normalize('NFC'); }
 function has(el, name) { return eHas.call(el, name); }
 function setOpen(el, flag) { if (flag) eSet.call(el, 'open', ''); else eRemove.call(el, 'open'); }
 function setHidden(el, flag) { if (flag) eSet.call(el, 'hidden', ''); else eRemove.call(el, 'hidden'); }
@@ -147,7 +147,7 @@ function restore() {
 }
 
 function mapping(text, key) {
-  if (key.length === text.length && text.normalize('NFC') === text) return { same: true };
+  if (key.length === text.length && text.toLowerCase() === key) return { same: true };
   var starts = [], ends = [], rebuilt = '', pos = 0;
   var parts = text.match(/[^\p{M}]\p{M}*|\p{M}+/gu) || [];
   for (var i = 0; i < parts.length; i++) {
@@ -156,7 +156,8 @@ function mapping(text, key) {
     for (var k = 0; k < f.length; k++) { starts.push(pos); ends.push(pos + parts[i].length); }
     pos += parts[i].length;
   }
-  return rebuilt === key ? { starts: starts, ends: ends } : null;
+  /* Folded piece by piece, a sigma at the end of a word is a middle one: the same length, the same places. */
+  return rebuilt.replace(/\u03c2/g, '\u03c3') === key.replace(/\u03c2/g, '\u03c3') ? { starts: starts, ends: ends } : null;
 }
 
 function mark(node, words, ranges) {

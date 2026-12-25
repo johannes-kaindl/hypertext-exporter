@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.9, src/obsidian/inline-media.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.170.0, src/obsidian/inline-media.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Medien eines gerenderten Dokuments einbetten: Bild, Video (samt `poster`), Audio und `source` — jedes Medium einmal gelesen, der Typ am Dateikopf, das Ziel `data:` oder ein Eintrag im Paket.
 //
 // Nachfolger von `inlineImages` für Ausgaben, die mehr als Bilder tragen (hypertext-exporter, Spec 2026-11-18 Abschnitt 7.3 E1 und 10.11, Bestellung Reihenfolge 15). `inlineImages` bleibt für den Druck (nur `img`,
@@ -10,7 +10,7 @@
 //     (`media-registry` aus code-kit: gleicher Inhalt, gleicher Name), als `data:` wird die Base64-Form einmal gebildet. Grund: ein Video von 80 MB, zweimal eingebettet, kostete sonst zweimal Arbeit und Speicher.
 //  3. Typ: zuerst die Kennung am Dateikopf (`sniffMediaType`, PNG, JPEG, GIF, WebP, AVIF, PDF, MP3, WAV, Ogg, MP4/M4A, WebM), dann der Header der Antwort, dann die Endung; bei Bildern zuletzt `imageMime` (kennt SVG-Text).
 //     Ein Typ, der nicht zum Element passt (ein PDF unter `<img>`, ein Bild unter `<video>`), ist ein Fehlschlag `wrong-type`, kein stilles Einbetten. `inlineImages` trug jeden Typ ein.
-//  4. Fehlschlag: Hinweis statt Rest. `<img>`, `<video>`, `<audio>` werden durch einen Hinweis ersetzt (steht das Medium allein in einer `internal-embed`, ersetzt der Hinweis die ganze Einbettung); ein `<source>`, das
+//  4. Fehlschlag: Hinweis statt Rest. `<img>`, `<video>`, `<audio>` werden durch einen Hinweis ersetzt (steht das Medium allein in einer `internal-embed`, ersetzt der Hinweis die ganze Einbettung; in einer eingebetteten Notiz nur das Medium, ihr Text bleibt); ein `<source>`, das
 //     nicht geht, entfällt, und ein `<video>`/`<audio>` ohne jede Quelle wird zum Hinweis; ein `poster`, das nicht geht, entfällt (das Video bleibt). `inlineImages` ließ die alte Adresse stehen.
 //  5. Größe: `maxBytes` gilt nur für `data:` (eine Datei im Paket kostet das Dokument nichts); darüber ist es ein Fehlschlag `too-large` mit Größe, damit der Aufrufer „Hinweis mit Dateiname und Größe“ bauen kann.
 //  6. Reihenfolge, Frist und Ports wie `inlineImages` (nacheinander, 15 s je Quelle, Ports `fetchLocal` und `fetchRemote`), damit ein Plugin dieselben Ports für beide Bausteine hält.
@@ -134,7 +134,7 @@ function lastSegment(path: string): string {
   try { return decodeURIComponent(seg); } catch { return seg; }
 }
 
-const hasCls = (el: HTMLElement | null, c: string): boolean => el !== null && typeof el.hasClass === "function" && el.hasClass(c);
+const hasCls = (el: HTMLElement | null, c: string): boolean => el?.classList.contains(c) === true;
 
 /** Die umgebende Einbettung (`internal-embed`), wenn es eine gibt. */
 function embedOf(el: HTMLElement): HTMLElement | null {
@@ -152,11 +152,12 @@ function nameFor(el: HTMLElement, src: string): string {
   return "media";
 }
 
-/** Ersetzt `el` (oder seine Einbettung, wenn `el` deren einziges Medium ist) durch den Hinweis. */
-function replaceWithHint(el: HTMLElement, hint: HTMLElement): void {
+/** Ersetzt das Medium `el` durch `hint`. Bei `![[bild.png]]` geht die ganze Einbettung mit, bei einer eingebetteten Notiz nie: Mit ihr verschwände deren Text (Welle 50, gemessen in Obsidian 1.16.2). */
+export function replaceMedium(el: HTMLElement, hint: HTMLElement): void {
   const embed = embedOf(el);
-  const sole = embed !== null && embed.querySelectorAll("img, video, audio").length === 1;
-  const target = sole && embed !== null ? embed : el;
+  const text = (of: HTMLElement): string => (of.textContent ?? "").trim();
+  const sole = embed !== null && !hasCls(embed, "markdown-embed") && embed.querySelectorAll("img, video, audio").length === 1 && text(embed) === text(el);
+  const target = sole ? embed : el;
   const parent = target.parentElement;
   if (parent === null) return;
   parent.insertBefore(hint, target);
@@ -223,10 +224,10 @@ export async function inlineMedia(root: HTMLElement, opts: InlineMediaOptions = 
       slot.el.remove();
       dead.add(slot.el);
       // Ein Medium ohne jede Quelle ist leer: es wird der Hinweis.
-      if (owner !== null && !owner.getAttribute("src") && owner.querySelectorAll("source").length === 0) { replaceWithHint(owner, makeHint()); dead.add(owner); }
+      if (owner !== null && !owner.getAttribute("src") && owner.querySelectorAll("source").length === 0) { replaceMedium(owner, makeHint()); dead.add(owner); }
       return;
     }
-    replaceWithHint(slot.el, makeHint());
+    replaceMedium(slot.el, makeHint());
     dead.add(slot.el);
   };
 

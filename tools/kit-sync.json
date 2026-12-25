@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.164.9"
+      "ref": "0.170.0"
     },
     "code-kit": {
-      "ref": "0.142.0"
+      "ref": "0.146.0"
     }
   },
   "targets": [
@@ -242,7 +242,10 @@
         "cli-export",
         "plugin-host",
         "external-settings",
-        "document-sheets"
+        "document-sheets",
+        "render-remote-block",
+        "main-markdown-view",
+        "note-settled"
       ],
       "rewrite": [
         [
