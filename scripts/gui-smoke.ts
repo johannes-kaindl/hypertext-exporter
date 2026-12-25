@@ -21,6 +21,8 @@
  *
  * Bilanz in vier Zustaenden (`bilanz.ts`): gruen, rot, uebersprungen, nichts gemessen. `PUNKTE` ist der Nenner.
  *
+ * Pruefpunkt P18 (Netzbilder): Zaehlserver am Rechner; der Export fragt keine Adresse ab, und eine eingebettete Notiz behaelt ihren Text. P17 ist fuer `ht-sharing` vergeben und noch nicht gebaut.
+ *
  * Pruefpunkt P13 (Theme-Quelle): Datei im Themen-Ordner, aktives und installiertes Obsidian-Theme, je ueber `webpage-theme`; Farben der Seite in Chrome hell und dunkel.
  * Die Probe-Themes legt der Punkt selbst an und entfernt sie.
  *
@@ -58,6 +60,7 @@ import {
 import { filterMathCss } from "../src/vendor/kit-app/hypertext-exporter/core/math-css.js";
 import { createBilanz, parseArgs, runDriver, Vorbedingung } from "../../../tools/obsidian-cdp/bilanz.js";
 import { buildVault, stagingVaultDir } from "../../../tools/obsidian-cdp/vault.js";
+import { zaehlserver } from "../../../tools/obsidian-cdp/zaehlserver.js";
 import {
   CHROME_PORT_STANDARD,
   DRUCK_MESSUNG,
@@ -77,7 +80,7 @@ const VAULT_NAME = `${REPO_NAME}-smoke`;
 let PORT = 0;
 
 /** Soll-Liste (Nenner der Bilanz). */
-const PUNKTE = ["P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9", "P10", "P11", "P12", "P13", "P14", "P15", "P16"] as const;
+const PUNKTE = ["P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9", "P10", "P11", "P12", "P13", "P14", "P15", "P16", "P18"] as const;
 
 /** Alle Befehle des Plugins (UI-STANDARD §11, Bauplan Task 13 Step 2). */
 const BEFEHLE = ["export-folder", "export-current-note", "check-export", "open-export", "insert-recipe", "open-view"] as const;
@@ -130,6 +133,7 @@ function zeigeVertrag(): void {
   console.log(`Pruefpunkte — ${PUNKTE.length}\n`);
   console.log(`  P15  Zustandsraster (grids): SVG mit Flaechen und Schraffur, Tabelle eingeklappt; dazu fi&#0;le im Code-Block und eine Entity-Probe`);
   console.log(`  P16  output: package: index.html und media/ als file:// in Chrome, zweiter Lauf ok, fremde index.html bleibt`);
+  console.log("  P18  Netzbild direkt und in einer eingebetteten Notiz: Hinweis mit Link statt Bild, der Text der eingebetteten Notiz bleibt, der Export fragt nichts ab; Kontrolle: die Leseansicht derselben Notiz fragt beide Adressen ab");
   console.log(`  P1   Plugin ${PLUGIN_ID} geladen, Version laut manifest.json (heute ${erwarteteVersion()})`);
   console.log(`  P2   alle sechs Befehle registriert (${BEFEHLE.join(", ")})`);
   console.log(`  P3   Befehl export-current-note auf ${EINSTIEG}: ${AUSGABE_HTML} und ${AUSGABE_JSON} da, Ergebnisdatei ok:true, jedes href="#…" der Seite hat ein Ziel`);
@@ -930,6 +934,41 @@ async function lauf(gegenprobe: boolean): Promise<void> {
       const ok = erster.ok && zweiter.ok && !fremd.ok && bleibt === "meins" && seite.bilder.length === 2 && seite.bilder.every((w) => w > 0) && seite.audio >= 1 && seite.srcs.every((s) => s.startsWith("media/"));
       bilanz.record("P16", ok, `erster ok=${erster.ok}, Dateien ${liste.join(" ")}; Bilder ${seite.bilder.join("/")}, audio readyState ${seite.audio}, src ${seite.srcs.join(" ")}; zweiter ok=${zweiter.ok}; fremde index.html: ok=${fremd.ok} (${(fremd.findings ?? []).filter((f) => f.severity === "error").map((f) => f.code).join(",")}), Inhalt "${bleibt}"`);
       await cdp.evaluate(`await app.vault.adapter.rmdir("paket/paket-package", true); return true;`);
+    });
+
+    await bilanz.punkt("P18", async () => {
+      // Exportiert wird der Ordner ueber eine Einstiegsnotiz OHNE Netzbild: nur sie ist offen. Stuende die Notiz mit den Bildern im Editor, luede Obsidian sie selbst, und die Null gehoerte nicht dem Export.
+      // „Zitat“ liegt im selben Ordner und steht deshalb zweimal auf der Seite, als eigener Abschnitt und in „Bericht“. Verliert die eingebettete Notiz ihren Text (Stand 0.9.0), bleibt nur eines uebrig.
+      const server = await zaehlserver();
+      try {
+        await schreibeNotiz(cdp, "netz/Zitat.md", `Zitat davor.\n\n![Boje](${server.url}/boje.png)\n\nZitat danach.\n`);
+        await schreibeNotiz(cdp, "netz/Bericht.md", `# Bericht\n\nText davor.\n\n![Leuchtturm](${server.url}/turm.png)\n\n![[Zitat]]\n\nText danach.\n`);
+        await schreibeNotiz(cdp, "netz/netz.md", "---\nhypertext:\n  version: 1\n---\n\n# Netz\n\nEinstieg ohne Bild.\n");
+        await oeffne(cdp, "netz/netz.md");
+        await server.ruhe();
+        server.leeren();
+        const stand = await exportiere(cdp, "netz/netz.md", "netz/netz.export.json");
+        if (!(await server.ruhe(1500, 10_000))) throw new Vorbedingung("am Zaehlserver kam keine Ruhe");
+        const imExport = server.jeAdresse();
+        server.leeren();
+        const seite = await cdp.evaluate<{ davor: number; danach: number; links: string[]; netzbilder: number }>(`
+          const doc = new DOMParser().parseFromString(await app.vault.adapter.read("netz/netz.html"), "text/html");
+          doc.querySelectorAll("script, style").forEach((e) => e.remove());
+          const text = doc.body.textContent;
+          return { davor: text.split("Zitat davor.").length - 1, danach: text.split("Zitat danach.").length - 1,
+            links: [...new Set([...doc.querySelectorAll("a[href]")].map((a) => a.getAttribute("href")).filter((h) => h.startsWith(${JSON.stringify(server.url)})))],
+            netzbilder: [...doc.querySelectorAll("img, source, video, audio")].filter((e) => /^https?:/.test(e.getAttribute("src") ?? e.getAttribute("srcset") ?? "")).length };
+        `);
+        // Kontrolle: derselbe Aufbau muss zaehlen koennen.
+        await oeffneLesemodus(cdp, "netz/Bericht.md");
+        await server.ruhe(1500, 10_000);
+        const kontrolle = [server.anzahl("/turm.png"), server.anzahl("/boje.png")];
+        if (kontrolle.some((n) => n === 0)) throw new Vorbedingung(`die Leseansicht fragte nicht beide Bilder ab (${kontrolle.join("/")}), eine Null im Export belegt dann nichts`);
+        const ok = stand.ok && Object.keys(imExport).length === 0 && seite.davor === 2 && seite.danach === 2 && seite.links.length === 2 && seite.netzbilder === 0;
+        bilanz.record("P18", ok, `Export ok=${stand.ok}, Anfragen ${JSON.stringify(imExport)}; „Zitat davor“ ${seite.davor}-mal, „Zitat danach“ ${seite.danach}-mal (soll 2); Links ${seite.links.length} (soll 2), Netzbilder ${seite.netzbilder}; Kontrolle Leseansicht ${kontrolle.join("/")}`);
+      } finally {
+        await server.close();
+      }
     });
 
   } finally {
