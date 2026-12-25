@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.170.0, src/apps/hypertext-exporter/obsidian/render.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.0, src/apps/hypertext-exporter/obsidian/render.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Je Notiz zeichnen (Bauplan Task 6 und 7, Spec 10.2 Schritt 2b bis 5): Vorbehandlung, Zeichnen über das Kit, Einbettungen prüfen, Einfrieren, Schutzdurchgang.
 // Gezeichnet wird ausschließlich von `withRenderedNote` (Kit, Bestellung 1): Host, Frist, Mermaid-Wartezeit, Ruhe-Regel und Fenstercheck liegen dort. Hier steht nur,
 // was plugin-eigene Typen trägt: die Übersetzung der Kit-Befunde in `Finding`, die Prüfung der Einbettungen gegen die Menge und der Ablauf je Notiz.
@@ -6,6 +6,7 @@ import { stripHeading, type App, type TFile } from 'obsidian';
 import { CODES, type FindingCode } from '../core/finding-codes';
 import type { Finding, Recipe, RunControl, SetNote } from '../core/types';
 import { prepareExportMarkdown } from '../../../kit/export-prepare';
+import { codeLinesToLeave, drawWithCode, type Drawn } from '../../../kit/pdf/code-blocks';
 import { guardExportTree, MAX_REPARSE_ROUNDS, type ExportGuardFinding } from '../../../kit/export-guard';
 import { freezeRenderedDom, type ExportFreezeFinding, type ExportFreezePorts } from '../../../kit/export-freeze';
 import { resolveLinkTarget } from '../../../kit-obsidian/resolve-link';
@@ -130,23 +131,31 @@ function textNodes(node: Node, out: Text[] = []): Text[] {
 /**
  * Vorbehandlung (Kit-Bestellung 21, Spec 10.2 Schritt 2b): rohe Rahmen werden zu Platzhaltern, Codeblöcke und Inline-Abfragen je nach `recipe.blocks` herausgenommen
  * (`none`/`core`/`all` entsprechen den Stellungen des Kits). `markdown` ist der vorbehandelte Text; `restore` setzt die herausgenommenen Blöcke nach dem Zeichnen als
- * `<pre><code class="language-x">` in den gezeichneten Baum zurück (Text über `textContent`, vom DOM maskiert) und meldet einen Platzhalter, den es im Baum nicht findet.
+ * `<pre><code class="language-x">` in den gezeichneten Baum zurück (Text über `textContent`, vom DOM maskiert) und meldet einen Platzhalter, den es im Baum nicht findet. `missing` nennt die Zeilen solcher Blöcke, bevor etwas geändert
+ * ist: Mit ihnen als `leave` zeichnet {@link renderNote} noch einmal.
  */
-function prepareMarkdown(note: SetNote, recipe: Recipe): { markdown: string; frames: ReadonlyMap<string, number>; restore: (root: HTMLElement) => Finding[] } {
+function prepareMarkdown(note: SetNote, recipe: Recipe, leave: ReadonlySet<number>): { markdown: string; frames: ReadonlyMap<string, number>; missing: (root: HTMLElement) => number[]; restore: (root: HTMLElement) => Finding[] } {
   // `prepared.frames` zählt die Rahmen (seit obsidian-kit 0.108.0 je öffnender Marke einen); der Befund nennt aber auch die Namen, deshalb zählt der Ersatztext je Name mit, der nur für öffnende Marken verlangt wird.
   const frames = new Map<string, number>();
   const prepared = prepareExportMarkdown(note.body, {
     codeBlocks: recipe.blocks,
+    leave,
     frameText: (tag) => {
       frames.set(tag, (frames.get(tag) ?? 0) + 1);
       return `\\[${tag}\\]`;
     },
   });
+  // In einer Formel und in Code steht der Platzhalter nicht an seinem Platz: Dort hat Obsidian den Zaun als Text gelesen.
+  const placeOf = (nodes: readonly Text[], placeholder: string): Text | undefined => nodes.find((n) => n.parentNode !== null && n.data.trim() === placeholder && n.parentElement?.closest('pre, code, .math') == null);
+  const missing = (root: HTMLElement): number[] => {
+    const nodes = textNodes(root);
+    return codeLinesToLeave(prepared.spans, new Set(prepared.codes.flatMap((code, i) => (placeOf(nodes, code.placeholder) === undefined ? [] : [i]))));
+  };
   const restore = (root: HTMLElement): Finding[] => {
     const findings: Finding[] = [];
     const nodes = textNodes(root);
     for (const code of prepared.codes) {
-      const hit = nodes.find((n) => n.parentNode !== null && n.data.trim() === code.placeholder);
+      const hit = placeOf(nodes, code.placeholder);
       if (hit === undefined) {
         findings.push({
           severity: 'warning',
@@ -165,7 +174,7 @@ function prepareMarkdown(note: SetNote, recipe: Recipe): { markdown: string; fra
     }
     return findings;
   };
-  return { markdown: prepared.markdown, frames, restore };
+  return { markdown: prepared.markdown, frames, missing, restore };
 }
 
 /** Rohe Rahmen (`iframe`, `object`, …) ersetzt die Vorbehandlung vor dem Zeichnen durch einen Text wie `[iframe]`; der Leser der Ergebnisdatei soll den Verlust sehen (CORE-DATA-01). Je Notiz ein Befund mit der Zahl. */
@@ -240,7 +249,12 @@ function checkEmbeds(app: App, root: HTMLElement, note: SetNote, inSet: ((path: 
  */
 export async function renderNote(app: App, note: SetNote, recipe: Recipe, run: RunControl, deps: RenderDeps = {}): Promise<RenderResult> {
   if (run.aborted) return { root: createDiv(), findings: [] };
-  const prepared = prepareMarkdown(note, recipe);
+  return drawWithCode((leave, last) => drawNote(app, note, recipe, leave, last, deps));
+}
+
+/** Zeichnet einmal; `leave` und `last` wie bei {@link drawWithCode}. */
+function drawNote(app: App, note: SetNote, recipe: Recipe, leave: ReadonlySet<number>, last: boolean, deps: RenderDeps): Promise<Drawn<RenderResult>> {
+  const prepared = prepareMarkdown(note, recipe, leave);
   const draw = deps.draw ?? withRenderedNote;
   return draw(
     {
@@ -252,10 +266,13 @@ export async function renderNote(app: App, note: SetNote, recipe: Recipe, run: R
       ...(deps.doc !== undefined ? { doc: deps.doc } : {}),
       ...(deps.kit !== undefined ? { ports: deps.kit } : {}),
     },
-    (rendered): RenderResult => {
+    (rendered): Drawn<RenderResult> => {
       const findings = rendered.findings.map((f) => translateRenderFinding(f, note.path));
       const root = createDiv();
-      if (rendered.findings.some((f) => f.kind === 'window-hidden')) return { root, findings };
+      if (rendered.findings.some((f) => f.kind === 'window-hidden')) return { done: { root, findings } };
+      const missing = prepared.missing(rendered.root);
+      // Ein Baum, der nicht fertig wurde, sagt über einen fehlenden Platzhalter nichts.
+      if (missing.length > 0 && !last && !rendered.findings.some((f) => f.kind === 'render-timeout')) return { leave: missing };
       if (prepared.frames.size > 0) findings.push(frameReplacedFinding(prepared.frames, note.path));
       findings.push(...checkEmbeds(app, rendered.root, note, deps.inSet));
       findings.push(...prepared.restore(rendered.root));
@@ -269,7 +286,7 @@ export async function renderNote(app: App, note: SetNote, recipe: Recipe, run: R
       findings.push(...protectTree(root, note));
       if (rendered.remote?.mathAsSource) findings.push({ severity: 'info', code: CODES.mathShownAsSource, notePath: note.path });
       for (const ref of rendered.remote?.blocked ?? []) findings.push({ severity: 'info', code: CODES.mediaRemoteSkipped, args: [ref], notePath: note.path });
-      return { root, findings };
+      return { done: { root, findings } };
     },
   );
 }

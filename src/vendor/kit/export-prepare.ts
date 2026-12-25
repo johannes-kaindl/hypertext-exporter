@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.170.0, src/pure/export-prepare.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.0, src/pure/export-prepare.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // export-prepare.ts — Notizkörper vor `MarkdownRenderer.render` für einen Export vorbereiten: rohe Rahmen ersetzen, Codeblöcke nach Stellung herausnehmen, Inline-Abfragen brechen. Kein `obsidian`-Import.
 //
 // Warum hier und nicht in code-kit (erste Frage aus AGENTS.md): der Vertrag trägt Obsidian-Annahmen, die code-kit nicht kennt: `app:`-, relative und `file:`-Ziele eines rohen Rahmens öffnen in Obsidian 1.15.1 einen Fehlerdialog des
@@ -23,7 +23,7 @@
 // Zitatgrenze wird mit dem `>` der Folgezeile gelesen. Dataview mit anderem Präfix als `=`/`$=` (Einstellung) wird nicht erkannt; der Aufrufer kann `inlinePrefixes` setzen.
 
 import { listAllFences, type ListedFence } from "./fences";
-import { codePlaceholder } from "./pdf/code-blocks";
+import { codePlaceholder, codeSpan, type CodeSpan } from "./pdf/code-blocks";
 
 export type CodeBlockPolicy = "none" | "core" | "all";
 
@@ -35,6 +35,8 @@ export interface ExportPrepareOptions {
   prefix?: string;
   /** Der Text, der an die Stelle eines Rahmens tritt (Markdown). Vorgabe `\[<tag>\]`. */
   frameText?: (tag: string) => string;
+  /** Zeilen (ab 0), die kein Zaun sind, weil Obsidian dort keinen liest (`drawWithCode`). Sie bleiben im Text, ohne Sprache: Wäre es doch ein Codeblock, liefe er trotzdem nicht. */
+  leave?: ReadonlySet<number>;
   /** Anfänge einer Inline-Abfrage. Vorgabe `["=", "$="]` (Dataview). */
   inlinePrefixes?: readonly string[];
 }
@@ -58,6 +60,8 @@ export interface ExportPrepareResult {
   markdown: string;
   /** Die herausgenommenen Blöcke in Dokumentreihenfolge; der Platzhalter `i` gehört zu `codes[i]`. */
   codes: PreparedCode[];
+  /** Wo `codes[i]` im Eingabetext stand. */
+  spans: CodeSpan[];
   /** Wie viele Rahmen ersetzt wurden: je öffnende Marke einer (`<iframe></iframe>` ergibt 1, `<iframe src=x/>` und ein nie geschlossenes `<iframe src=x>` ebenso); schließende Marken werden entfernt, aber nicht gezählt. Bis 0.107.0 zählte die Zahl öffnende und schließende Marken zusammen (ein Rahmen ergab 2). */
   frames: number;
   /** Wie viele Inline-Abfragen gebrochen wurden. */
@@ -216,9 +220,11 @@ export function prepareExportMarkdown(markdown: string, options: ExportPrepareOp
   const frameText = options.frameText ?? ((tag: string) => `\\[${tag}\\]`);
   const prefixes = options.inlinePrefixes ?? ["=", "$="];
   const lines = markdown.split("\n");   // ein \r am Zeilenende bleibt an der Zeile
-  const fences = listAllFences(markdown);
+  const leave = options.leave ?? new Set<number>();
+  const fences = listAllFences(leave.size === 0 ? markdown : lines.map((l, i) => (leave.has(i) ? l.replace(/`{3,}|~{3,}/g, "x") : l)).join("\n"));
   const count = { frames: 0, queries: 0 };
   const codes: PreparedCode[] = [];
+  const spans: CodeSpan[] = [];
 
   // Jede Zeile gehört zu höchstens einem Zaun (die Leser liefern keine überlappenden): [open, close] eingeschlossen.
   const zaunAb = new Map<number, ListedFence>();
@@ -236,6 +242,8 @@ export function prepareExportMarkdown(markdown: string, options: ExportPrepareOp
   let i = 0;
   while (i < lines.length) {
     const f = zaunAb.get(i);
+    // Für sich gelesen, sonst wären zwei solche Zeilen eine Code-Spanne, und ein Rahmen dazwischen bliebe stehen.
+    if (leave.has(i)) { flush(); out.push((lines[i] ?? "").replace(/(`{3,}|~{3,}).*?(\r?)$/, "$1$2")); i++; continue; }
     if (!f) { prose.push(lines[i] ?? ""); i++; continue; }
     const last = f.closeLine;   // bei einem Zaun, der nie schließt, ist es die letzte Zeile des Texts
     if (!takes(policy, f.lang)) {
@@ -258,6 +266,8 @@ export function prepareExportMarkdown(markdown: string, options: ExportPrepareOp
     const closeText = f.closed ? (lines[f.closeLine] ?? "").replace(/\r$/, "").replace(/^(?:[ \t]*>)*[ \t]*/, "") : null;
     const source = [fenceOpen, ...(f.body === "" && f.openLine + 1 === f.closeLine ? [] : f.body.split("\n")), ...(closeText !== null ? [closeText] : [])].join("\n");
     codes.push({ lang: f.lang, text: f.body, source, placeholder, nested: f.nested, closed: f.closed });
+    const span = codeSpan(lines, i, last);
+    spans.push(f.closed ? span : { ...span, whole: false });
     if (out.length > 0 && (out[out.length - 1] ?? "").replace(/\r$/, "") !== pad) out.push(padLine);
     out.push(pre + placeholder + eol);
     const nextLine = lines[last + 1];
@@ -265,5 +275,5 @@ export function prepareExportMarkdown(markdown: string, options: ExportPrepareOp
     i = last + 1;
   }
   flush();
-  return { markdown: out.join("\n"), codes, frames: count.frames, inlineQueries: count.queries, prefix };
+  return { markdown: out.join("\n"), codes, spans, frames: count.frames, inlineQueries: count.queries, prefix };
 }

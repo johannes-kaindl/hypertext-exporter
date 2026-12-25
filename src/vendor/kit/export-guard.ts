@@ -1,4 +1,4 @@
-// vendored from code-kit@0.146.0, src/ts/web/export-guard.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.148.1, src/ts/web/export-guard.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { decodeCssEscapes, parseCssDeclarations, readCssUrls, type CssDeclaration } from "./css-rules";
 import { DEFAULT_MAX_ATTRIBUTES, trimUrlLikeBrowser } from "./safe-markdown";
 import { domCall, domGet, nodeTypeOf, queryAll, tagOf, tooManyAttributes } from "./leave-tree";

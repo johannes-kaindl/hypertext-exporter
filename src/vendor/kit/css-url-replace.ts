@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.170.0, src/pure/css-url-replace.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.0, src/pure/css-url-replace.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Replaces the address inside `url(…)` calls of a stylesheet or a `style` value; everything else stays byte for byte.
  *  The finding of the calls is code-kit `css-rules` (`readCssUrls`). Pure. */
 import { readCssUrls } from "./css-rules";
