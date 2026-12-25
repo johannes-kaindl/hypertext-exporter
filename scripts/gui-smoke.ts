@@ -80,7 +80,18 @@ const VAULT_NAME = `${REPO_NAME}-smoke`;
 let PORT = 0;
 
 /** Soll-Liste (Nenner der Bilanz). */
-const PUNKTE = ["P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9", "P10", "P11", "P12", "P13", "P14", "P15", "P16", "P18"] as const;
+const PUNKTE = ["P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9", "P10", "P11", "P12", "P13", "P14", "P15", "P16", "P18", "P19"] as const;
+
+/** Ein Zaun, den Obsidian nicht als Codeblock liest, und Code an ungewoehnlicher Stelle: Name, Notiztext, was im Export stehen muss. */
+const ZAUN_FORMEN: readonly (readonly [string, string, readonly string[]])[] = [
+  ["formel", "ANFANG\n\n$$\n```\n$$\n\nMITTE\n\n```\n\nENDE\n", ["ANFANG", "MITTE", "ENDE"]],
+  ["html-kommentar", "ANFANG\n\n<!--\n\n```\n\n-->\n\nMITTE\n\n```\n\nENDE\n", ["ANFANG", "MITTE", "ENDE"]],
+  ["kommentar", "ANFANG\n\n%%\n```\n%%\n\nMITTE\n\n```\n\nENDE\n", ["ANFANG", "MITTE", "ENDE"]],
+  ["ganz-im-kommentar", "ANFANG\n\n%%\n```\nverborgen\n```\n%%\n\nMITTE\n\nENDE\n", ["ANFANG", "MITTE", "ENDE"]],
+  ["listenpunkt", "* ANFANG\n\n    ```js\n    befehl()\n    ```\n\nENDE\n", ["ANFANG", "befehl()", "ENDE"]],
+  ["eingerueckt", "ANFANG\n\n    ```js\n    befehl()\n    ```\n\nENDE\n", ["ANFANG", "befehl()", "ENDE"]],
+  ["gewoehnlich", "ANFANG\n\n```js\nbefehl()\n```\n\nENDE\n", ["ANFANG", "befehl()", "ENDE"]],
+];
 
 /** Alle Befehle des Plugins (UI-STANDARD §11, Bauplan Task 13 Step 2). */
 const BEFEHLE = ["export-folder", "export-current-note", "check-export", "open-export", "insert-recipe", "open-view"] as const;
@@ -134,6 +145,7 @@ function zeigeVertrag(): void {
   console.log(`  P15  Zustandsraster (grids): SVG mit Flaechen und Schraffur, Tabelle eingeklappt; dazu fi&#0;le im Code-Block und eine Entity-Probe`);
   console.log(`  P16  output: package: index.html und media/ als file:// in Chrome, zweiter Lauf ok, fremde index.html bleibt`);
   console.log("  P18  Netzbild direkt und in einer eingebetteten Notiz: Hinweis mit Link statt Bild, der Text der eingebetteten Notiz bleibt, der Export fragt nichts ab; Kontrolle: die Leseansicht derselben Notiz fragt beide Adressen ab");
+  console.log("  P19  Drei Backticks in Kommentar, Formel, Listenpunkt und eingeruecktem Code (sieben Formen): auf der Seite steht der ganze Text, kein Platzhalterwort");
   console.log(`  P1   Plugin ${PLUGIN_ID} geladen, Version laut manifest.json (heute ${erwarteteVersion()})`);
   console.log(`  P2   alle sechs Befehle registriert (${BEFEHLE.join(", ")})`);
   console.log(`  P3   Befehl export-current-note auf ${EINSTIEG}: ${AUSGABE_HTML} und ${AUSGABE_JSON} da, Ergebnisdatei ok:true, jedes href="#…" der Seite hat ein Ziel`);
@@ -969,6 +981,27 @@ async function lauf(gegenprobe: boolean): Promise<void> {
       } finally {
         await server.close();
       }
+    });
+
+    await bilanz.punkt("P19", async () => {
+      // Rot an 0.9.0 bei „formel“, „html-kommentar“ und „kommentar“ (in Node gemessen). Je Form ein eigener Ordner: liegen alle in einem, stuende ein Wort einer anderen Notiz auf der Seite.
+      const fehler: string[] = [];
+      for (const [name, notiz, soll] of ZAUN_FORMEN) {
+        const basis = `zaun-${name}/zaun-${name}`;
+        await schreibeNotiz(cdp, `${basis}.md`, `---\nhypertext:\n  version: 1\n---\n\n# Zaun ${name}\n\n${notiz}`);
+        await oeffne(cdp, `${basis}.md`);
+        const stand = await exportiere(cdp, `${basis}.md`, `${basis}.export.json`);
+        if (!stand.ok) throw new Vorbedingung(`Export „${name}“ scheiterte`);
+        const text = await cdp.evaluate<string>(`
+          const doc = new DOMParser().parseFromString(await app.vault.adapter.read(${JSON.stringify(`${basis}.html`)}), "text/html");
+          doc.querySelectorAll("script, style").forEach((e) => e.remove());
+          return doc.body.textContent.replace(/\\s+/g, " ");
+        `);
+        if (!text.includes(`Zaun ${name}`)) throw new Vorbedingung(`auf der Seite steht nicht die Notiz „${name}“`);
+        const fehlt = soll.filter((t) => !text.includes(t));
+        if (fehlt.length > 0 || /EXPORTCODE\d|verborgen/.test(text)) fehler.push(`${name}: fehlt ${fehlt.join(", ") || "nichts"}`);
+      }
+      bilanz.record("P19", fehler.length === 0, `${ZAUN_FORMEN.length} Formen, falsch ${fehler.length}${fehler.length > 0 ? `: ${fehler.join(" | ")}` : ""}`);
     });
 
   } finally {
