@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.0, src/apps/hypertext-exporter/core/final-check.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.2, src/apps/hypertext-exporter/core/final-check.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Harte Endprüfung (Bauplan Task 10, Spec 10.4 und 10.8): sieht nur den fertigen Text der Seite.
 // Die Marken-Prüfung über die ganze Seite (`mark.duplicate`, `mark.missing-target`) macht allein die Kit-Funktion `checkAnchors` (Bestellung 6).
 import { checkAnchors } from '../../../kit/anchor-check';
@@ -128,8 +128,8 @@ function svgImageIsChecked(src: string): boolean {
  *
  * Geprüft wird der Körper (Navigation und Inhalt), nicht der Kopf: der `<style>` im Kopf ist der eigene Stil der Seite und trägt Angaben (`attr(href)` im Druckblock),
  * die der Durchgang für fremden Text entfernen würde. Der Baum wird dabei verändert; Aufrufer nehmen ihn danach nicht mehr für andere Prüfungen.
- * Eine Zeichnung als Bild (`<img src="data:image/svg+xml;base64,…">`) setzt der Medienschritt nach `checkSvg` ein; der Durchgang lässt `data:image/svg+xml` als Ziel nicht zu (als Rahmen oder
- * Link liefe es). Hier wird ein solches Bild darum erneut mit `checkSvg` geprüft: besteht es, ist es kein Befund, sonst bleibt sein `src` stehen und der Durchgang meldet es.
+ * Eine Zeichnung als Bild (`<img src="data:image/svg+xml;base64,…">`, ebenso als Vorschaubild eines Films im `poster`) setzt der Medienschritt nach `checkSvg` ein; der Durchgang lässt `data:image/svg+xml` als Ziel nicht zu (als Rahmen oder
+ * Link liefe es). Hier wird ein solches Bild darum erneut mit `checkSvg` geprüft: besteht es, ist es kein Befund, sonst bleibt die Adresse stehen und der Durchgang meldet sie.
  * `ownScript` ist der Text des einen Skripts, das die Seite selbst trägt (`pageScript`); es wird vor dem Durchgang aus dem Baum genommen.
  * Alle Stellen gehen in einen Befund (Art, Element, Name, Zahl), sonst wüchse die Liste mit jedem Treffer.
  */
@@ -139,8 +139,8 @@ export function finalGuard(page: ParentNode, ownScript?: string): Finding[] {
   if (ownScript !== undefined) {
     for (const script of Array.from(body.querySelectorAll('script'))) if (script.textContent === ownScript) script.remove();
   }
-  for (const img of Array.from(body.querySelectorAll('img'))) {
-    if (svgImageIsChecked(img.getAttribute('src') ?? '')) img.removeAttribute('src');
+  for (const [selector, attr] of [['img', 'src'], ['video', 'poster']] as const) {
+    for (const el of Array.from(body.querySelectorAll(selector))) if (svgImageIsChecked(el.getAttribute(attr) ?? '')) el.removeAttribute(attr);
   }
   const found = guardExportTree(body);
   if (found.length === 0) return [];

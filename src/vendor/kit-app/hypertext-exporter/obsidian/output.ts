@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.0, src/apps/hypertext-exporter/obsidian/output.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.2, src/apps/hypertext-exporter/obsidian/output.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Ausgabe schreiben (Bauplan Task 12, Etappe 0 Zusatzmessung 6): die Seite und die Ergebnisdatei `<basis>.export.json` neben ihr.
 // Ziel und Ersetzen trägt das Kit (`writeExportOutput`, Bestellung 13): Zwischendatei `<ziel>.tmp`, Zurücklesen, alte Fassung als `.prev` beiseite, `.tmp` wird das Ziel.
 // Ein Abbruch lässt nie eine halbe Datei zurück; eine liegengebliebene `.tmp` oder `.prev` überschreibt oder räumt der nächste Lauf. Beide Endungen sind keine Markdown-Dateien
@@ -14,7 +14,7 @@ import { outputFileName, resolveOutputPath } from '../../../kit/output-target';
 import { baseName, splitFileName } from '../../../kit/rel-path';
 import { joinVaultPath, vaultDirname } from '../../../kit/vault-path';
 import { peekAttachmentPath } from '../../../kit-obsidian/attachment-path';
-import { writeExportOutput } from '../../../kit-obsidian/export-output';
+import { writeExportOutput, type ExportOutputOptions } from '../../../kit-obsidian/export-output';
 import { readOutputTarget, type OutputTarget } from '../../../kit-obsidian/output-destination-setting';
 import { readBytesOrPrev, replaceFileSafely, REPLACE_PREV_SUFFIX, REPLACE_TMP_SUFFIX } from '../../../kit-obsidian/replace-file-safely';
 import { shareExportStrings } from '../../../kit-obsidian/share-export';
@@ -34,6 +34,8 @@ const HTML_EXTENSION = '.html';
 const RESULT_SUFFIX = '.export.json';
 /** Versteckter Ordner im Vault für das Ziel „Teilen“ (Name des Plugins, damit das Leeren nur eigene Reste trifft). */
 const SHARE_DIR = '.hypertext-export';
+/** Beide Formen landen in diesem Ordner: Nach dem Wechsel zwischen Seite und Paket ist die vorige Datei weiter die eigene. */
+const shareTarget = (): NonNullable<ExportOutputOptions['share']> => ({ dir: SHARE_DIR, strings: shareExportStrings(getLang()), ownExtensions: [HTML_EXTENSION, '.zip'] });
 const MIME_HTML = 'text/html';
 const FALLBACK_NAME = 'export';
 /** Paket-Form (Spec 10.11): Ordner neben dem Ort der Datei-Form, mit `index.html`, `media/` und dem Verzeichnis der selbst geschriebenen Dateien. */
@@ -311,11 +313,10 @@ async function write(plugin: OutputHost, result: ExportResult, entryPath: string
     if (result.package !== undefined) {
       // Über das Teilen-Blatt geht das Paket als ZIP ohne Kompression (Spec 10.11).
       const zip = createZip([{ path: PACKAGE_PAGE, data: new TextEncoder().encode(html) }, ...result.package.media]);
-      const sent = await writeExportOutput(plugin.app, zip, { ...common, extension: '.zip', mime: MIME_ZIP, destination, share: { dir: SHARE_DIR, strings: shareExportStrings(getLang()) } });
+      const sent = await writeExportOutput(plugin.app, zip, { ...common, extension: '.zip', mime: MIME_ZIP, destination, share: shareTarget() });
       return resultJson(sent.ok ? result : failed(result, writeFailure(sent.message)), null, t);
     }
-    const strings = shareExportStrings(getLang());
-    const shared = await writeExportOutput(plugin.app, new TextEncoder().encode(html), { ...common, mime: MIME_HTML, destination, share: { dir: SHARE_DIR, strings } });
+    const shared = await writeExportOutput(plugin.app, new TextEncoder().encode(html), { ...common, mime: MIME_HTML, destination, share: shareTarget() });
     if (!shared.ok) return resultJson(failed(result, writeFailure(shared.message)), null, t);
     return resultJson(result, null, t);
   }

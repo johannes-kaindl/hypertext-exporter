@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.0, src/apps/hypertext-exporter/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.2, src/apps/hypertext-exporter/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { RENDER_NOTE_STRINGS_DE, RENDER_NOTE_STRINGS_EN } from "../../kit-obsidian/render-note-strings";
 import { EXPORT_THEME_STRINGS_DE, EXPORT_THEME_STRINGS_EN, type ExportThemeStrings } from "../../kit-obsidian/theme-export";
 
@@ -44,7 +44,7 @@ export const HYPERTEXT_EXPORTER_STRINGS_EN: Record<string, string> = {
   "notice.noExport": "No export yet. Export the note or its folder first.",
   "check.same": "The export is the same as a fresh run.",
   "check.differs": "The export differs from a fresh run, starting at byte {0}.",
-  "check.nothing": "Nothing to compare: the target Share leaves no file in the vault.",
+  "check.nothing": "Nothing to compare: with the target Share the page is kept only until the next export.",
   "check.failed": "The check could not rebuild the page. See the findings.",
   "notice.done": "Page saved: {0}",
   "notice.cancelled": "Export cancelled. No page was written.",
@@ -167,7 +167,7 @@ export const HYPERTEXT_EXPORTER_STRINGS_EN: Record<string, string> = {
   "finding.media.not-embedded": "Not embedded: {0}",
   "finding.media.not-embedded.too-large": "Not embedded: {0} is {1}, larger than the limit `output_limit_mb`.",
   "finding.math.shown-as-source": "A formula in this note could load from the network, so all its formulas are shown as written.",
-  "finding.media.remote-skipped": "Remote image or media not loaded: {0}",
+  "finding.media.remote-skipped": "From the web, so not in the page: {0}",
   "finding.media.later": "Not embedded in this version: {0}",
   "finding.media.svg-rejected": "Not embedded: {0}",
   "finding.media.svg-rejected.problems": "Not embedded: {0} (the drawing was rejected: {1})",
@@ -195,7 +195,7 @@ export const HYPERTEXT_EXPORTER_STRINGS_EN: Record<string, string> = {
   "finding.final.forbidden.vault-path": "The page contains the path of the vault folder.",
   "finding.final.user-path": "The page contains text that looks like a user folder ({0}).",
   "finding.final.guard": "The guard pass found {0} spot(s) with active content in the finished page ({1}); the page is not written.",
-  "finding.theme.internal": "Theme “{0}” is marked internal (ht-sharing): do not pass its embedded fonts outside.",
+  "finding.theme.internal": "Theme “{0}” is marked internal (ht-sharing). The page uses its colors, sizes and font names, but contains none of its font files.",
   "finding.output.size": "Size of the page: {0} bytes ({1})",
   "finding.output.over-limit": "The page is larger than {0} MB (output_limit_mb). With output: auto or output: package the media are written as separate files.",
   "finding.output.package": "Written as a package: index.html and {0} media files ({1} in total).",
@@ -226,7 +226,7 @@ export const HYPERTEXT_EXPORTER_STRINGS_DE: Record<string, string> = {
   "notice.noExport": "Noch kein Export. Exportiere zuerst die Notiz oder ihren Ordner.",
   "check.same": "Der Export ist gleich einem neuen Lauf.",
   "check.differs": "Der Export weicht von einem neuen Lauf ab, ab Byte {0}.",
-  "check.nothing": "Nichts zu vergleichen: das Ziel Teilen legt keine Datei im Vault ab.",
+  "check.nothing": "Nichts zu vergleichen: Beim Ziel Teilen bleibt die Seite nur bis zum nächsten Export gespeichert.",
   "check.failed": "Die Prüfung konnte die Seite nicht neu bauen. Siehe die Befunde.",
   "notice.done": "Seite gespeichert: {0}",
   "notice.cancelled": "Export abgebrochen. Es wurde keine Seite geschrieben.",
@@ -349,7 +349,7 @@ export const HYPERTEXT_EXPORTER_STRINGS_DE: Record<string, string> = {
   "finding.media.not-embedded": "Nicht eingebettet: {0}",
   "finding.media.not-embedded.too-large": "Nicht eingebettet: {0} ist {1} groß, über der Grenze `output_limit_mb`.",
   "finding.math.shown-as-source": "Eine Formel dieser Notiz könnte aus dem Netz laden, deshalb stehen alle ihre Formeln als Quelltext da.",
-  "finding.media.remote-skipped": "Aus dem Netz nicht geladen: {0}",
+  "finding.media.remote-skipped": "Aus dem Netz, deshalb nicht in der Seite: {0}",
   "finding.media.later": "In dieser Version nicht eingebettet: {0}",
   "finding.media.svg-rejected": "Nicht eingebettet: {0}",
   "finding.media.svg-rejected.problems": "Nicht eingebettet: {0} (die Zeichnung wurde abgelehnt: {1})",
@@ -377,7 +377,7 @@ export const HYPERTEXT_EXPORTER_STRINGS_DE: Record<string, string> = {
   "finding.final.forbidden.vault-path": "Die Seite enthält den Pfad des Vault-Ordners.",
   "finding.final.user-path": "Die Seite enthält Text, der wie ein Benutzerordner aussieht ({0}).",
   "finding.final.guard": "Der Schutzdurchgang fand in der fertigen Seite noch {0} Stelle(n) mit aktivem Inhalt ({1}); die Seite wird nicht geschrieben.",
-  "finding.theme.internal": "Das Theme „{0}“ ist als intern markiert (ht-sharing): seine eingebetteten Schriften nicht nach außen geben.",
+  "finding.theme.internal": "Das Theme „{0}“ ist als intern markiert (ht-sharing). Die Seite nutzt seine Farben, Größen und Schriftnamen, enthält aber keine seiner Schriftdateien.",
   "finding.output.size": "Größe der Seite: {0} Byte ({1})",
   "finding.output.over-limit": "Die Seite ist größer als {0} MB (output_limit_mb). Mit output: auto oder output: package werden die Medien als eigene Dateien geschrieben.",
   "finding.output.package": "Als Paket geschrieben: index.html und {0} Mediendateien ({1} zusammen).",

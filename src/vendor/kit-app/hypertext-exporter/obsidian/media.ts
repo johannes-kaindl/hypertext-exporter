@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.0, src/apps/hypertext-exporter/obsidian/media.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.2, src/apps/hypertext-exporter/obsidian/media.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Medien (Spec 10.11): Bilder, Audio und Video werden über `inlineMedia` des Kits als `data:` eingebettet, andere Anhänge werden ein Hinweis mit Dateiname
 // (in der Paket-Form wird eine PDF eine Datei unter `media/` mit Link). Nach einem Fehlschlag bleibt nie eine `app://`-Adresse oder ein Benutzerpfad im Baum (Spec 10.8, Review Focus). Hier steht, was dem Plugin gehört: die Fernquellen (`remote_images`),
 // die Prüfung eingebetteter SVG (`checkSvg`), die Befunde und die übrigen Anhänge.
@@ -9,6 +9,7 @@ import { MB } from '../core/recipe';
 import type { Finding, PackageFile, Recipe, SetNote } from '../core/types';
 import { bytesToBase64, dataUrlToBytes } from '../../../kit/data-url';
 import { formatBytes } from '../../../kit/format-bytes';
+import { EXPORT_LINK_MARK_ATTR } from '../../../kit/export-links';
 import { imageSourceKind } from '../../../kit/image-source';
 import { baseName, splitFileName } from '../../../kit/rel-path';
 import { createMediaRegistry, sniffMediaType, type MediaEntry } from '../../../kit/media-registry';
@@ -148,45 +149,41 @@ export async function embedMedia(
     hint: (failure) => hint('ht-media-missing', texts.notEmbedded, failure.reason === 'too-large' ? `${failure.name} (${formatBytes(failure.bytes ?? 0)})` : failure.name),
   });
 
+  // Eine abgelehnte SVG: Befund und Hinweis. Fehlt nur das Vorschaubild eines Films, bleibt der Film ohne Hinweis stehen.
+  const rejectSvg = (el: Element, attr: 'src' | 'poster', detail: string): void => {
+    const name = fileNameFor(el, embedOf(el), texts);
+    if (detail === '') add('warning', CODES.mediaSvgRejected, [name]);
+    else add('warning', CODES.mediaSvgRejected, [name, detail], 'problems');
+    if (attr === 'poster') el.removeAttribute('poster');
+    else replaceMedium(el as HTMLElement, hint('ht-media-missing', texts.notEmbedded, name));
+  };
+
   // (3) SVG nach checkSvg.
-  for (const img of Array.from(root.querySelectorAll('img'))) {
-    if (alreadyData.has(img)) continue;
-    const src = img.getAttribute('src') ?? '';
+  for (const { el, attr } of mediaSlots(root)) {
+    if (alreadyData.get(el)?.has(attr) === true) continue;
+    const src = el.getAttribute(attr) ?? '';
     if (!/^data:image\/svg\+xml/i.test(src)) continue;
-    const embed = embedOf(img);
-    const name = fileNameFor(img, embed, texts);
-    const reject = (detail: string): void => {
-      if (detail === '') add('warning', CODES.mediaSvgRejected, [name]);
-      else add('warning', CODES.mediaSvgRejected, [name, detail], 'problems');
-      replaceMedium(img, hint('ht-media-missing', texts.notEmbedded, name));
-    };
     let text: string;
     try {
       text = new TextDecoder().decode(dataUrlToBytes(src));
     } catch {
-      reject('');
+      rejectSvg(el, attr, '');
       continue;
     }
     const verdict = checkSvg(text);
     if (!verdict.ok) {
-      reject(verdict.problems.map((p) => p.code).join(', '));
+      rejectSvg(el, attr, verdict.problems.map((p) => p.code).join(', '));
       continue;
     }
     const bytes = new TextEncoder().encode(new XMLSerializer().serializeToString(verdict.svg));
-    img.setAttribute('src', `data:image/svg+xml;base64,${bytesToBase64(bytes)}`);
+    el.setAttribute(attr, `data:image/svg+xml;base64,${bytesToBase64(bytes)}`);
   }
 
-  // Eine SVG, die die Registry abgelehnt hat (Paket-Form): derselbe Befund und Hinweis wie oben; ein `poster` entfällt.
+  // Dasselbe in der Paket-Form: Dort hat die Registry geprüft.
   if (pack !== undefined) {
     for (const { el, attr } of mediaSlots(root)) {
       const detail = pack.rejected.get(el.getAttribute(attr) ?? '');
-      if (detail === undefined || !root.contains(el)) continue;
-      if (attr === 'poster') { el.removeAttribute('poster'); continue; }
-      const embed = embedOf(el);
-      const name = fileNameFor(el, embed, texts);
-      if (detail === '') add('warning', CODES.mediaSvgRejected, [name]);
-      else add('warning', CODES.mediaSvgRejected, [name, detail], 'problems');
-      replaceMedium(el as HTMLElement, hint('ht-media-missing', texts.notEmbedded, name));
+      if (detail !== undefined && root.contains(el)) rejectSvg(el, attr, detail);
     }
   }
 
@@ -216,7 +213,8 @@ export async function embedMedia(
     const pdf = pack !== undefined && ext === 'pdf' ? await pdfBytes(app, embed.getAttribute('src') ?? '', note.path) : null;
     if (pack !== undefined && pdf !== null) {
       const ref = pack.add({ data: pdf, mediaType: 'application/pdf' });
-      embed.replaceWith(createEl('a', { cls: 'ht-media-file', text: name, href: ref.href }));
+      // Die Kennzeichnung hält den Link-Umschreiber (`structure`) ab: Er kennt nur Notizen und machte aus der Adresse sonst Text, dann fehlte auch die Datei.
+      embed.replaceWith(createEl('a', { cls: 'ht-media-file', text: name, href: ref.href, attr: { [EXPORT_LINK_MARK_ATTR]: 'file' } }));
       mediaBytes[ref.mediaType] = (mediaBytes[ref.mediaType] ?? 0) + pdf.length;
       continue;
     }

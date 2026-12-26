@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.0, src/apps/hypertext-exporter/obsidian/pipeline.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.2, src/apps/hypertext-exporter/obsidian/pipeline.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Der Ablauf (Bauplan Task 12, Spec 10.2): die feste Folge der Schritte, vom Sammeln der Menge bis zur fertigen Seite, dazu der Prüfbefehl und die Schnittstelle für die Kommandozeile.
 // Hier wird nur verdrahtet; jeder Baustein steht in seiner Datei (Menge `core/set`, Zeichnen `obsidian/render`, Medien `obsidian/media`, Marken und Aufklappen `core/structure`,
 // Übersichten `core/overview`, Seite `core/page`, Endprüfung `core/final-check`). Geschrieben wird nicht hier, sondern von `writeExport` (`output.ts`).
@@ -425,7 +425,7 @@ function firstDifference(a: Uint8Array, b: Uint8Array): number {
 
 /**
  * Baut die Seite noch einmal (derselbe Ablauf wie der Export, ohne zu schreiben) und vergleicht sie Byte für Byte mit der vorhandenen Datei.
- * Das Ziel „Teilen“ legt keine Datei im Vault ab: dort gibt es nichts zu vergleichen (`nothing-to-compare`). Ohne Ausgabe (`no-export`) wird gar nicht gezeichnet.
+ * Beim Ziel „Teilen“ bleibt die Seite nur bis zum nächsten Export gespeichert: dort gibt es nichts zu vergleichen (`nothing-to-compare`). Ohne Ausgabe (`no-export`) wird gar nicht gezeichnet.
  * Ein Vergleich braucht die Einstiegsnotiz (`req.entryPath`), weil sie den Ort der Ausgabe bestimmt; ohne sie gilt `no-export`.
  */
 export async function checkExport(host: PipelineHost, req: ExportRequest, run: RunControl, deps: PipelineDeps = {}): Promise<CheckResult> {
