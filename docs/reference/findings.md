@@ -22,7 +22,7 @@ The result file is `<note name>.export.json`. It holds `ok`, `path` (the page, o
 | `recipe.version` | error | A `version` this plugin does not read. |
 | `recipe.not-yet` | warning | A key that is read but not built yet: `remote_images: embed`. |
 | `theme.problem` | warning | The theme could not give something: unknown name, no usable colors for a side, not readable, custom CSS that would load something and was left out, or a theme file of yours that refers to something outside its own file or cannot be checked (that part is missing from the page). The export goes on with the default look there. |
-| `theme.internal` | notice | The theme file you chose is marked `/* ht-sharing: internal */`, so it is not meant for others. The stamp of the page says so too. |
+| `theme.internal` | notice | The theme file you chose is marked `/* ht-sharing: internal */`, so it is not meant for others. The page uses its colors, sizes and font names, never its font files. The stamp of the page says so too. |
 
 ## Set of notes
 
@@ -58,11 +58,11 @@ The result file is `<note name>.export.json`. It holds `ok`, `path` (the page, o
 | Code | Severity | Meaning |
 |---|---|---|
 | `media.not-embedded` | warning | An image, audio or video file could not be embedded, or is larger than `output_limit_mb` (only with `output: file`). The page shows the file name (and the size) instead, never the old address. |
-| `media.remote-skipped` | notice | An image, audio or video file with an address on the web was not embedded; the page has a link instead (a `poster` is left out without one). On a computer the export did not load it either, except for some content of embedded notes. On an iPhone, Obsidian still requests a picture written as `![](https://…)` while it draws the note, also where the message says “not loaded”. More under `remote_images` in the [recipe reference](recipe.md#top-level). |
-| `media.later` | notice | A PDF (with `output: file`), another attachment or a subtitle track is not embedded in this version. The page shows the file name. |
-| `media.svg-rejected` | warning | A vector image was rejected by the check and is missing. |
+| `media.remote-skipped` | notice | An image, audio or video file with an address on the web was not embedded; the page has a link instead (a `poster` is left out without one). On a computer the export did not load it either, except for some content of embedded notes. On an iPhone, Obsidian still requests a picture written as `![](https://…)` while it draws the note. More under `remote_images` in the [recipe reference](recipe.md#top-level). |
+| `media.later` | notice | A PDF (outside the package form), another attachment or a subtitle track is not embedded in this version. The page shows the file name. |
+| `media.svg-rejected` | warning | A vector image was rejected by the check and is missing. If it was the preview image of a video, the video stays. |
 | `link.outside` | warning | A link points to a note outside the set. It stays as text with the path. |
-| `link.unresolved` | warning | A link target does not exist. It stays as text. Also shown for an embedded PDF with `output: auto` or `package`: the PDF is not in the export, and there is no file at the path under `media/`. |
+| `link.unresolved` | warning | A link target does not exist. It stays as text. |
 | `link.scheme` | notice | A link with a scheme other than `http`, `https` or `mailto` stays as text. |
 | `link.heading-missing`, `link.block` | notice | The heading or block of a link is not on the page; the link jumps to the note. |
 | `embed.outside` | warning | An embedded note lies outside the set. It is included anyway. |

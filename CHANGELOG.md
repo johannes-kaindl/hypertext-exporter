@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- A Mermaid diagram that could load something from the web stays as code, in doubt as well.
+- Pictures and media from the web are named “not in the page” in the findings and on the page.
 - A theme file of yours that refers to something outside (`@import`, a `url()` to another place) or cannot be checked is named in the findings, with line and target. Until now it was missing from the page without a word.
 - The “Export” panel names both output forms, the 20 MB limit and the recipe keys `output` and `output_limit_mb`.
 
@@ -14,14 +16,19 @@ All notable changes to this project are documented here. The format follows [Kee
 - **Missing text:** if a note has three backticks inside a comment (`%%` or `<!-- -->`) or a formula, everything from there to the next code block was missing from the page. The report only said that a code block was lost. If you exported such notes with an earlier version, export them again.
 - If `data.json` is there but cannot be read (damaged or half synced), the plugin does not start. Until now it started with default settings. The file stays as it is. A notice names it and offers “Start over with default settings”, which keeps the damaged file under another name. As soon as a readable version arrives, for example from Obsidian Sync, the plugin starts by itself.
 - An embedded note lost its whole text on the page when it held a single picture, video or audio file that could not be embedded, for example a picture from the web. Only the medium is replaced now. If you exported such notes with an earlier version, export them again.
+- An embedded PDF is in the package and its link opens it (`output: package`, and `auto` above the size limit). Since 0.8.3 the file was missing, although the entry for 0.8.3 said that it was included. If you passed on such a package, export it again.
+- A video with an SVG as its preview image can be exported to a single file. Until now the final check stopped the export. A drawing that is rejected is named in the findings; the video stays.
+- With the destination “Share / open in another app”, changing between page and package no longer asks whether to delete a file that was the plugin's own last export. The message of the check no longer claims that no file is left: the page is kept until the next export.
+- The finding about a theme marked as internal no longer warns of embedded fonts, because the font files of a theme never get into the page.
 - An embedded note with a `<picture>` from the web no longer holds up the export for 10 seconds.
 - Command line: a control character in an answer (from a note title, for example) can no longer clear the terminal or cover earlier lines.
-- README, SECURITY.md and the recipe reference now say where web pictures are still requested: on a computer the export does not request them, except for some content of embedded notes, which SECURITY.md lists. On an iPhone, Obsidian still requests a picture written as `![](https://…)` during the export, although it is not in the page. iPad is not measured. The earlier text did not say so.
+- README, SECURITY.md and the recipe reference say where web pictures are requested: on a computer the export does not request them, except for some content of embedded notes, which SECURITY.md lists. On an iPhone, Obsidian still requests a picture written as `![](https://…)` during the export, although it is not in the page. iPad is not measured.
 
 ### Known limits
 
 - As in 0.9.0: where a note mentions `<style>`, `<script>`, `<pre>` or `<textarea>` in inline code without the matching closing tag later, inline code and indented code in the paragraphs below can look wrong on the page: `&lt;style>` instead of `<style>`, and a long string instead of the address in an example such as `<img src="https://…">`. Code blocks between backticks are not affected, unless the recipe sets `blocks: all`. The next version is planned to correct this.
-- Embedded PDF files are not in the export, not even with `output: package`, although the entry for 0.8.3 said so. The page shows only the file name, and with `output: package` or `auto` also a path that leads nowhere; the findings then list `link.unresolved`. Pass the PDF on separately.
+- In a single file, an embedded PDF is not in the page; the page shows its name. Use `output: package`, or pass the PDF on separately.
+- A Mermaid diagram with a backslash in it, for example a formula such as `$$\frac{a}{b}$$`, stays as code. Formulas without a command, such as `$$x^2$$`, and line breaks written as `\n` are fine.
 
 ## [0.9.0] — 2026-12-24
 

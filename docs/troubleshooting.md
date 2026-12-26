@@ -108,7 +108,7 @@ The Findings tab shows the error `render.hidden-window`, and no page is written.
 
 **Fix:** open the **Findings** tab, correct what is marked **Error**, and run the check again.
 
-## Nothing to compare: the target Share leaves no file in the vault.
+## Nothing to compare: with the target Share the page is kept only until the next export.
 
 **Cause:** with the destination **Share / open in another app**, the page lies only in a hidden folder of the vault until the next export to this destination, and the check does not compare it.
 
@@ -122,19 +122,25 @@ The Findings tab shows the error `render.hidden-window`, and no page is written.
 
 ## A video, audio file or PDF is not in the page
 
-The Findings tab shows `media.later`, `media.not-embedded` or, for a PDF, `link.unresolved`, and the page shows the file name.
+The Findings tab shows `media.later` or `media.not-embedded`, and the page shows the file name.
 
-**Cause:** this version embeds images (PNG, JPEG, GIF, WebP, AVIF and SVG), audio and video. A PDF or another attachment is not in the export; the page shows the file name (`media.later`). For a PDF with `output: auto` or `package`, a path under `media/` follows the name and the finding is `link.unresolved`; there is no file at that path. With `output: file`, a single medium larger than `output_limit_mb` (20 MB unless the recipe says otherwise) is left out (`media.not-embedded`, with its size).
+**Cause:** this version embeds images (PNG, JPEG, GIF, WebP, AVIF and SVG), audio and video. With the package form a PDF becomes a file in `media/` with a link; in a single file, and for other attachments, the page shows the file name (`media.later`). With `output: file`, a single medium larger than `output_limit_mb` (20 MB unless the recipe says otherwise) is left out (`media.not-embedded`, with its size).
 
-**Fix:** for a medium that is too large, use `output: package` (it becomes a file beside the page), raise `output_limit_mb`, or use a smaller file. With `output: auto` the page becomes a package above 256 MB, even with a higher `output_limit_mb`. Pass a PDF on separately; the file name stays on the page so the reader knows what was there.
+**Fix:** for a medium that is too large, use `output: package` (it becomes a file beside the page), raise `output_limit_mb`, or use a smaller file. With `output: auto` the page becomes a package above 256 MB, even with a higher `output_limit_mb`. For a PDF use `output: package`; otherwise the file name stays on the page so the reader knows what was there.
 
 ## An image with a web address is missing
 
-The Findings tab shows `media.remote-skipped`.
+The Findings tab shows “From the web, so not in the page: …” (`media.remote-skipped`).
 
 **Cause:** the page loads nothing from the web, so a remote image is not embedded and stays a link with a note. On a computer the export does not load it either (exception below). On an iPhone, Obsidian still requests a picture written as `![](https://…)` while it draws the note, so its server learns of the export; the picture is not in the page. iPad is not measured. Exception everywhere: content of an embedded note that loads as soon as it exists (raw HTML such as a `poster` or a `url(...)` in a `style`, a YouTube or tweet embed, a formula that loads) is still requested.
 
 **Fix:** save the image into the vault and embed it from there.
+
+## A diagram is code on the page
+
+**Cause:** a Mermaid diagram that could load something from the web stays as code, in doubt as well. That includes a diagram with a backslash in it, for example a formula such as `$$\frac{a}{b}$$`.
+
+**Fix:** leave out the web address or the formula command. Formulas without a command, such as `$$x^2$$`, and line breaks written as `\n` are drawn.
 
 ## A link became plain text
 
