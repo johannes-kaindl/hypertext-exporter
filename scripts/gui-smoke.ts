@@ -931,15 +931,21 @@ async function lauf(gegenprobe: boolean): Promise<void> {
           return true;
         `);
       }
-      await schreibeNotiz(cdp, "paket/paket.md", "---\nhypertext:\n  version: 1\n  output: package\n---\n\n# Paket\n\n![[p-bild.png]]\n\n![[p-bild.svg]]\n\n![[p-ton.mp3]]\n");
+      // Eine PDF kommt als Datei ins Paket, und ihr Link führt dorthin. Die Dateiart liest das Plugin am Kopf, eine leere Seite genügt.
+      await cdp.evaluate(`
+        await app.vault.adapter.write("paket/p-plan.pdf", ${JSON.stringify("%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n")});
+        await new Promise((r) => setTimeout(r, 500));
+        return true;
+      `);
+      await schreibeNotiz(cdp, "paket/paket.md", "---\nhypertext:\n  version: 1\n  output: package\n---\n\n# Paket\n\n![[p-bild.png]]\n\n![[p-bild.svg]]\n\n![[p-ton.mp3]]\n\n![[p-plan.pdf]]\n");
       const erster = await exportiere(cdp, "paket/paket.md", "paket/paket.export.json");
       const liste = await cdp.evaluate<string[]>(`const l = await app.vault.adapter.list("paket/paket-package"); const m = await app.vault.adapter.list("paket/paket-package/media"); return [...l.files, ...m.files];`);
       const chrome = await oeffneSeiteInChrome(join(stagingVaultDir(VAULT_NAME), "paket/paket-package/index.html"), CHROME_PORT);
-      let seite: { bilder: number[]; audio: number; srcs: string[] };
+      let seite: { bilder: number[]; audio: number; srcs: string[]; pdf: string[] };
       try {
         await chrome.cdp.evaluate(`document.querySelectorAll("details").forEach((d) => { d.open = true; }); return true;`);
         await new Promise((r) => setTimeout(r, 1500));
-        seite = await chrome.cdp.evaluate(`return { bilder: [...document.querySelectorAll("main img")].map((i) => i.naturalWidth), audio: document.querySelector("audio")?.readyState ?? -1, srcs: [...document.querySelectorAll("main img, main audio")].map((e) => e.getAttribute("src")) };`);
+        seite = await chrome.cdp.evaluate(`return { bilder: [...document.querySelectorAll("main img")].map((i) => i.naturalWidth), audio: document.querySelector("audio")?.readyState ?? -1, srcs: [...document.querySelectorAll("main img, main audio")].map((e) => e.getAttribute("src")), pdf: [...document.querySelectorAll("main a[href$='.pdf']")].map((a) => a.getAttribute("href")) };`);
         const bild = await chrome.cdp.send("Page.captureScreenshot", { format: "png" });
         writeFileSync(join(env.HT_BILDER ?? tmpdir(), "paket.png"), Buffer.from((bild.result as { data: string }).data, "base64"));
       } finally {
@@ -949,8 +955,9 @@ async function lauf(gegenprobe: boolean): Promise<void> {
       await cdp.evaluate(`await app.vault.adapter.write("paket/paket-package/index.html", "meins"); return true;`);
       const fremd = await exportiere(cdp, "paket/paket.md", "paket/paket.export.json");
       const bleibt = await cdp.evaluate<string>(`return await app.vault.adapter.read("paket/paket-package/index.html");`);
-      const ok = erster.ok && zweiter.ok && !fremd.ok && bleibt === "meins" && seite.bilder.length === 2 && seite.bilder.every((w) => w > 0) && seite.audio >= 1 && seite.srcs.every((s) => s.startsWith("media/"));
-      bilanz.record("P16", ok, `erster ok=${erster.ok}, Dateien ${liste.join(" ")}; Bilder ${seite.bilder.join("/")}, audio readyState ${seite.audio}, src ${seite.srcs.join(" ")}; zweiter ok=${zweiter.ok}; fremde index.html: ok=${fremd.ok} (${(fremd.findings ?? []).filter((f) => f.severity === "error").map((f) => f.code).join(",")}), Inhalt "${bleibt}"`);
+      const ok = erster.ok && zweiter.ok && !fremd.ok && bleibt === "meins" && seite.bilder.length === 2 && seite.bilder.every((w) => w > 0) && seite.audio >= 1 && seite.srcs.every((s) => s.startsWith("media/"))
+        && seite.pdf.length === 1 && liste.includes(`paket/paket-package/${seite.pdf[0]}`);
+      bilanz.record("P16", ok, `erster ok=${erster.ok}, Dateien ${liste.join(" ")}; PDF-Link ${seite.pdf.join(" ") || "fehlt"};Bilder ${seite.bilder.join("/")}, audio readyState ${seite.audio}, src ${seite.srcs.join(" ")}; zweiter ok=${zweiter.ok}; fremde index.html: ok=${fremd.ok} (${(fremd.findings ?? []).filter((f) => f.severity === "error").map((f) => f.code).join(",")}), Inhalt "${bleibt}"`);
       await cdp.evaluate(`await app.vault.adapter.rmdir("paket/paket-package", true); return true;`);
     });
 
