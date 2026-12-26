@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.9.1] — 2026-12-26
+
 ### Changed
 
 - A Mermaid diagram that could load something from the web stays as code, in doubt as well.
