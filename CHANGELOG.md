@@ -4,6 +4,20 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Security
+
+- While Obsidian draws the note for an export, nothing is requested from the web: every web address in the text points to a host that cannot exist until the note is built, so an unusual way of writing a picture cannot get through either. The check on formulas stays in place for another 30 seconds, so a diagram or an embedded note that is drawn late is covered too.
+
+### Changed
+
+- The report says how many diagrams and search blocks are shown as source text and how many views of a Base go without cover pictures.
+
+### Fixed
+
+- Where a note mentions `<style>` in inline code, inline code and indented code below that paragraph come out as written.
+- “Insert export recipe” and the command line action `insert-recipe` write into the open editor, so text that is not saved yet stays, and report success only when the note on disk holds the recipe. If saving fails, a message names the note. If the front matter cannot be extended safely, the command says so before asking.
+- Rare losses of settings are closed: on a new device that receives a damaged `data.json`, a change you make no longer overwrites it.
+
 ## [0.9.1] — 2026-12-26
 
 ### Changed
