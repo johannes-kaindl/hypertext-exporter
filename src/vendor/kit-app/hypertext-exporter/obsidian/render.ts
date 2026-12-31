@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.2, src/apps/hypertext-exporter/obsidian/render.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.174.0, src/apps/hypertext-exporter/obsidian/render.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Je Notiz zeichnen (Bauplan Task 6 und 7, Spec 10.2 Schritt 2b bis 5): Vorbehandlung, Zeichnen über das Kit, Einbettungen prüfen, Einfrieren, Schutzdurchgang.
 // Gezeichnet wird ausschließlich von `withRenderedNote` (Kit, Bestellung 1): Host, Frist, Mermaid-Wartezeit, Ruhe-Regel und Fenstercheck liegen dort. Hier steht nur,
 // was plugin-eigene Typen trägt: die Übersetzung der Kit-Befunde in `Finding`, die Prüfung der Einbettungen gegen die Menge und der Ablauf je Notiz.
@@ -285,6 +285,9 @@ function drawNote(app: App, note: SetNote, recipe: Recipe, leave: ReadonlySet<nu
       root.append(...Array.from(rendered.root.childNodes));
       findings.push(...protectTree(root, note));
       if (rendered.remote?.mathAsSource) findings.push({ severity: 'info', code: CODES.mathShownAsSource, notePath: note.path });
+      for (const [count, code] of [
+        [rendered.remote?.diagrams ?? 0, CODES.diagramShownAsSource], [rendered.remote?.covers ?? 0, CODES.baseWithoutCovers], [rendered.remote?.queries ?? 0, CODES.queryShownAsSource],
+      ] as const) if (count > 0) findings.push({ severity: 'info', code, args: [String(count)], notePath: note.path });
       for (const ref of rendered.remote?.blocked ?? []) findings.push({ severity: 'info', code: CODES.mediaRemoteSkipped, args: [ref], notePath: note.path });
       return { done: { root, findings } };
     },

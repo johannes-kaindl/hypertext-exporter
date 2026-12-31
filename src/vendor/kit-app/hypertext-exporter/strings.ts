@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.2, src/apps/hypertext-exporter/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.174.0, src/apps/hypertext-exporter/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { RENDER_NOTE_STRINGS_DE, RENDER_NOTE_STRINGS_EN } from "../../kit-obsidian/render-note-strings";
 import { EXPORT_THEME_STRINGS_DE, EXPORT_THEME_STRINGS_EN, type ExportThemeStrings } from "../../kit-obsidian/theme-export";
 
@@ -166,7 +166,10 @@ export const HYPERTEXT_EXPORTER_STRINGS_EN: Record<string, string> = {
   "finding.guard.reparse.changed": "The content of the note changed when its text was read again. It stands in the form a browser reads from it and can differ from the note.",
   "finding.media.not-embedded": "Not embedded: {0}",
   "finding.media.not-embedded.too-large": "Not embedded: {0} is {1}, larger than the limit `output_limit_mb`.",
-  "finding.math.shown-as-source": "A formula in this note could load from the network, so all its formulas are shown as written.",
+  "finding.math.shown-as-source": "Formulas with a command are shown as written: Obsidian's formula renderer could not be kept from loading pictures from the web.",
+  "finding.diagram.shown-as-source": "Mermaid diagrams shown as source, because they could load something from the web: {0}",
+  "finding.base.without-covers": "Views of a Base without their cover pictures, because one could come from the web: {0}",
+  "finding.query.shown-as-source": "Search blocks of an embedded note shown as source, not with their results: {0}",
   "finding.media.remote-skipped": "From the web, so not in the page: {0}",
   "finding.media.later": "Not embedded in this version: {0}",
   "finding.media.svg-rejected": "Not embedded: {0}",
@@ -348,7 +351,10 @@ export const HYPERTEXT_EXPORTER_STRINGS_DE: Record<string, string> = {
   "finding.guard.reparse.changed": "Der Inhalt der Notiz änderte sich beim erneuten Lesen seines Textes. Er steht in der Form, die ein Browser daraus liest, und kann von der Notiz abweichen",
   "finding.media.not-embedded": "Nicht eingebettet: {0}",
   "finding.media.not-embedded.too-large": "Nicht eingebettet: {0} ist {1} groß, über der Grenze `output_limit_mb`.",
-  "finding.math.shown-as-source": "Eine Formel dieser Notiz könnte aus dem Netz laden, deshalb stehen alle ihre Formeln als Quelltext da.",
+  "finding.math.shown-as-source": "Formeln mit einem Befehl stehen als Quelltext da: Obsidians Formelsatz ließ sich nicht daran hindern, Bilder aus dem Netz zu laden.",
+  "finding.diagram.shown-as-source": "Mermaid-Diagramme als Quelltext, weil sie etwas aus dem Netz laden könnten: {0}",
+  "finding.base.without-covers": "Ansichten einer Base ohne Titelbilder, weil eines aus dem Netz kommen könnte: {0}",
+  "finding.query.shown-as-source": "Suchblöcke einer eingebetteten Notiz als Quelltext, ohne ihre Treffer: {0}",
   "finding.media.remote-skipped": "Aus dem Netz, deshalb nicht in der Seite: {0}",
   "finding.media.later": "In dieser Version nicht eingebettet: {0}",
   "finding.media.svg-rejected": "Nicht eingebettet: {0}",

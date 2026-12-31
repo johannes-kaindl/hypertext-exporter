@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.2, src/apps/hypertext-exporter/core/finding-codes.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.174.0, src/apps/hypertext-exporter/core/finding-codes.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Feste Befund-Codes (Bauplan Task 4). Tests prüfen Codes, nicht Texte. Der Satz zu einem Befund steht in `../strings.ts` unter `finding.<code>` (und `finding.<code>.<variant>`).
 export const CODES = {
   recipeUnknownKey: 'recipe.unknown-key',
@@ -44,6 +44,9 @@ export const CODES = {
   fieldAttrCollision: 'field.attr-collision',
   mathFontUrl: 'math.font-url',
   mathShownAsSource: 'math.shown-as-source',
+  diagramShownAsSource: 'diagram.shown-as-source',
+  baseWithoutCovers: 'base.without-covers',
+  queryShownAsSource: 'query.shown-as-source',
   finalForbidden: 'final.forbidden',
   finalUserPath: 'final.user-path',
   finalGuard: 'final.guard',
