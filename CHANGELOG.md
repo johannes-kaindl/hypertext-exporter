@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.9.2] — 2026-12-31
+
 ### Security
 
 - While Obsidian draws the note for an export, nothing is requested from the web: every web address in the text points to a host that cannot exist until the note is built, so an unusual way of writing a picture cannot get through either. The check on formulas stays in place for another 30 seconds, so a diagram or an embedded note that is drawn late is covered too.
